@@ -22,7 +22,8 @@
 - **The battery** on the release's binary and plugins gives what 2.18.0's gave, line by line, every suite with nothing to review; the library's suite is new in it (37 checks).
 - **Platforms:** on Linux x86 and AArch64 every method runs, 297 cross extractions are right, the same four methods write other bytes on 32 bits; `-sa` writes the same archive on x64, x86 and AArch64.
 - **Windows 7, x64 and x86,** with the release's binaries and plugins: the six sets of 2.18.0 give what they gave.
-- **Not checked here:** the library called from a program of someone else (ytool has read its interface, not loaded it yet); calls at the same time from several threads, which it does not promise.
+- **The library from a program of someone else:** ytool's agent loaded the four of the release from a Free Pascal program (as ytool loads its libraries), on Linux x64 and x86 and Windows 10 x64 and x86: files and pipes there and back with `-m` levels, `-ma` codecs and threads, the same sizes on the four, damaged streams answered with 4, 100 `c` and 100 `d` in one process, 50 rounds of loading and unloading the DLL. Nothing failed.
+- **Not checked here:** calls at the same time from several threads, which the library does not promise.
 - **CI,** the six platforms and the library's four targets: every check passes, macOS's binary and plugins come from that run.
 
 ### [2.18.0] - 2026-11-26
