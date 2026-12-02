@@ -39,6 +39,8 @@ const
   DEFL_FLAGS_KNOWN = 3 or (3 shl DEFL_LEVEL_SHIFT);
   { the cap on a stream's bytes when the caller gives none }
   DEFL_MAX_PLAIN_DEFAULT = SizeInt(1) shl 30;
+  { the most tokens a context keeps between streams (4 bytes each) }
+  SCRATCH_TOKENS_KEPT = 1 shl 20;
 
 type
   TDeflCtx = class
@@ -52,6 +54,9 @@ type
     { zlib's tables, kept from one stream to the next }
     scratch: TZlibScratch;
     constructor Create(aMaxPlain: SizeUInt);
+    { the scratch's tokens let go when a long stream grew them (a context
+      is kept for a file's streams: a gigabyte's would stay) }
+    procedure TrimScratch;
     { src[0..n) -> plain, recipe; consumed: where the deflate data ends
       (with the Adler-32 when zlib-framed and it is the right one): the
       bytes after it are the caller's, not in the recipe. DC_DATA: not a
@@ -89,9 +94,14 @@ end;
 
 { a zlib header but for FDICT (a preset dictionary: not taken) }
 function IsFdictHeader(src: PByte; n: SizeUInt): Boolean;
+var b0, b1: Byte;
 begin
-  Result := (n >= 2) and ((src[0] and $0F) = 8) and ((src[0] shr 4) <= 7) and
-            ((src[1] and $20) <> 0) and (((LongWord(src[0]) shl 8) or src[1]) mod 31 = 0);
+  if n < 2 then Exit(False);
+  { the bytes into locals first: FreePascal widens `src[1] and $20` to a
+    4-byte load, past the caller's 2 bytes }
+  b0 := src[0]; b1 := src[1];
+  Result := ((b0 and $0F) = 8) and ((b0 shr 4) <= 7) and
+            ((b1 and $20) <> 0) and (((LongWord(b0) shl 8) or b1) mod 31 = 0);
 end;
 
 function TDeflCtx.Analyze(src: PByte; n: SizeUInt; flags: LongInt; out plain, recipe: TBytes;
@@ -134,6 +144,7 @@ begin
     r.raw := z.raw; r.adlerOk := z.adlerOk; r.header := z.header;
     r.endPad := z.endPad; r.tail := nil;
     found := ppapreflate.Rebuild(z.plain, r, back, 1, @scratch) and Same(back, a);
+    TrimScratch;
     if found then Inc(hits);
   end;
   if not found then begin
@@ -151,14 +162,23 @@ begin
   Result := DC_OK;
 end;
 
+procedure TDeflCtx.TrimScratch;
+begin
+  if Length(scratch.tokLen) > SCRATCH_TOKENS_KEPT then begin
+    scratch.tokLen := nil;
+    scratch.tokVal := nil;
+  end;
+end;
+
 function TDeflCtx.Rebuild(plain: PByte; plainSize: SizeUInt; rec: PByte; recSize: SizeUInt;
   maxOut: SizeUInt; out stream: TBytes; out errPos: SizeUInt): LongInt;
-var b, p: TBytes; pos: SizeInt; r: TDeflRecipe;
+var b, p: TBytes; pos: SizeInt; r: TDeflRecipe; ver: Byte; ok: Boolean;
 begin
   stream := nil; errPos := 0;
   if recSize = 0 then Exit(DC_DATA);
-  if rec[0] > STREAM_VERSION then Exit(DC_VERSION);
-  if rec[0] < 3 then Exit(DC_DATA);
+  ver := rec[0];
+  if ver > STREAM_VERSION then Exit(DC_VERSION);
+  if ver < 3 then Exit(DC_DATA);
   SetLength(b, recSize);
   Move(rec^, b[0], recSize);
   pos := 1;
@@ -166,13 +186,15 @@ begin
     errPos := 1;
     Exit(DC_DATA);
   end;
-  if (SizeUInt(pos) <> recSize) or (DeflRecipeVersion(r) <> rec[0]) then begin
+  if (SizeUInt(pos) <> recSize) or (DeflRecipeVersion(r) <> ver) then begin
     errPos := pos;
     Exit(DC_DATA);
   end;
   SetLength(p, plainSize);
   if plainSize > 0 then Move(plain^, p[0], plainSize);
-  if not ppapreflate.Rebuild(p, r, stream, 1, @scratch) then begin
+  ok := ppapreflate.Rebuild(p, r, stream, 1, @scratch);
+  TrimScratch;
+  if not ok then begin
     errPos := 1;
     Exit(DC_DATA);
   end;

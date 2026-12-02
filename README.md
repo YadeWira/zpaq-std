@@ -102,7 +102,7 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9       # strong LZMA2
 | `-ma:uflzma2:N` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.6.5 | 1–11 | 5 |
 | `-ma:lz:N` | [lzlib](https://www.nongnu.org/lzip/lzlib.html) 1.16 | 0–9 | 6 |
 | `-ma:bzip2:N` | [bzip2](https://sourceware.org/bzip2/) 1.0.8 | 1–9 | 9 |
-| `-ma:deflate:N` | [libdeflate](https://github.com/ebiggers/libdeflate) 1.26 | 0–12 | 6 |
+| `-ma:deflate:N` | [libdeflate](https://github.com/ebiggers/libdeflate) 1.27 | 0–12 | 6 |
 | `-ma:lizard:N` | [lizard-ex](https://github.com/YadeWira/lizard-ex) 2.3.2 (Lizard 2.1's format) | 10–49 | 17 |
 | `-ma:lz5:N` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.5 | 1–15 | 9 |
 | `-ma:snappy:N` | [Snappy](https://github.com/google/snappy) 1.3.1 | 1–2 | 2 |
@@ -113,7 +113,7 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9       # strong LZMA2
 | `-ma:lzh:N` | [lzham-ex](https://github.com/YadeWira/lzham-ex) 1.1.1 (LZHAM 1.0) | 1–4 | 4 |
 | `-ma:ppmd:N` / `ppmd:N:M` | PPMd var.H ([7-Zip SDK](https://www.7-zip.org/sdk.html)); N is the model order, M its memory in MB (1–1024, 64 unless told) | 2–32 | 6 |
 | `-ma:kanzi:N` | [kanzi](https://github.com/flanglet/kanzi-cpp) 2.6.0 | 1–9 | 2 |
-| `-ma:zxc:N` | [zxc](https://github.com/hellobertrand/zxc) 1.0.2 | 1–7 | 3 |
+| `-ma:zxc:N` | [zxc](https://github.com/hellobertrand/zxc) 1.0.3 | 1–7 | 3 |
 | `-ma:lz6:N` / `lz6hc` | [lz6](https://github.com/YadeWira/lz6) 2.1.0: `lz6` is its seq engine (since 2.10.0; other zpaqs need 64 MiB a block to extract), `lz6hc` its LZ5 v1.5 profile (0 fast, 1–15 HC: what `-ma:lz6` was up to 2.9.0) | 1–13 / 0–15 | 7 / 0 |
 | `-ma:lz4:N` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.11.1 | 1–12 | 9 |
 | `-ma:lzav:N` | [LZAV](https://github.com/avaneev/lzav) 7.2 | 0–1 | 1 |
@@ -165,7 +165,7 @@ Since 2.6.0 (PJA 0.9.6, whose codecs are frozen: names, streams and ZPAQL decode
 
 | Switch | Library | Takes | Levels | Default |
 |---|---|---|---|---|
-| `-sa:ppa` / `ppa1` | [PPA](https://github.com/YadeWira/PPA) 0.7.0, plugin only (`ppa.dll` or `.so`), since 2.9.0 | PNG, APNG and MNG whose images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file | 1 | 1 |
+| `-sa:ppa` / `ppa1` | [PPA](https://github.com/YadeWira/PPA) 0.7.2, plugin only (`ppa.dll` or `.so`), since 2.9.0 | PNG, APNG and MNG whose images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file | 1 | 1 |
 
 `ppa1` rebuilds the file's deflate streams, so the PNG comes back byte for byte
 (20 photos as PNG: 65.6% of their size, against 100% with `-m1` and 96.3% with

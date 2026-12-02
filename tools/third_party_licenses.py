@@ -28,7 +28,7 @@ BUNDLED = [
      ['compressors/bz2ng/LICENSE', 'compressors/bz2ng/licenses/bzip2-1.0.8.txt', 'compressors/bz2ng/licenses/libdeflate-1.26.txt',
       'compressors/bz2ng/licenses/sais-lite-2.4.1.txt', 'compressors/bz2ng/third_party/libsais/LICENSE'],
      'libbz2 1.0.8\'s format and API with a new encoder and decoder; used by -ma:bz2.'),
-    ('libdeflate', '1.26', 'MIT', 'Eric Biggers', ['compressors/libdeflate/LICENSE'], ''),
+    ('libdeflate', '1.27', 'MIT', 'Eric Biggers', ['compressors/libdeflate/LICENSE'], ''),
     ('lizard-ex (Lizard)', '2.3.2', 'BSD-2-Clause (library)', 'Yann Collet, Przemyslaw Skibinski (Lizard); YadeWira (lizard-ex)', ['compressors/lizard/LICENSE'],
      'The maintained successor of Lizard 2.1, same format: see compressors/lizard/VERSION.txt.'),
     ('lz5-ex', '1.5.5', 'BSD-2-Clause', 'Yann Collet, Przemyslaw Skibinski (LZ5), YadeWira (lz5-ex)',
@@ -60,11 +60,11 @@ BUNDLED = [
     ('kanzi', '2.6.0', 'Apache-2.0', 'Frederic Langlet', ['compressors/kanzi/LICENSE'],
      'No NOTICE file is distributed with kanzi. kanzi_zpaqstd.cpp/.h are zpaq-std\'s own.'),
     ('libdivsufsort', '2.0 (stripped)', 'MIT', 'Yuta Mori', ['libdivsufsort/LICENSE'], ''),
-    ('BLAKE3 (SIMD implementations)', '1.8.2', 'CC0-1.0 OR Apache-2.0 (with LLVM exceptions)', 'The BLAKE3 team (Jack O\'Connor, Samuel Neves and others)',
+    ('BLAKE3 (SIMD implementations)', '1.8.9', 'CC0-1.0 OR Apache-2.0 (with LLVM exceptions)', 'The BLAKE3 team (Jack O\'Connor, Samuel Neves and others)',
      ['compressors/blake3/LICENSE_CC0', 'compressors/blake3/LICENSE_A2', 'compressors/blake3/LICENSE_A2LLVM'],
      'The assembly for x86-64 and the NEON code, unmodified, linked into the x86-64 and AArch64\n'
      'builds since 2.14.0. BLAKE3\'s portable code and dispatch are in zpaq-std.cpp, from zpaqfranz.'),
-    ('zxc', '1.0.2', 'BSD-3-Clause; rapidhash MIT', 'Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)',
+    ('zxc', '1.0.3', 'BSD-3-Clause; rapidhash MIT', 'Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)',
      ['compressors/zxc/LICENSE', 'compressors/zxc/LICENSE-rapidhash'], ''),
     ('sylz and sylzec', 'syc v1.0.0', 'MIT', 'Yade Bravo (YadeWira)', ['compressors/sylz/LICENSE'],
      'Free Pascal, built only as plugins (both in codecs/sylz.dll or sylz.so): in the\n'
@@ -75,7 +75,7 @@ BUNDLED = [
      'pja2k (JPEG 2000). Free Pascal and C, built only as a plugin\n'
      '(codecs/pja.dll or pja.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (IJG, CharLS, OpenJPH).'),
-    ('PPA', '0.7.0', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
+    ('PPA', '0.7.2', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
      ['compressors/ppa/LICENSE', 'compressors/ppa/NOTICE', 'compressors/ppa/vendor/libdeflate/COPYING',
       'compressors/ppa/vendor/zopfli/COPYING', 'compressors/ppa/vendor/zopfli/CONTRIBUTORS'],
      'The -sa codec ppa1 (PNG, APNG, MNG). Free Pascal and C, built only as a plugin\n'
@@ -108,6 +108,14 @@ def inherited():
     return '\n'.join(out) + '\n'
 
 def main():
+    # --without a,b: leave those bundled entries out (libzpaqstd without bzip3: what is not linked into it)
+    global BUNDLED
+    if '--without' in sys.argv:
+        fuera = [x.strip() for x in sys.argv[sys.argv.index('--without') + 1].split(',')]
+        nombres = [b[0] for b in BUNDLED]
+        for f in fuera:
+            if f not in nombres: sys.exit('--without: no entry named ' + repr(f) + ' (' + ', '.join(nombres) + ')')
+        BUNDLED = [b for b in BUNDLED if b[0] not in fuera]
     w = sys.stdout.write
     bar = '=' * 79 + '\n'
     w('THIRD-PARTY LICENSES of zpaq-std\n' + bar)

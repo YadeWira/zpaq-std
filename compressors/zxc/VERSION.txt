@@ -1,3 +1,10 @@
+zxc 1.0.3 (tag v1.0.3, commit af24801, 2026-11-28, format version 9), copied unmodified: src/lib and
+include (source archive sha256 dbc9dbe3b656eeb469fb8ed03226aba758e9115912bf8b84ee615bea3217bb25). A
+maintenance release: dictionary ID 0 is a valid ID, frames without a dictionary no longer see the
+caller's dictionary, the block API checks block headers, and the stream engine loses a few unsafe
+edges. Same format 9 and API; zpaq-std uses no dictionary. In zpaq-std 2.20.0.
+What follows is the note of 1.0.2:
+
 zxc 1.0.2 (tag v1.0.2, commit 6aa1d02, 2026-11-24, format version 9), copied unmodified: src/lib and
 include. A maintenance release (build fixes for CMake, options to trim the SIMD variants, a new
 header, zxc_build.h); zpaq-std builds it as before, the three variants. Levels 1 to 7 write the

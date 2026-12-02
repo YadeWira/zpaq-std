@@ -96057,6 +96057,12 @@ extern "C" const zs_codec* zs_codec_kanzi(void);
 extern "C" const zs_codec* zs_codec_zxc(void);
 extern "C" const zs_codec* zs_codec_lz4(void);
 extern "C" const zs_codec* zs_codec_lzav(void);
+#ifdef ZS_NO_BZIP3
+/// zpaq-std, libzpaqstd without bzip3 (the one codec here that is not under a permissive license, LGPL): not
+/// linked, and zs_get("bzip3") says so. A bzip3 block is still read, by the ZPAQL decoder it carries
+static const zs_codec* zs_sin_bzip3(void) { return NULL; }
+#define zs_codec_bzip3 zs_sin_bzip3
+#endif
 static const zs_codec* (*const ZS_LINKED[])(void)={zs_codec_zstd,zs_codec_flzma2,zs_codec_uflzma2,zs_codec_lzma,zs_codec_lz,zs_codec_bzip2,zs_codec_bz2,zs_codec_deflate,zs_codec_lizard,zs_codec_lz5,zs_codec_lz6,zs_codec_lz6seq,zs_codec_snappy,zs_codec_hs,zs_codec_lzfse,zs_codec_bzip3,zs_codec_brotli,zs_codec_bsc,zs_codec_lzh,zs_codec_ppmd,zs_codec_kanzi,zs_codec_zxc,zs_codec_lz4,zs_codec_lzav};
 const zs_codec* zs_get(const char* i_name)
 {
@@ -109035,7 +109041,7 @@ static const zs_info_row ZS_INFO[]=
 	 "BSD-2-Clause", "release 1.16", "lzip member, kept as its LZMA stream", "decoded by ZPAQLZMA's program"},
 	{"bzip2", false, 1, 9, 9, "ZPAQBZIP2", "bzip2 1.0.8", "Julian R Seward", "https://sourceware.org/bzip2/",
 	 "bzip2 licence (BSD-style)", "release 1.0.8", "bzip2 stream", ""},
-	{"deflate", false, 0, 12, 6, "ZPAQDEFLATE", "libdeflate 1.26", "Eric Biggers", "https://github.com/ebiggers/libdeflate",
+	{"deflate", false, 0, 12, 6, "ZPAQDEFLATE", "libdeflate 1.27", "Eric Biggers", "https://github.com/ebiggers/libdeflate",
 	 "MIT", "release v1.26", "raw DEFLATE (RFC 1951)", ""},
 	{"lizard", false, 10, 49, 17, "ZPAQLIZARD, ZPAQLIZARDH (levels 30-49)", "lizard-ex 2.3.2", "Yann Collet, Przemyslaw Skibinski (Lizard); YadeWira (lizard-ex)", "https://github.com/YadeWira/lizard-ex",
 	 "BSD-2-Clause", "v2.3.2 (Lizard 2.1's format and bytes)", "Lizard block", "levels 30-49 add Huffman"},
@@ -109067,7 +109073,7 @@ static const zs_info_row ZS_INFO[]=
 	 "BSD-2-Clause", "v2.1.0, commit c929365", "LZ5 1.5 portable profile (frozen)", "what -ma:lz6 was up to 2.9.0: 0 fast, 1-15 HC"},
 	{"bz2", true, 1, 9, 9, "ZPAQBZ2", "bz2-ng 517948e", "Tim Fennell; Julian R Seward (bzip2); Eric Biggers (libdeflate); Yuta Mori (sais-lite); Ilya Grebnov (libsais)", "https://github.com/tfenne/bz2-ng",
 	 "MIT; parts BSD-style, MIT and Apache-2.0 WITH LLVM-exception", "commit 517948e (no release yet)", "bzip2 stream", "libbz2 1.0.8's format with a new encoder and decoder"},
-	{"zxc", false, 1, 7, 3, "ZPAQZXC", "zxc 1.0.2", "Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)", "https://github.com/hellobertrand/zxc",
+	{"zxc", false, 1, 7, 3, "ZPAQZXC", "zxc 1.0.3", "Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)", "https://github.com/hellobertrand/zxc",
 	 "BSD-3-Clause; rapidhash MIT", "v1.0.2, commit 6aa1d02", "zxc format 9", "levels 6 and 7 add Huffman"},
 	{"sylz", false, 0, 10, 1, "ZPAQSYLZ4", "sylz (syc v1.0.0)", "Yade Bravo (YadeWira)", "https://github.com/YadeWira/syc",
 	 "MIT", "syc v1.0.0, commit 0d944d6", "sylz format v4 (frozen at syc v0.8.0); a block may be plain v2",

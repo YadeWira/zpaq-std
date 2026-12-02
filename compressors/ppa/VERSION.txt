@@ -1,4 +1,13 @@
-PPA 0.7.0 (tag v0.7.0, commit ec136d0), https://github.com/YadeWira/PPA,
+PPA 0.7.2 (tag v0.7.2, commit 4793c07), https://github.com/YadeWira/PPA,
+from the vendor tarball ppa-v0.7.2-zpaqstd.tar.gz of its release (sha256
+9cdee4d7334271a392b21562c9c068fdb7cfd2baa994e84556fc91b642d1bb34), copied unmodified
+(SHA256SUMS lists each file). ppa1 is unchanged: codec stream version 2 and its ZPAQL decoder
+(19,264 bytes, the same $3 and $4), frozen, and what detect takes. 0.7.1 and 0.7.2 fix the sources
+the plugin is built from without changing a byte of what it writes: 0.7.1 no longer reads past the
+end of an array (4-byte loads over arrays of Word and of bytes) and zopfli frees its memory within
+each call; 0.7.2 refuses a damaged deflate where it breaks, keeps a 1 GiB stream bounded in memory
+and parses faster (found by 24 hours of fuzzing). vendor/ is 0.7.0's. In zpaq-std 2.20.0.
+Before: PPA 0.7.0 (tag v0.7.0, commit ec136d0), https://github.com/YadeWira/PPA,
 from the vendor tarball ppa-v0.7.0-zpaqstd.tar.gz of its release (sha256
 c34f92556fe8452c9e31c94cfeb736615122b99d638e43969c3d0d50575eb282), copied unmodified
 (SHA256SUMS lists each file). ppa1 is unchanged: codec stream version 2 and its ZPAQL decoder,
