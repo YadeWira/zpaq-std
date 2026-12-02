@@ -710,7 +710,11 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread)
 
 ZPAQSTD_API const char *zpaqstd_version(void)
 {
+#ifdef ZS_NO_BZIP3
+	return "zpaq-std " ZPAQSTD_VERSION " (zpaqfranz " ZPAQ_VERSION ") library 1, without bzip3";
+#else
 	return "zpaq-std " ZPAQSTD_VERSION " (zpaqfranz " ZPAQ_VERSION ") library 1";
+#endif
 }
 
 static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, intptr_t i_err)

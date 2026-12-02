@@ -1,0 +1,5 @@
+/* libzpaqstd exports these two functions and nothing else (the codecs inside are its own) */
+{
+	global: zpaqstd_run; zpaqstd_version;
+	local: *;
+};

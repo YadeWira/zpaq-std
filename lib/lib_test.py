@@ -8,6 +8,8 @@ def run(args, i, o):
     a = (ctypes.c_char_p * len(args))(*[x.encode() for x in args])
     return L.zpaqstd_run(len(args), a, os.open(i, os.O_RDONLY), os.open(o, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644), os.open('/dev/null', os.O_WRONLY))
 def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()[:16]
+# LIBWITHOUT=bzip3: the library built without bzip3; LIBNORMAL=<the whole library>: a bzip3 stream of its own to read
+sin = os.environ.get('LIBWITHOUT', '')
 bad = 0
 def check(name, ok, extra=''):
     global bad; bad += (not ok); print(f"{'ok ' if ok else 'BAD'} {name} {extra}", flush=True)
@@ -56,6 +58,18 @@ check('bad arguments', na == 7, f'{na}/7')
 # -ma
 ma = ['zstd:3', 'flzma2:5', 'uflzma2:5', 'lzma:6', 'lz:6', 'bzip2:9', 'bz2:9', 'deflate:6', 'lizard:17', 'lz5:5', 'lz6:7', 'lz6hc:5', 'snappy:2', 'hs:1', 'lzfse:1', 'bzip3:5', 'brotli:5', 'bsc:3', 'bsc:10', 'lzh:2', 'ppmd:6', 'kanzi:2', 'kanzi:5', 'zxc:3']
 if quick: ma = ['zstd:3', 'lzma:6', 'bsc:3', 'kanzi:2', 'zxc:3', 'brotli:5']
+if sin:
+    ma = [c for c in ma if not c.startswith(sin + ':')]
+    check('version says so', ('without ' + sin) in L.zpaqstd_version().decode(), L.zpaqstd_version().decode())
+    check('-ma:%s is refused' % sin, run(['c', '-ma:%s:5' % sin], 'e.bin', 'e.z') == 1)
+    if os.environ.get('LIBNORMAL'):
+        N = ctypes.CDLL(os.environ['LIBNORMAL']); N.zpaqstd_run.argtypes = L.zpaqstd_run.argtypes
+        open('nb.bin', 'wb').write(open(src, 'rb').read()[:3000000])
+        a = [x.encode() for x in ['c', '-m10', '-ma:%s:5' % sin]]
+        rn = N.zpaqstd_run(len(a), (ctypes.c_char_p * len(a))(*a), os.open('nb.bin', os.O_RDONLY), os.open('nb.z', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644), os.open('/dev/null', os.O_WRONLY))
+        d1 = run(['d'], 'nb.z', 'nb.o1'); d4 = run(['d', '-t4'], 'nb.z', 'nb.o4')
+        check('a %s block of the whole library is read (by its ZPAQL)' % sin, rn == 0 and d1 == 0 and d4 == 0 and sha('nb.o1') == sha('nb.bin') and sha('nb.o4') == sha('nb.bin'), f"{os.path.getsize('nb.z')} bytes, tag in it: {(b'zpaqstd-ma2:' + sin.encode()) in open('nb.z','rb').read()}")
+        for f in ('nb.bin', 'nb.z', 'nb.o1', 'nb.o4'): os.remove(f)
 small = 'ma.bin'; open(small, 'wb').write(open(src, 'rb').read()[:8000000]); hs = sha(small)
 for c in ma:
     r1 = run(['c', '-m12', '-ma:' + c, '-t1'], small, 'a1.z'); r4 = run(['c', '-m12', '-ma:' + c, '-t4'], small, 'a4.z')
@@ -64,6 +78,7 @@ for c in ma:
 # damaged -ma streams: the codec itself reads them now
 dm = ['zstd:3', 'lzma:6', 'flzma2:5', 'bsc:3', 'kanzi:2', 'kanzi:5', 'ppmd:6', 'brotli:5', 'zxc:3', 'bzip3:5', 'lz6:7', 'lzh:2', 'deflate:6', 'bz2:9', 'lizard:17', 'hs:1', 'snappy:2', 'lzfse:1']
 if quick: dm = ['zstd:3', 'bsc:3', 'kanzi:2', 'ppmd:6']
+if sin: dm = [c for c in dm if not c.startswith(sin + ':')]
 open('dmsrc.bin', 'wb').write(open(src, 'rb').read()[:1500000]); hd = sha('dmsrc.bin'); good = 0; tot = 0
 for c in dm:
     run(['c', '-m10', '-ma:' + c], 'dmsrc.bin', 'dm0.z'); z = open('dm0.z', 'rb').read()
