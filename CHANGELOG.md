@@ -1,3 +1,24 @@
+### [2.20.0] - 2026-12-02
+
+**zpaqfranz 66.1. libzpaqstd without bzip3. libdeflate 1.27, zxc 1.0.3, BLAKE3 1.8.9, PPA 0.7.2.**
+
+- **Base: zpaqfranz 66.1** (66.1a). Everything of its open build since 65.24 is in; its release notes have the whole list (https://github.com/fcorbelli/zpaqfranz/releases/tag/66.1). Among them:
+  - **Fixes that matter** (zpaqfranz's "serious ones"): `x ... -to` on Windows with names Windows changes while extracting (`./data`) wrote in place of `-to`, and with `-force` over today's files; `r -kill` could empty the slave when the master could not be read; `sftp rsync -kill` without the final `/` deleted one folder up; `mysqlrestore` with a new name could drop the original database (MariaDB 13.1's dumps); two runs on the same archive at the same time could damage it (`mysqldump`, `proxvzdump`, `zfsbackup` cut back what the other one wrote); `zfsadd` after a failed snapshot; `a folder -norecursion` on Windows stored nothing with exit code 0. zpaqfranz's advice stands: **if two jobs can overlap on one of your archives, run `t` on it.**
+  - `x -tar` on Windows gives back the dates of a folder that has an alternate data stream, and of the root of what was added (issue #386, reported from zpaq-std); `-wim` on volumes whose `$MFT` is in many pieces (#385); `-index` with `-wim` and `-tar` keeps the state of the last run; `-tar` reads the metadata with 4 threads under `-ssd`; faster `a -turbo` on long runs of zeros.
+  - `-timestamp` gives the same archive to the byte, run after run: the time of the run is left out of the version's history line (zpaq-std wrote 0 there since 2.17; zpaqfranz's way is in its place now).
+  - zpaqfranz 66.1 moves to zstd 1.6.0, which zpaq-std has had since 2.16.0 (its own copy, `compressors/zstd`, stays): the archives of `-m8` and `-m8l` are 2.19.0's.
+  - Not here, as they are of zpaqfranz's full build: the SFX modules, `ac -tar`, `xc`, `fix`, `sftp`, `mysqldump`/`mysqlrestore`, Proxmox and `cloud`.
+- **`libzpaqstd` without bzip3** (`-lib-nobzip3.zip`, the four platforms): bzip3 is the one codec of zpaq-std under the LGPL; without it every codec in the library is under a permissive license (its own THIRD-PARTY-LICENSES.txt says which), for a program that links the library into itself (ytool's "everything included" build). `-ma:bzip3` is refused there (1), a bzip3 block is still read by its ZPAQL, and `zpaqstd_version()` ends with "without bzip3". `LIBWITHOUT=bzip3 lib/build_lib.sh <target>` builds it.
+- **The Linux library exports its two functions only.** It exported the symbols of every codec inside it (about 2,300), which a program that has its own copy of one of them could take for its own; a version script keeps `zpaqstd_run` and `zpaqstd_version`.
+- **libdeflate 1.27** (`-ma:deflate`; was 1.26): faster, the same compressed output (its notes; checked: levels 1, 6, 9 and 12 write 2.19.0's archives).
+- **zxc 1.0.3** (`-ma:zxc`; was 1.0.2): a maintenance release, format 9; the seven levels write 2.19.0's bytes.
+- **BLAKE3 1.8.9** (the SIMD code of `-blake3`; was 1.8.2): its AVX2 and AVX-512 assembly no longer reads past the end of its input (the bytes were thrown away, but a read past the last readable page can crash).
+- **PPA 0.7.2** (`-sa:ppa`, experimental; was 0.7.0): fixes inside the plugin's sources, found by fuzzing (a read past the end of an array, memory of zopfli, a damaged deflate refused where it breaks); ppa1's stream and ZPAQL are 0.7.0's.
+
+#### Checked
+
+@CHECKED@
+
 ### [2.19.0] - 2026-11-28
 
 **The compressor as a library (`libzpaqstd`, experimental). A `-sa` codec may bring its own model. PJA 0.9.15.**

@@ -1,6 +1,6 @@
 # zpaq-std
 
-**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 65.24.**
+**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 66.1.**
 
 A deduplicated, multi-version archiver (originally [zpaq](http://mattmahoney.net/dc/zpaq.html) by Matt Mahoney, with most of the code coming via Franco Corbelli's `zpaqfranz`), with **23 bundled, swappable compression libraries** (30 `-ma` switches, every one of them opening in any zpaq), lossless **JPEG, JPEG-LS and JPEG 2000** recompression with `-sa`, and **zero system dependencies**.
 
@@ -230,7 +230,8 @@ const char *zpaqstd_version(void);
 4 damaged data) and never ends the process. What it writes is a standard ZPAQ stream, which any
 zpaq reads, the same bytes whatever the threads and the platform. Each release has it for Linux
 and Windows, x64 and x86 (`...-lib.zip`; the Windows DLLs need nothing but Windows, from
-Windows 7). Experimental: the stream is settled, an argument or a return code may still change.
+Windows 7), and the same without bzip3 (`...-lib-nobzip3.zip`), whose codecs are all under
+permissive licenses, for a program that links the library into itself. Experimental: the stream is settled, an argument or a return code may still change.
 More: [lib/README.md](lib/README.md).
 
 ---
