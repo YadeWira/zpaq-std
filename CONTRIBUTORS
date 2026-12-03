@@ -42,7 +42,7 @@ folder under compressors/.
                           Eric Biggers (libdeflate); Yuta Mori
                           (sais-lite); Ilya Grebnov (libsais)
   libdeflate 1.27         Eric Biggers                            MIT
-  lizard-ex (Lizard) 2.3.2
+  lizard-ex (Lizard) 2.3.3
                           Yann Collet, Przemyslaw Skibinski       BSD-2-Clause (library)
                           (Lizard); YadeWira (lizard-ex)
   lz5-ex 1.5.5            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause

@@ -1,3 +1,11 @@
+lizard-ex 2.3.3 (https://github.com/YadeWira/lizard-ex, tag v2.3.3, commit 591fa19), lib/ from its source
+archive (sha256 46d0b3735aa6b70dfbde3e44c8f0b5f1f8ad43c66f7196bef1dbc0059dfbbe73), copied unmodified: two files
+change from 2.3.2, lizard_decompress_liz.h (the LIZv1 decoder read the 2 or 3 bytes of a match length extension,
+254 or 255, without checking that they are inside the input: a block that ends right after the 254 read up to 2
+bytes past the buffer; found by lizard-ex's fuzzer) and lizard_compress.h (the version). Format, API and output
+unchanged. In zpaq-std 2.20.1.
+What follows is the note of 2.3.2:
+
 lizard-ex 2.3.2 (https://github.com/YadeWira/lizard-ex, tag v2.3.2), lib/ only, from
 the tarball lizard-ex-2.3.2-lib.tar.gz (sha256
 7506ecebcfe658b2b552944b1958193da048dd847f910c0081a5ab602f263ada), copied unmodified:

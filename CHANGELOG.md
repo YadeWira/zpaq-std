@@ -1,6 +1,6 @@
 ### [2.20.1] - 2026-12-02
 
-**`x -tar` gave back the wrong data for a file that joined or left a hard link group (*nix).**
+**`x -tar` gave back the wrong data for a file that joined or left a hard link group (*nix). lizard-ex 2.3.3.**
 
 - **Two cases restored silently wrong**, in every zpaq-std back to 2.15.2 at least and in zpaqfranz from 65.12 to 66.1 (whose code this is), found by zpaq-std's agent ZF: with `-tar`, between two versions,
   - a file that became a hard link of another one with other data (`rm c; ln b c`, when `c` had the date and size of `b`, as two files made in the same second have) came back from `x -tar` as a file of its own **with its data of the version before**;
@@ -10,6 +10,7 @@
   - Archives written before: the version made with such a change keeps the wrong data for that file. **The next `a -tar` of 2.20.1 puts it right** (it looks at every hard link whose stored data are not those of its first name, and reads it again), so from that version on the file comes back right. Archives without such a link: nothing is added (checked on archives of 2.19.0, 2.15.2 and zpaqfranz 65.23).
   - Windows' `-tar` (its own code) was not checked for this.
 - `suite_tar`: the two cases (10 checks; 2.20.0 fails the two new ones).
+- **lizard-ex 2.3.3** (`-ma:lizard`; was 2.3.2): its LIZv1 decoder read the bytes of a match length extension without checking that they are inside the input, and a damaged block could make it read up to 2 bytes past its buffer (found by lizard-ex's fuzzer). Format and output unchanged.
 
 #### Checked
 
