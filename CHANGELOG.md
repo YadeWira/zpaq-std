@@ -17,7 +17,14 @@
 
 #### Checked
 
-@CHECKED@
+- **The same archives as 2.19.0:** on Linux x64, 30 methods (the `-m` levels and `-m8l`, `-ma:deflate` at levels 1, 6, 9 and 12 with libdeflate 1.27, `-ma:zxc` at its seven levels with zxc 1.0.3, other `-ma` codecs, `-blake3` with BLAKE3 1.8.9) write 2.19.0's archive byte for byte (`-nolfast -timestamp`), and each version extracts the other's. With the version's history line (no `-nolfast`) an archive made with `-timestamp` is 6 bytes shorter than 2.19.0's: the time of the run is left out of it now (zpaqfranz 66.1).
+- **The battery** on the release's binary and plugins gives what 2.19.0's gave, line by line, but for those 6 bytes (two size checks); every suite with nothing to review. New in it: the library without bzip3 (39 checks), and both Linux libraries export two functions.
+- **The library without bzip3:** on Linux x64 the whole check, a bzip3 stream of the whole library read by its ZPAQL, `-ma:bzip3` refused, the version string; on Windows 7, x64 and x86, its DLLs write the archives of the whole ones in 13 cases each, 200 calls, 100 runs that unload the DLL and 100 that end with it loaded; their license list has no LGPL. The whole libraries: as in 2.19.0.
+- **Platforms:** on Linux x86 and AArch64 every method runs, 297 cross extractions are right, the same four methods write other bytes on 32 bits; `-sa` writes the same archive on x64, x86 and AArch64.
+- **Windows 7, x64 and x86,** with the release's binaries and plugins: the six sets of 2.19.0 give what they gave.
+- **Hard links in `-tar`:** the suite gives 7 of 7. One case comes back as two files where it was one hard link (two different files, then the second made a hard link to the first): the same in 2.15.2, 2.16.1 and 2.19.0, so not new; reported to zpaqfranz, whose code it is.
+- **The command line**, with master-forum's tester (testillo): 24 cases, nothing wrong (it flagged 11, all of them mistakes of its own, now fixed in it).
+- **CI,** the six platforms and the library's four targets: every check passes, macOS's binary and plugins come from that run.
 
 ### [2.19.0] - 2026-11-28
 
