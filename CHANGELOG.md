@@ -14,7 +14,13 @@
 
 #### Checked
 
-@CHECKED@
+- **The two cases** come back right, contents and hard links (`suite_tar`, now 10 checks: 2.20.0 fails the two new ones, 2.20.1 passes all). An archive written by 2.20.0 with such a link comes back right after the next `a -tar` of 2.20.1. With nothing changed, a run adds nothing, also on archives with hard link groups written by 2.19.0, 2.15.2 and zpaqfranz 65.23.
+- **The same archives as 2.20.0** when no hard link changes: seven methods, `-tar` among them, and `-ma:lizard` at levels 10, 17, 25, 30, 39 and 49 with lizard-ex 2.3.3, byte for byte; 2.20.1 reads 2.20.0's.
+- **The battery** on the release's binary and plugins gives what 2.20.0's gave, but `suite_tar` (10 checks now, all right) and `suite_peso`'s size check (right again: 2.20.0 and 2.20.1 write the same history line).
+- **Platforms:** on Linux x86 and AArch64 every method runs, 297 cross extractions are right, the same four methods write other bytes on 32 bits; `-sa` writes the same archive on x64, x86 and AArch64.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries (whole and without bzip3): what 2.20.0 gave.
+- **Not checked:** Windows' `-tar` for this (its own code).
+- **CI,** the six platforms and the library's four targets: every check passes, macOS's binary and plugins come from that run.
 
 ### [2.20.0] - 2026-12-02
 
