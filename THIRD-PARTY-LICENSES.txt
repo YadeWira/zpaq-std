@@ -36,7 +36,7 @@ PART 1 - BUNDLED COMPRESSORS
   zxc                  1.0.3                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
   PJA                  0.9.15                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
-  PPA                  0.7.2                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
+  PPA                  0.7.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
 ===============================================================================
@@ -565,6 +565,7 @@ Software.
 libdeflate 1.27
 Licence: MIT
 Copyright: Eric Biggers
+its CRC-32 (lib/crc32.c) is in the core too, through compressors/crc32hw
 
 Copyright 2016 Eric Biggers
 Copyright 2024 Google LLC
@@ -3049,7 +3050,7 @@ The second prediction in the JPEG-LS symbol model (pas/pjamodel.pas) is
 CALIC's gradient-adjusted prediction with its error feedback (Wu and Memon).
 
 ===============================================================================
-PPA 0.7.2
+PPA 0.7.3
 Licence: MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec ppa1 (PNG, APNG, MNG). Free Pascal and C, built only as a plugin
