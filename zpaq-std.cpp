@@ -120555,8 +120555,17 @@ extern const uint32_t Crc32Lookup[MaxSlice][256]; // extern is needed to keep co
 
 #define POLYNOMIAL 0xEDB88320
 
+#ifndef ZS_NOCRC32HW
+/// zpaq-std: the CRC-32 of libdeflate (compressors/crc32hw): PCLMULQDQ on x86, PMULL on ARM, at run time;
+/// the same values (and the same chaining) as the slicing-by-16 below, 3-4 times as fast. -turbo's reader
+/// takes the CRC-32 of the whole file, in one thread: at 2.7 GB/s it was the ceiling of add with threads
+extern "C" uint32_t zs_crc32hw(uint32_t crc, const void *p, size_t len);
+#endif
 uint32_t crc32_16bytes(const void* data, size_t length, uint32_t previousCrc32)
 {
+#ifndef ZS_NOCRC32HW
+	return zs_crc32hw(previousCrc32, data, length);
+#endif
 #ifdef ALIGNMALLOC
 {
     const uint8_t* bytes = (const uint8_t*) data;

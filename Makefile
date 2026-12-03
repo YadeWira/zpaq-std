@@ -442,6 +442,10 @@ LIBDEFLATE_CORE_OBJ := $(LIBDEFLATE_CORE_SRC:.c=.o)
 LIBDEFLATE_X86_OBJ  := $(LIBDEFLATE_X86_SRC:.c=.o)
 LIBDEFLATE_ARM_OBJ  := $(LIBDEFLATE_ARM_SRC:.c=.o)
 LIBDEFLATEOBJ := $(LIBDEFLATE_CORE_OBJ) $(LIBDEFLATE_X86_OBJ) $(LIBDEFLATE_ARM_OBJ)
+# The CRC-32 of libdeflate in the core too (crc32_16bytes() of zpaq-std.cpp): its names renamed by
+# compressors/crc32hw/zs_crc32hw.h, so it can sit next to all of libdeflate in the full build. The two
+# cpu_features files are empty on the other machine.
+CRC32HWOBJ := compressors/crc32hw/zs_crc32hw.o compressors/crc32hw/zs_crc32hw_x86.o compressors/crc32hw/zs_crc32hw_arm.o
 LZLIBOBJ := $(LZLIBSRC:.c=.o)
 PPMDOBJ  := $(PPMDSRC:.c=.o)
 HSOBJ    := $(HSSRC:.c=.o)
@@ -520,7 +524,7 @@ ifdef PLUGINS
 endif
 # Everything the program links. make plugins leaves out CORE_DROP: the adapters
 # and the libraries that went into plugins.
-LINKOBJS = $(DIVSUFOBJ) $(SOURCE) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(WINRES)
+LINKOBJS = $(DIVSUFOBJ) $(SOURCE) $(CRC32HWOBJ) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(WINRES)
 $(PROG): $(filter-out $(CORE_DROP),$(LINKOBJS))
 	$(CXX) $(ZPAQ_CPPFLAGS) $(ZPAQ_CXXFLAGS) $(ZSTDINC) $(HSINC) $(LZFSEINC) $(BSCINC) $(LZHAMINC) $(BROTLIINC) $(PPMDINC) $(LDFLAGS) $(filter-out $(CORE_DROP),$(LINKOBJS)) $(ZPAQ_WIN_LIBS) $(LDLIBS) -o $@
 	$(ZPAQ_POSTLINK)
@@ -751,6 +755,9 @@ $(LIBDEFLATE_X86_OBJ): compressors/libdeflate/lib/x86/%.o: compressors/libdeflat
 	$(CC) $(ZPAQ_CFLAGS) $(LIBDEFLATEINC) -c $< -o $@
 
 $(LIBDEFLATE_ARM_OBJ): compressors/libdeflate/lib/arm/%.o: compressors/libdeflate/lib/arm/%.c
+	$(CC) $(ZPAQ_CFLAGS) $(LIBDEFLATEINC) -c $< -o $@
+
+$(CRC32HWOBJ): compressors/crc32hw/%.o: compressors/crc32hw/%.c compressors/crc32hw/zs_crc32hw.h
 	$(CC) $(ZPAQ_CFLAGS) $(LIBDEFLATEINC) -c $< -o $@
 
 
