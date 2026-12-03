@@ -1,3 +1,23 @@
+### [2.21.0] - 2026-12-03
+
+**libzpaqstd: calls at the same time from several threads, and `-ma:lz4`, `lz4hc`, `lz4f` and `lzav`. `a` faster with threads (CRC-32 by the processor). PPA 0.7.3.**
+
+- **Calls at the same time** from several threads of one process work now (before, the library said to make them one after another). Two things were shared between calls: the text of the last error, written by every call that failed, and the counters of memory for the program's last line, added to by every allocation. In the library neither is written now (the error text) or both are atomic (the counters): ThreadSanitizer saw 293 data races with 6 threads at once before, and none after. Each call gives the same bytes as alone; an error in one does not touch the others.
+- **`-ma:lz4`, `lz4hc`, `lz4f` and `lzav`** in the library, written as zpaq-std writes them (its LZ4 and LZAV blocks, with their frozen ZPAQL decoders: zpaq 7.15 reads them). As in zpaq-std, a block they do not make smaller is stored. `d` decodes them by the codec.
+- `lib/nativi_check.py`, in CI: every tag zpaq-std writes on a `-ma` block has its line in the library's table of codecs, so that `d` decodes it by the codec and not by its ZPAQL program (right too, tens of times slower). sylz and sylzec are left out on purpose (Rust, plugins only).
+- **PPA 0.7.3** (`-sa:ppa`, experimental; was 0.7.2): its command refuses an output that is its own input, and two rare cases are faster and use less memory. ppa1 (its stream, its ZPAQL decoder) is unchanged and writes the same bytes. Its card (`codecinfoex ppa`) said source `ec136d0` since 2.20.0, 0.7.0's commit: it says 0.7.3's, `7f4d371`.
+- `lib/lib_par.c`, in CI on Linux x64 and x86 and on Windows x64 and x86: 8 threads at once over every method, right streams and damaged ones.
+- **`a` faster with threads: CRC-32 by the processor.** The CRC-32 of every file (and of every fragment with `-verify`) is libdeflate's now (folding with PCLMULQDQ on x86, PMULL on ARM, chosen at run time; tables on a processor without them), 3-4 times as fast as the table of 16 bytes it was, and the same values. `-turbo`'s reader takes the CRC-32 of the whole file in one thread, and at 2.7 GB/s it was the ceiling of `a` with threads: on a 64-core Xeon, 2 GB in memory, `-m0` 986 MB/s before, 1110 after; `-ma:zstd:1` 964 / 1107, `-m8` 904 / 1040. Archives byte for byte the same. `t`, `x` and `sum -crc32` use it too.
+
+#### Checked
+
+- **Calls at the same time:** 16 threads, 31 methods each, 1984 calls, all right (each stream the same as alone, each file back); with a byte changed in every third stream, every damaged one refused (or decoded right, when the byte was one the codec does not read) and every other right. The same with the library and every codec built with `-fsanitize=thread`: no report.
+- **Windows 7, x64 and x86, the libraries whole and without bzip3:** 8 threads at once, right and damaged streams, all right; 50 calls with `-ma:lz4` and the library unloaded after them: the same bytes as on Linux, no handle or memory left behind. Linux x86: 8 threads, all right.
+- **lz4 and lzav:** `lib_test.py` with six levels of them, the same bytes with 1 and 4 threads, and 1000 damaged streams refused or right; zpaqd 7.15 decodes their streams.
+- **PPA 0.7.3:** 150 PNG files of the corpus with `-sa:ppa`: the same archive, byte for byte, as with 0.7.2's plugin; it comes back right with 0.7.2's plugin and without a plugin.
+- **CRC-32:** the same values as zlib's and as before; archives written with `-verify` byte for byte the same as 2.20.1's, which `t` reads all OK and `x` gives back.
+- @CHECKED@
+
 ### [2.20.1] - 2026-12-02
 
 **`x -tar` gave back the wrong data for a file that joined or left a hard link group (*nix). lizard-ex 2.3.3.**
