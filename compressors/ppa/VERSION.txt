@@ -1,4 +1,12 @@
-PPA 0.7.2 (tag v0.7.2, commit 4793c07), https://github.com/YadeWira/PPA,
+PPA 0.7.3 (tag v0.7.3, commit 7f4d371), https://github.com/YadeWira/PPA,
+from the vendor tarball ppa-v0.7.3-zpaqstd.tar.gz of its release (sha256
+0a17da44638ebc2da4fc3d39de13a3502037ebf0d41945b77b9c1d385a7629dd), copied unmodified
+(SHA256SUMS lists each file). ppa1 is unchanged: codec stream version 2 and its ZPAQL decoder
+(19,264 bytes, the same $3 and $4), frozen, and what detect takes. 0.7.3 is in PPA's command (an
+output that is its own input is refused, even with -f) and makes two rare cases faster and lighter
+(the search of kind 3 over runs of one byte, the parse of huge deflate streams) without changing a
+byte of what it writes. In zpaq-std (next version).
+Before: PPA 0.7.2 (tag v0.7.2, commit 4793c07), https://github.com/YadeWira/PPA,
 from the vendor tarball ppa-v0.7.2-zpaqstd.tar.gz of its release (sha256
 9cdee4d7334271a392b21562c9c068fdb7cfd2baa994e84556fc91b642d1bb34), copied unmodified
 (SHA256SUMS lists each file). ppa1 is unchanged: codec stream version 2 and its ZPAQL decoder

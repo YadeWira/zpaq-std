@@ -644,7 +644,7 @@ plugins/codecs/pja$(PLUGEXT): $(PJASRC)
 	mv -f plugins/fpc-pja/pja$(PLUGEXT) $@
 
 # PPA (-sa: ppa1, PNG/APNG/MNG), as its compressors/ppa/VENDOR.md builds it (pas/plugin/build.sh): its C part and
-# PJA's from its own vendor/pja (pas/build_c.sh calls it), then fpc. PPA_COMMIT is what its card shows
+# PJA's from its own vendor/pja (pas/build_c.sh calls it), then fpc. PPA_COMMIT is what its card shows (the commit of PPA's tag: change it with each version)
 PPASRC := $(wildcard compressors/ppa/pas/*.pas compressors/ppa/pas/*.inc compressors/ppa/pas/*.c compressors/ppa/pas/plugin/*.pas \
   compressors/ppa/pas/plugin/*.inc compressors/ppa/vendor/pja/pas/*.pas compressors/ppa/vendor/pja/pas/*.c compressors/ppa/vendor/pja/pas/*.h \
   compressors/ppa/vendor/libdeflate/*.h compressors/ppa/vendor/libdeflate/lib/*.c compressors/ppa/vendor/libdeflate/lib/*.h \
@@ -652,7 +652,7 @@ PPASRC := $(wildcard compressors/ppa/pas/*.pas compressors/ppa/pas/*.inc compres
 plugins/codecs/ppa$(PLUGEXT): $(PPASRC)
 	@mkdir -p plugins/codecs plugins/fpc-ppa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/ppa/pas/build_c.sh plugins/fpc-ppa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PPA_COMMIT=ec136d0 $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
+	PPA_COMMIT=7f4d371 $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
 	  -Fucompressors/ppa/pas/plugin -Ficompressors/ppa/pas/plugin -Fucompressors/ppa/vendor/pja/pas -Ficompressors/ppa/vendor/pja/pas \
 	  -FUplugins/fpc-ppa -Foplugins/fpc-ppa -oplugins/fpc-ppa/ppa$(PLUGEXT) compressors/ppa/pas/plugin/ppa_zpaqstd.pas
 	mv -f plugins/fpc-ppa/ppa$(PLUGEXT) $@
