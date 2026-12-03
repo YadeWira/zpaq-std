@@ -16,7 +16,12 @@
 - **lz4 and lzav:** `lib_test.py` with six levels of them, the same bytes with 1 and 4 threads, and 1000 damaged streams refused or right; zpaqd 7.15 decodes their streams.
 - **PPA 0.7.3:** 150 PNG files of the corpus with `-sa:ppa`: the same archive, byte for byte, as with 0.7.2's plugin; it comes back right with 0.7.2's plugin and without a plugin.
 - **CRC-32:** the same values as zlib's and as before; archives written with `-verify` byte for byte the same as 2.20.1's, which `t` reads all OK and `x` gives back.
-- @CHECKED@
+- **The battery** on the release's binary and plugins gives what 2.20.1's gave, with `suite_lib` larger (43 checks, 45 without bzip3, all right) and `lib_par` on the release's libraries (8 threads, two rounds, right and damaged streams, normal and without bzip3: 0 wrong). The archives of every method are 2.20.1's byte for byte with the same date (`-timestamp`).
+- **Platforms:** on Linux x86 and AArch64 every method runs, 297 cross extractions are right, the same four methods write other bytes on 32 bits; `-sa` writes the same archive on x64, x86 and AArch64.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries (whole and without bzip3): what 2.20.1 gave, and the libraries called from 8 threads at once, right and damaged streams: 0 wrong.
+- **Known, not new:** `-ma:lz4` levels 1-4 write other bytes on 32 bits (LZ4's fast mode hashes 4 bytes there and 5 on 64 bits), in the library as in the program and as in 2.20.1; CI now leaves them out when it compares the library's archives on Windows x86 with Linux x64's.
+- **testillo**, 19 cases on the Linux x64 binary: one "possible bug", wrong (it took `list carpeta/` for listing a folder: `list` reads an archive, and "Archive not found: carpeta/.zpaq", exit code 2, is right).
+- **CI,** the six platforms and the library's four targets: every check passes, macOS's binary and plugins come from that run.
 
 ### [2.20.1] - 2026-12-02
 
