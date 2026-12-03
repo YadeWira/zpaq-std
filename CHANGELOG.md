@@ -7,7 +7,7 @@
   - a hard link replaced by a file with other data and the same date and size came back **with the data of its old group**.
 
   `x` ended with exit code 0 and `t` said all OK. Both times the add, seeing the same date and size, wrote again only the entry's metadata (the change of group, zpaqfranz's fix of issue #382), on the belief that the data were the same. Now, when the group of a file changes with the same date and size, the file is read again if its data in the archive may not be its own: a link now whose stored data are not those of the first name of its group, or a link before that is a file of its own now. The data are deduplicated: nothing is stored twice, and a run with nothing changed adds nothing. With `-verbose` it says so (64407).
-  - Archives written before: the version made with such a change keeps the wrong data for that file; the versions before and after it are right.
+  - Archives written before: the version made with such a change keeps the wrong data for that file. **The next `a -tar` of 2.20.1 puts it right** (it looks at every hard link whose stored data are not those of its first name, and reads it again), so from that version on the file comes back right. Archives without such a link: nothing is added (checked on archives of 2.19.0, 2.15.2 and zpaqfranz 65.23).
   - Windows' `-tar` (its own code) was not checked for this.
 - `suite_tar`: the two cases (10 checks; 2.20.0 fails the two new ones).
 

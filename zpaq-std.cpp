@@ -191483,10 +191483,14 @@ bool tar_stessidati(DTMap::iterator i_a, DTMap::iterator i_b);
 	x -tar found the data not those of b and gave back c as a file of its own with the data of the version before,
 	exit code 0, and t said all OK. Then the file is read again (forceadd): its fragments are b's (deduplicated).
 	The other way too: a link in the archive that is a file of its own now (rm c; and a file with other data, the
-	same date and size, as c) kept the fragments of its old group, and came back with b's data: read again
+	same date and size, as c) kept the fragments of its old group, and came back with b's data: read again.
+	A link whose group did not change is looked at too: an archive written before 2.20.1 can hold a link with
+	another file's data, and the next add puts it right (in the archive a link shares the fragments of its first name)
 */
 bool Jidac::tar_linkdati(DTMap::iterator i_old, DTMap::iterator i_new, const map<string, string> &i_linkto)
 {
+	if ((!flagtar) || (i_old->second.franz_block == NULL) || ((i_new->second.attr & 255) != 'u'))
+		return false;
 	map<string, string>::const_iterator ora= i_linkto.find(i_new->first);
 	if (ora == i_linkto.end())
 		return tar_tipo(i_old) == LNKTYPE; /// a link in the archive, a file of its own now: its data may be others (read)
@@ -289679,7 +289683,7 @@ int Jidac::add()
 #ifdef unix
 		/// 2.20.1: in or out of a hard link group, with data in the archive that may not be its own: read again (tar_linkdati)
 		if (flagtar && (a != dt.end()) && (p->second.date) && (p->second.date == a->second.date) && (p->second.size == a->second.size) &&
-			tar_linkchanged(a, p, linkora) && tar_linkdati(a, p, linkora))
+			tar_linkdati(a, p, linkora))
 		{
 			p->second.forceadd= true;
 			if (flagverbose)
@@ -292501,7 +292505,7 @@ int Jidac::add2()
 #ifdef unix
 		/// 2.20.1: in or out of a hard link group, with data in the archive that may not be its own: read again (tar_linkdati)
 		if (flagtar && (a != dt.end()) && (p->second.date) && (p->second.date == a->second.date) && (p->second.size == a->second.size) &&
-			tar_linkchanged(a, p, linkora) && tar_linkdati(a, p, linkora))
+			tar_linkdati(a, p, linkora))
 		{
 			p->second.forceadd= true;
 			if (flagverbose)
