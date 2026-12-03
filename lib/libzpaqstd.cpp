@@ -11,6 +11,8 @@
 /// can be a pipe of any length.
 /// Returns 0 right, 1 bad arguments, 2 read or write error, 3 out of memory,
 /// 4 damaged data. It never ends the process; the text of an error goes to err.
+/// Calls at the same time from several threads are fine (lib_par.c): nothing of a call is kept where
+/// another one writes (see libzpaq::error and zs_contaram under ZPAQSTD_LIB in zpaq-std.cpp).
 ///
 /// What is written is a standard ZPAQ stream (level 2, streaming format): any
 /// zpaq reads it. Its last block has no data: it says how many blocks and bytes
@@ -257,10 +259,32 @@ static blocco_fatto comprimi_blocco(blocco i_dati, std::string i_metodo, std::st
 	return f;
 }
 
-static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco, int i_thread, const std::string &i_ma, int i_malivello)
+/// -ma:lz4, lz4hc, lz4f and lzav: what the program writes for them (ma_alias_m6m7), the methods L and V of
+/// compressBlock: the codec's output with its frozen ZPAQL decoder, or the block stored when the codec
+/// does not make it smaller. lz4 1-4 fast with that acceleration, 5-12 HC; lz4hc HC, lz4f fast; lzav 0
+/// fast, 1 the higher ratio
+static bool ma_lz4lzav(const std::string &i_ma)
+{
+	return (i_ma == "lz4") || (i_ma == "lz4hc") || (i_ma == "lz4f") || (i_ma == "lzav");
+}
+static std::string metodo_lz4lzav(const std::string &i_ma, int i_malivello, int i_blocco)
+{
+	if (i_ma == "lzav")
+		return "V" + itos(i_blocco) + (i_malivello >= 1 ? "h" : "");
+	const int livello= (i_malivello < 1) ? 1 : i_malivello;
+	const bool hc= (i_ma == "lz4hc") || ((i_ma == "lz4") && (livello >= 5));
+	return "L" + itos(i_blocco) + (hc ? "h" : "a") + itos(livello);
+}
+
+static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco, int i_thread, std::string i_ma, int i_malivello)
 {
 	const size_t grande= ((size_t)1 << (20 + i_blocco)) - 4096;
-	const std::string metodo= std::string(1, (char)('0' + i_livello)) + itos(i_blocco);
+	std::string metodo= std::string(1, (char)('0' + i_livello)) + itos(i_blocco);
+	if (ma_lz4lzav(i_ma))
+	{
+		metodo= metodo_lz4lzav(i_ma, i_malivello, i_blocco);
+		i_ma.clear();
+	}
 	Scrittore fuori(i_out);
 	std::deque<std::future<blocco_fatto> > coda;
 	catena tutto;
@@ -749,7 +773,7 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 				ma= a.substr(4, (p == std::string::npos) ? std::string::npos : p - 4);
 				const std::string plug= zs_plugin_name(ma);
 				const zs_codec *zc= (plug == "") ? NULL : zs_get(plug.c_str());
-				if (lv.empty() || (lv.size() > 4) || (lv.find_first_not_of("0123456789") != std::string::npos) || (zc == NULL) || (ma == "sylz") || (ma == "sylzec") || (ma == "lzav") || (ma.compare(0, 3, "lz4") == 0))
+				if (lv.empty() || (lv.size() > 4) || (lv.find_first_not_of("0123456789") != std::string::npos) || (zc == NULL) || (ma == "sylz") || (ma == "sylzec") || ((ma.compare(0, 3, "lz4") == 0) && (!ma_lz4lzav(ma))))
 					male= true;
 				else
 					malivello= atoi(lv.c_str());

@@ -89577,11 +89577,40 @@ int64_t		g_debug_sequence= 0;
 bool		g_write_on_first= false;
 int64_t		g_write_on_seek = 0;
 
-int64_t g_allocatedram= 0;
-int64_t g_arrayram	  = 0;
+#ifdef ZPAQSTD_LIB
+#include <atomic>
+/// libzpaqstd: calls at the same time from several threads all count here. Only a figure for the program's
+/// last line, but two threads adding to a plain int64_t at once is a data race (ThreadSanitizer): atomic,
+/// relaxed, in the library
+struct zs_contaram
+{
+	std::atomic<int64_t> v;
+	zs_contaram(int64_t i_v= 0) : v(i_v) {}
+	operator int64_t() const { return v.load(std::memory_order_relaxed); }
+	zs_contaram &operator=(int64_t i_v)
+	{
+		v.store(i_v, std::memory_order_relaxed);
+		return *this;
+	}
+	zs_contaram &operator+=(int64_t i_v)
+	{
+		v.fetch_add(i_v, std::memory_order_relaxed);
+		return *this;
+	}
+	zs_contaram &operator-=(int64_t i_v)
+	{
+		v.fetch_sub(i_v, std::memory_order_relaxed);
+		return *this;
+	}
+};
+#else
+typedef int64_t zs_contaram;
+#endif
+zs_contaram g_allocatedram= 0;
+zs_contaram g_arrayram	  = 0;
 /// 65.18n: the highest g_allocatedram + g_arrayram + g_dt_ram seen, for the last line (the counters are not
 /// atomic, and some memory they do not see at all: zstd, the C++ library. An estimate: OS REPORT is the system)
-int64_t g_rampicco	  = 0;
+zs_contaram g_rampicco	  = 0;
 static void ram_aggiornapicco()
 {
 	const int64_t ora= g_allocatedram + g_arrayram + g_dt_ram;
@@ -116833,8 +116862,10 @@ int mime2binary(const char *i_in, unsigned char *o_out, size_t outlen)
 // Handle errors in libzpaq and elsewhere
 void libzpaq::error(const char *msg)
 {
+#ifndef ZPAQSTD_LIB /// libzpaqstd: calls at the same time, and two strings written by both would break
 	g_exec_text= msg;
 	g_errorelanciato= msg; /// 65.25z24
+#endif
 	if (strstr(msg, "ut of memory"))
 		throw std::bad_alloc();
 	throw std::runtime_error(msg);

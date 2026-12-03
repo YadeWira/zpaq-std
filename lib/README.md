@@ -29,8 +29,10 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
   itself, so smaller blocks use more threads and compress a little less.
 - **`-ma:<codec>:<level>`**: one of zpaq-std's `-ma` codecs written in C or C++ (zstd, lzma, flzma2,
   uflzma2, lz, bzip2, bz2, deflate, brotli, bsc, bzip3, ppmd, kanzi, lzh, lzfse, lizard, lz5, lz6, lz6hc,
-  snappy, hs, zxc). The level is always given. A block the codec does not make smaller is written with
-  the `-m` level. Not here: sylz and sylzec (Rust), and lz4 and lzav.
+  snappy, hs, zxc, lz4, lz4hc, lz4f, lzav). The level is always given. A block the codec does not make
+  smaller is written with the `-m` level; with lz4, lz4hc, lz4f and lzav it is stored, as zpaq-std does
+  with them (lz4 1-4 fast with that acceleration, 5-12 HC; lz4hc always HC, lz4f always fast; lzav 0
+  fast, 1 the higher ratio). Not here: sylz and sylzec (Rust).
 - **`-t<n>`**: threads, 1 without it. `c` keeps a block and its output in memory for each thread; `d -t1`
   keeps one block at most, `d` with more threads a block and its data for each one.
 
@@ -67,8 +69,12 @@ with the codec itself, as zpaq-std does.
 ## Calling it many times
 
 It can be called any number of times in a process: no memory and no descriptors are left behind
-(`lib_loop.c` checks it). Calls at the same time from several threads are not supported yet: make them
-one after another.
+(`lib_loop.c` checks it).
+
+Calls at the same time from several threads work: each call gives the same bytes as alone, and an
+error in one does not touch the others (`lib_par.c` runs 16 threads, every method, damaged streams
+among them; on Linux it also runs with every file built with ThreadSanitizer). Each call keeps its own
+memory, so N calls at once with `-t<n>` use N times what one does.
 
 ## Building
 
@@ -87,4 +93,6 @@ Windows 7.
 ```sh
 python3 lib/lib_test.py lib/out/linux64/libzpaqstd.so <a file of some MB>
 ./lib_loop lib/out/linux64/libzpaqstd.so <file> 300 -m1 -t4
+./lib_par lib/out/linux64/libzpaqstd.so <file> 16 2 [damaged]     # calls at the same time
+python3 lib/nativi_check.py      # d decodes every -ma tag zpaq-std writes by its codec
 ```

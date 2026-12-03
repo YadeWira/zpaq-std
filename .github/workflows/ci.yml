@@ -109,12 +109,14 @@ jobs:
       - name: 'Check: levels, threads, -ma codecs, damaged streams'
         if: matrix.target == 'linux64'
         run: make lib-check
-      - name: 'Check: many calls, the bytes of linux64'
+      - name: 'Check: many calls, calls at the same time, the bytes of linux64'
         if: matrix.target == 'linux64' || matrix.target == 'linux86'
         run: bash test/ci/lib_loop.sh ${{ matrix.target }}
-      - name: The test program for Windows
+      - name: The test programs for Windows
         if: matrix.cc
-        run: ${{ matrix.cc }} -O1 lib/lib_loop_win.c -o lib/out/${{ matrix.target }}/lib_loop.exe -lpsapi -static
+        run: |
+          ${{ matrix.cc }} -O1 lib/lib_loop_win.c -o lib/out/${{ matrix.target }}/lib_loop.exe -lpsapi -static
+          ${{ matrix.cc }} -O1 lib/lib_par.c -o lib/out/${{ matrix.target }}/lib_par.exe -static -lpthread
       - uses: actions/upload-artifact@v4
         with:
           name: library-${{ matrix.target }}
@@ -122,6 +124,7 @@ jobs:
             lib/out/${{ matrix.target }}/libzpaqstd.so
             lib/out/${{ matrix.target }}/zpaqstd.dll
             lib/out/${{ matrix.target }}/lib_loop.exe
+            lib/out/${{ matrix.target }}/lib_par.exe
             lib/out/${{ matrix.target }}/hashes.txt
 
   library-windows:
@@ -146,7 +149,7 @@ jobs:
         with:
           name: library-linux64
           path: ref
-      - name: 'Many calls, load and unload, the bytes of linux64'
+      - name: 'Many calls, calls at the same time, load and unload, the bytes of linux64'
         run: bash test/ci/lib_loop.sh ${{ matrix.target }} bin ref/hashes.txt
 
   windows-build:
