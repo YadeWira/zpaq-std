@@ -55,12 +55,18 @@ paso 1
 ln d/s/000 d/nuevo; ln d/s/000 d/zeta; ln d/solo d/solo2; paso 2
 rm d/s/000; paso 3                                      # se borra el primer nombre
 rm d/solo; paso 4                                       # un grupo queda con un nombre
-for v in 1 2 3 4; do
+# zpaq-std 2.20.1: two files with other data but the same date and size; then the second one becomes a hard link
+# of the first. Up to 2.20.0 x -tar gave it back as a file of its own with the data of the version before (rc 0)
+head -c 30000 /dev/urandom > d/xa; head -c 30000 /dev/urandom > d/xb; touch -r d/xa d/xb; paso 5
+rm d/xb; ln d/xa d/xb; paso 6
+# and back: the link is replaced by a file with other data, the same date and size (it came back with xa's data)
+rm d/xb; head -c 30000 /dev/urandom > d/xb; touch -r d/xa d/xb; paso 7
+for v in 1 2 3 4 5 6 7; do
   rm -rf x; timeout 120 "$Z" x h.zpaq -to x -tar -until $v </dev/null >/dev/null 2>&1
   a=$(python3 "$M" v$v); b=$(python3 "$M" x/d 2>/dev/null)
   if [ -n "$a" ] && [ "$a" = "$b" ]; then r=ok; else r="DISTINTO"; malos=$((malos+1)); fi
   printf '  hardlinks -until %s %s\n' $v "$r"
 done
 cd ..
-echo "--- 7 casos, $((7-malos)) bien, $malos a revisar ---"
+echo "--- 10 casos, $((10-malos)) bien, $malos a revisar ---"
 echo DONE_TAR

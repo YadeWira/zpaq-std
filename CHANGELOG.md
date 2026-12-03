@@ -1,3 +1,20 @@
+### [2.20.1] - 2026-12-02
+
+**`x -tar` gave back the wrong data for a file that joined or left a hard link group (*nix).**
+
+- **Two cases restored silently wrong**, in every zpaq-std back to 2.15.2 at least and in zpaqfranz from 65.12 to 66.1 (whose code this is), found by zpaq-std's agent ZF: with `-tar`, between two versions,
+  - a file that became a hard link of another one with other data (`rm c; ln b c`, when `c` had the date and size of `b`, as two files made in the same second have) came back from `x -tar` as a file of its own **with its data of the version before**;
+  - a hard link replaced by a file with other data and the same date and size came back **with the data of its old group**.
+
+  `x` ended with exit code 0 and `t` said all OK. Both times the add, seeing the same date and size, wrote again only the entry's metadata (the change of group, zpaqfranz's fix of issue #382), on the belief that the data were the same. Now, when the group of a file changes with the same date and size, the file is read again if its data in the archive may not be its own: a link now whose stored data are not those of the first name of its group, or a link before that is a file of its own now. The data are deduplicated: nothing is stored twice, and a run with nothing changed adds nothing. With `-verbose` it says so (64407).
+  - Archives written before: the version made with such a change keeps the wrong data for that file; the versions before and after it are right.
+  - Windows' `-tar` (its own code) was not checked for this.
+- `suite_tar`: the two cases (10 checks; 2.20.0 fails the two new ones).
+
+#### Checked
+
+@CHECKED@
+
 ### [2.20.0] - 2026-12-02
 
 **zpaqfranz 66.1. libzpaqstd without bzip3. libdeflate 1.27, zxc 1.0.3, BLAKE3 1.8.9, PPA 0.7.2.**

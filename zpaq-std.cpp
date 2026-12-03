@@ -84,7 +84,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 /// ZPAQSTD_VERSION "X.Y.Z-rcN" ("zpaq-std v1.1.0-rc1 | zf ...").
 /// Update ZPAQSTD_DATE by hand at each release (a __DATE__ would make every
 /// build differ, and the release binaries are reproducible).
-#define ZPAQSTD_VERSION "2.20.0"
+#define ZPAQSTD_VERSION "2.20.1"
 #define ZPAQSTD_DATE "(2026-12-02)"
 extern bool g_timestampfijo;
 /// zpaqfranz's version this code is based on, and its date.
@@ -158897,6 +158897,7 @@ class Jidac
 	void   tar_addspecial(bool i_checkifselected, DTMap &i_edt, const string &i_filename, const struct stat &i_sb);
 	bool   tar_ownerchanged(DTMap::iterator i_old, DTMap::iterator i_new);
 	bool   tar_linkchanged(DTMap::iterator i_old, DTMap::iterator i_new, const map<string, string> &i_linkto); /// 65.24z11 issue 382
+	bool   tar_linkdati(DTMap::iterator i_old, DTMap::iterator i_new, const map<string, string> &i_linkto); /// zpaq-std 2.20.1
 	void   tar_linkmasters(map<string, string> &o_linkto);
 	int	   tar_restore(int &o_errors);
 	void   tar_collega(const vector<DTMap::iterator> &i_collegamenti, map<string, DTMap::iterator> &io_nuovicapi, int64_t &io_fatti, int64_t &io_sbagliati); /// 65.23a
@@ -191473,6 +191474,27 @@ bool Jidac::tar_linkchanged(DTMap::iterator i_old, DTMap::iterator i_new, const 
 	return false;
 }
 /// -tar: two entries with the very same data inside the archive (same fragments, or same size and hash)
+bool tar_stessidati(DTMap::iterator i_a, DTMap::iterator i_b);
+/*
+	zpaq-std 2.20.1: a name that is a hard link now, whose data in the archive are not those of the first name of its
+	group. tar_linkchanged writes such an entry again "the index only, the data are the same": true for #382, where a
+	copy became a link of a file with the same bytes, not when the two files had other data (rm c; ln b c, with the
+	same date and size, as files made in the same second have): the entry became a link to b with c's old fragments,
+	x -tar found the data not those of b and gave back c as a file of its own with the data of the version before,
+	exit code 0, and t said all OK. Then the file is read again (forceadd): its fragments are b's (deduplicated).
+	The other way too: a link in the archive that is a file of its own now (rm c; and a file with other data, the
+	same date and size, as c) kept the fragments of its old group, and came back with b's data: read again
+*/
+bool Jidac::tar_linkdati(DTMap::iterator i_old, DTMap::iterator i_new, const map<string, string> &i_linkto)
+{
+	map<string, string>::const_iterator ora= i_linkto.find(i_new->first);
+	if (ora == i_linkto.end())
+		return tar_tipo(i_old) == LNKTYPE; /// a link in the archive, a file of its own now: its data may be others (read)
+	DTMap::iterator primo= dt.find(ora->second);
+	if ((primo == dt.end()) || (!primo->second.date))
+		return true; /// the first name is not in the archive: nothing to share the data with
+	return !tar_stessidati(i_old, primo);
+}
 bool tar_stessidati(DTMap::iterator i_a, DTMap::iterator i_b)
 {
 	if (i_a->second.size != i_b->second.size)
@@ -289654,6 +289676,16 @@ int Jidac::add()
 			if (rereadforhash && flagdebug3)
 				myprintf("02009: no usable hash (%s), reading again %Z\n", flagtouch ? "-touch" : "attribute-only change", filename.c_str());
 		}
+#ifdef unix
+		/// 2.20.1: in or out of a hard link group, with data in the archive that may not be its own: read again (tar_linkdati)
+		if (flagtar && (a != dt.end()) && (p->second.date) && (p->second.date == a->second.date) && (p->second.size == a->second.size) &&
+			tar_linkchanged(a, p, linkora) && tar_linkdati(a, p, linkora))
+		{
+			p->second.forceadd= true;
+			if (flagverbose)
+				myprintf("64407: Hard link group of %Z changed, its data in the archive may not be its own: read again\n", filename.c_str());
+		}
+#endif
 		if ((p->second.forceadd) || ((p->second.date) && (p->first != "") && (p->first[p->first.size() - 1] != '/') &&
 									 (flagforce ||
 									  rereadforhash ||
@@ -292466,6 +292498,16 @@ int Jidac::add2()
 			if (rereadforhash && flagdebug3)
 				myprintf("02009: no usable hash (%s), reading again %Z\n", flagtouch ? "-touch" : "attribute-only change", filename.c_str());
 		}
+#ifdef unix
+		/// 2.20.1: in or out of a hard link group, with data in the archive that may not be its own: read again (tar_linkdati)
+		if (flagtar && (a != dt.end()) && (p->second.date) && (p->second.date == a->second.date) && (p->second.size == a->second.size) &&
+			tar_linkchanged(a, p, linkora) && tar_linkdati(a, p, linkora))
+		{
+			p->second.forceadd= true;
+			if (flagverbose)
+				myprintf("64407: Hard link group of %Z changed, its data in the archive may not be its own: read again\n", filename.c_str());
+		}
+#endif
 		if ((p->second.forceadd) || ((p->second.date) && (p->first != "") && (p->first[p->first.size() - 1] != '/') &&
 									 (flagforce ||
 									  rereadforhash ||
