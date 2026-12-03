@@ -43,7 +43,10 @@ if [ $T = linux64 ]; then python3 lib/nativi_check.py || bad=$((bad+1)); fi
 cp hashes-lib.txt $D/hashes.txt
 REFOK=1
 if [ -n "$REF" ]; then
-  if diff <(tr -d '\r' < "$REF") hashes-lib.txt >/dev/null; then echo "the archives of linux64: the same"; else echo "NOT the archives of linux64:"; diff <(tr -d '\r' < "$REF") hashes-lib.txt; bad=$((bad+1)); fi
+  # LZ4's fast mode hashes 4 bytes on 32 bits and 5 on 64 (LZ4 itself does): -ma:lz4 1-4 writes other
+  # bytes on x86, as zpaq-std's own -ma:lz4 does; HC and lzav do not
+  X='^-m[0-9]* -ma:lz4:[1-4] '; case $T in win32|linux86) ;; *) X='^$NONE^';; esac
+  if diff <(tr -d '\r' < "$REF" | grep -v -- "$X") <(grep -v -- "$X" hashes-lib.txt) >/dev/null; then echo "the archives of linux64: the same"; else echo "NOT the archives of linux64:"; diff <(tr -d '\r' < "$REF") hashes-lib.txt; bad=$((bad+1)); fi
 fi
 rm -f lib_in.bin lib_in.bin.zpaq.tmp lib_in.bin.out.tmp hashes-lib.txt
 echo "failures: $bad"
