@@ -47,6 +47,10 @@ jobs:
       # ARM64 the one of zpaq-std; where there is none the two columns are the same)
       - name: JIT against the interpreter
         run: bash test/ci/jit_check.sh "$PWD/zpaq-std"
+      # information only (2.22.0): the JIT's MIX training, scalar / SSE4.1 / AVX2, on this CPU
+      - name: MIX training, scalar against SSE4.1 against AVX2
+        if: matrix.name == 'linux-x64'
+        run: bash test/ci/mix_bench.sh "$PWD/zpaq-std"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
