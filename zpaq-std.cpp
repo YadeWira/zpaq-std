@@ -98583,11 +98583,12 @@ private:
   void swap(U8& x)  {a^=x; x^=a; a^=x;}
   void err();  // exit with run time error
 #ifdef ZS_JITTEST
-  friend int zs_jittest(U32 seed, int count);  /// zpaq-std: the test of the JIT (jit/zs_jit_a64.inc)
+  friend int zs_jittest(U32 seed, int count);  /// zpaq-std: the tests of the JIT (jit/zs_jittest.inc)
 #endif
 };
 #ifdef ZS_JITTEST
 int zs_jittest(U32 seed, int count);
+int zs_jitfuzz(U32 seed, int count);
 #endif
 ///////////////////////// Component //////////////////////////
 // A Component is a context model, indirect context model, match model,
@@ -102587,8 +102588,19 @@ int ZPAQL::assemble() {
     const int op1=hcomp[i]; // 216..239 = comparison
     const int i2=i+1+(op1%8==7);  // address of next instruction
     const int op2=hcomp[i2];  // 39,47 = jt,jf
+    /// zpaq-std: it[i2]==1 says i2 is reached by falling through, but not only from i: another
+    /// instruction read from the same bytes (a jump into the middle of one) can end at i2 too,
+    /// and then the jt/jf tested flags that no comparison set, not f as the interpreter does
+    /// (found by test/jitfuzz: a loop that ends on the interpreter never ended on the JIT).
+    /// Compiled ZPAQL never reads a byte two ways, so no real program changes.
+    bool only=true;
+    if (it[i] && op1>=216 && op1<240 && (op2==39 || op2==47) && it[i2]==1)
+      for (int j=0; j<hlen && only; ++j)
+        if (j!=i && it[j] && j+oplen(hcomp+j)==i2 && !iserr(hcomp[j])
+            && hcomp[j]!=56 && hcomp[j]!=63 && hcomp[j]!=255)
+          only=false;
     if (it[i] && op1>=216 && op1<240 && (op2==39 || op2==47)
-        && it[i2]==1 && (i2==i+1 || it[i+1]==0)) {
+        && it[i2]==1 && (i2==i+1 || it[i+1]==0) && only) {
       int code=(op1-208)/8*4; // 4,8,12 is ==,<,>
       it[i2]+=code;  // OK to test CF, ZF instead of f
       for (int j=0; j<2 && code; ++j) {  // trace each path from i2
@@ -103797,6 +103809,7 @@ int Predictor::assemble_p() {
   return o;
 }
 #endif // corresponds to #ifdef (#ifdef ZS_JIT_A64)
+#include "jit/zs_jittest.inc"  /// zpaq-std: the tests of the JIT (a -DZS_JITTEST build only)
 
 
 // Return a prediction of the next bit in range 0..32767
@@ -180512,13 +180525,24 @@ int Jidac::loadparameters(int argc, const char** argv)
 	if (flagdebug)
 		myprintf("52862: k2 flagnojit %d\n",int(flagnojit));
 
-#if defined(ZS_JITTEST) && defined(ZS_JIT_A64)
+#ifdef ZS_JITTEST
 	if (getenv("ZS_JITTEST")) /// zpaq-std: a test build runs the test of the JIT and nothing else
 	{
 		unsigned jt_seed=1;
 		int jt_count=1000;
 		sscanf(getenv("ZS_JITTEST"), "%u,%d", &jt_seed, &jt_count);
-		return libzpaq::zs_jittest(jt_seed, jt_count)!=0;
+		const int jt_bad=libzpaq::zs_jittest(jt_seed, jt_count);
+		fflush(stdout);
+		exit(jt_bad ? 1 : 0); /// and nothing else (before, a 0 went on to the help, exit code 2)
+	}
+	if (getenv("ZS_JITFUZZ")) /// the same, with whole blocks (jit/zs_jittest.inc)
+	{
+		unsigned jt_seed=1;
+		int jt_count=1000;
+		sscanf(getenv("ZS_JITFUZZ"), "%u,%d", &jt_seed, &jt_count);
+		const int jt_bad=libzpaq::zs_jitfuzz(jt_seed, jt_count);
+		fflush(stdout);
+		exit(jt_bad ? 1 : 0); /// and nothing else (before, a 0 went on to the help, exit code 2)
 	}
 #endif
 	string textnojit="-JIT";

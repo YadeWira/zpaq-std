@@ -2,7 +2,7 @@
 # CI: the JIT against the interpreter (-nojit). -m1..-m5 make the same archive both ways,
 # and each archive passes t both ways; the times are printed (one thread), which is where
 # a real CPU tells what the JIT is worth. With a test build (-DZS_JITTEST) the test of
-# ZPAQL::assemble runs too: programs made at random, interpreter against JIT.
+# ZPAQL::assemble runs too: programs and whole blocks made at random, interpreter against JIT.
 #   test/ci/jit_check.sh <zpaq-std binary> [test]
 set -u
 Z=$1; TESTBUILD=${2:-}
@@ -24,6 +24,8 @@ bad=0
 if [ -n "$TESTBUILD" ]; then
   for seed in 1 2 3; do
     ZS_JITTEST=$seed,20000 "$Z" 2>&1 | grep JITTEST || { echo "the test of the JIT did not run"; bad=$((bad+1)); }
+    # whole blocks: COMP, HCOMP and PCOMP made at random (test/jitfuzz/README.md)
+    ZS_JITFUZZ=$seed,2000 "$Z" 2>&1 | grep -E '^JITFUZZ|^  (block|pcomp|interpreter)' || { echo "the block test of the JIT did not run"; bad=$((bad+1)); }
   done > jittest.txt
   cat jittest.txt
   grep -q ' [1-9][0-9]* DIFFERENT' jittest.txt && bad=$((bad+1))
