@@ -139494,6 +139494,28 @@ class OutputArchive : public ArchiveBase, public libzpaq::Writer
 			{
 				if (ptr >= BUFSIZE)
 					flush();
+				/// zpaq-std 2.22.0: a whole buffer with more to come, in clear, goes out from where it is:
+				/// flush() sees the same 64 KB at the same point, without the copy. Not with AES: it
+				/// encrypts buf in place
+				if ((ptr == 0) && (len > (int)BUFSIZE) && (aes == NULL))
+				{
+					char *mio= buf;
+					buf		 = (char *)ibuf;
+					ptr		 = BUFSIZE;
+					try
+					{
+						flush();
+					}
+					catch (...)
+					{
+						buf= mio;
+						throw;
+					}
+					buf= mio;
+					ibuf+= BUFSIZE;
+					len-= BUFSIZE;
+					continue;
+				}
 				int quanto= (int)(BUFSIZE - ptr);
 				if (quanto > len)
 					quanto= len;
@@ -291835,6 +291857,16 @@ ThreadReturn add2_scanthread(void *i_arg)
 	add2_scan((s_add2scan *)i_arg);
 	return 0;
 }
+/// zpaq-std 2.22.0: a piece of add2 in a thread of its own (the cut of the next batch, see incatena)
+struct s_add2funz
+{
+	std::function<void()> f;
+};
+ThreadReturn add2_funzthread(void *i_arg)
+{
+	((s_add2funz *)i_arg)->f();
+	return 0;
+}
 /// 65.21 -wim FD3: several elements of the stream of an image, each one cut by itself (a cut at its end)
 struct s_add2scangruppo
 {
@@ -293041,7 +293073,7 @@ int Jidac::add2()
 	}
 	const int64_t		 TURBOCHUNK= turbochunk;
 	const int64_t		 TURBOROOM = (int64_t)MAX_FRAGMENT + 64;
-	std::vector<char>	 turbobuf[2]; /// allocated at the first big file only
+	std::vector<char>	 turbobuf[3]; /// allocated at the first big file only (the third: see incatena)
 	s_add2zeri			 turbozeri;	  /// 65.25l: the fragment of zeros, with the buffers (see s_add2zeri)
 	/// 65.25l: the cuts by the length only (no cut on the content, or the shortest fragment as the longest one): every
 	/// piece of a batch began anywhere, its cuts out of step with the true chain, never met (-fragment 24: 26% of the
@@ -294004,13 +294036,20 @@ int Jidac::add2()
 			unsigned	  fj   = 0; // fragments of this file, so far
 			bool		  eof  = false;
 			int			  qui  = 0; // the batch being worked
-			s_add2readjob lettura[2];
-			for (int k= 0; k < 2; k++)
+			/// zpaq-std 2.22.0: with threads, and not an image, three buffers: while this thread hands batch k to
+			/// elabora, another one cuts batch k+1 (scan and the true chain) and the reader reads k+2. The same
+			/// fragments in the same order (the cut does not depend on elabora, nor elabora on the cut): the same
+			/// archive. elabora (the blocks, the hash table, the progress) stays in this thread
+			const bool incatena= (!turboimg) && (turbothreads > 1);
+			if (incatena && turbobuf[2].empty())
+				turbobuf[2].resize((size_t)(TURBOROOM + TURBOCHUNK));
+			s_add2readjob lettura[3];
+			for (int k= 0; k < 3; k++)
 			{
 				lettura[k].jidac = this;
 				lettura[k].p	 = p;
 				lettura[k].in	 = in;
-				lettura[k].buf	 = &turbobuf[k][0] + TURBOROOM;
+				lettura[k].buf	 = turbobuf[k].empty() ? NULL : &turbobuf[k][0] + TURBOROOM;
 				lettura[k].voglio= TURBOCHUNK;
 				lettura[k].hash	 = (g_franzotype > 0);
 				lettura[k].letti = 0;
@@ -294085,45 +294124,12 @@ int Jidac::add2()
 			const int64_t imginizio= mtime();
 			ThreadID	  tidlettura;
 			bool		  leggendo= false;
-			/// the first one: nothing to do meanwhile
-			if (turboimg)
-				add2_imgthread(&imglettura[0]);
-			else
-				add2_readthread(&lettura[0]);
-			while (!eof)
+			/// the fragments of a batch (data from base, fine bytes; i_eof: the last one of the file), through the
+			/// guesses of its pieces that the true chain proves right, in o_frags. i_prodotti: fragments of this
+			/// file before the batch. It gives the last cut: from there on, the open fragment
+			auto prepara= [&](const unsigned char *base, const int64_t fine, const bool eof, const size_t i_prodotti, std::vector<s_add2frag> &frags) -> int64_t
 			{
-				if (leggendo)
-				{
-					join(tidlettura);
-#ifdef _WIN32
-					CloseHandle(tidlettura);
-#endif
-					leggendo= false;
-				}
-				const int64_t letti= turboimg ? imglettura[qui].letti : lettura[qui].letti;
-				eof				   = turboimg ? imglettura[qui].eof : lettura[qui].eof;
-				imgfatte		   = 0;
-				if (turboimg && (imglettura[qui].fatale != 0))
-					imgfatale= imglettura[qui].fatale;
-				/// the next batch, meanwhile (with one thread, as on some NAS
-				/// and ESXi where threads may not work, right now instead)
-				if (!eof)
-				{
-					if (turbothreads > 1)
-					{
-						if (turboimg)
-							run(tidlettura, add2_imgthread, &imglettura[1 - qui]);
-						else
-							run(tidlettura, add2_readthread, &lettura[1 - qui]);
-						leggendo= true;
-					}
-					else if (turboimg)
-						add2_imgthread(&imglettura[1 - qui]);
-					else
-						add2_readthread(&lettura[1 - qui]);
-				}
-				const unsigned char *base= (const unsigned char *)&turbobuf[qui][0] + TURBOROOM - carry;
-				const int64_t		 fine= carry + letti;
+				frags.clear();
 				/// the pieces: at least 1 MB each
 				int pezzi= (int)(fine >> 20);
 				if (pezzi > turbothreads)
@@ -294167,7 +294173,7 @@ int Jidac::add2()
 				}
 				turbopieces+= pezzi;
 				/// the true chain, through the guesses that it proves right
-				turbofrags.clear();
+				frags.clear();
 				int64_t					 e		  = 0; // the last cut of the true chain
 				std::vector<s_add2frag> *cur	  = &turbolists[0];
 				size_t					 idx	  = 0;
@@ -294201,8 +294207,8 @@ int Jidac::add2()
 						cur= &turboextra;
 						idx= 0;
 					}
-					turbofrags.push_back((*cur)[idx++]);
-					e= turbofrags.back().start + turbofrags.back().len;
+					frags.push_back((*cur)[idx++]);
+					e= frags.back().start + frags.back().len;
 					while ((prossimo < pezzi) && (e >= inizi[prossimo]))
 					{
 						std::vector<s_add2frag> &altra= turbolists[prossimo];
@@ -294251,10 +294257,10 @@ int Jidac::add2()
 						coda.zeri		= &turbozeri;
 						add2_scan(&coda);
 						for (size_t k= 0; k < turboextra.size(); k++)
-							turbofrags.push_back(turboextra[k]);
+							frags.push_back(turboextra[k]);
 						e= fine;
 					}
-					if ((fj == 0) && turbofrags.empty())
+					if ((i_prodotti == 0) && frags.empty())
 					{
 						s_add2frag uno;
 						uno.start= 0;
@@ -294263,37 +294269,154 @@ int Jidac::add2()
 						memset(uno.o1, 0, sizeof(uno.o1));
 						libzpaq::SHA1 sha1;
 						memcpy(uno.sha1, sha1.result(), 20);
-						turbofrags.push_back(uno);
+						frags.push_back(uno);
 					}
 				}
-				/// and now, in order, exactly what the loop below does
-				const size_t quanti= turbofrags.size();
-				for (size_t k= 0; k < quanti; k++)
+				return e;
+			};
+			if (incatena)
+			{
+				struct s_lotto
 				{
-					s_add2frag &uno= turbofrags[k];
-					total_done+= uno.len;
-					const unsigned htptr= sa_force ? 0 : htinv.find(uno.sha1); /// -sa: the file goes whole into its block
+					const unsigned char	   *base;
+					int64_t					fine;
+					bool					eof;
+					std::vector<s_add2frag> frags;
+				};
+				s_lotto lotti[2];
+				size_t	prodotti= 0; // fragments cut so far (fj counts the ones given to elabora)
+				/// batch b, read in buffer b % 3: the read of the next one goes on meanwhile, in the buffer after
+				auto taglia= [&](const int b)
+				{
+					const int r= b % 3;
+					if (leggendo)
+					{
+						join(tidlettura);
+#ifdef _WIN32
+						CloseHandle(tidlettura);
+#endif
+						leggendo= false;
+					}
+					s_lotto &L= lotti[b & 1];
+					L.eof	  = lettura[r].eof;
+					if (!L.eof)
+					{
+						run(tidlettura, add2_readthread, &lettura[(r + 1) % 3]);
+						leggendo= true;
+					}
+					L.base		   = (const unsigned char *)&turbobuf[r][0] + TURBOROOM - carry;
+					L.fine		   = carry + lettura[r].letti;
+					const int64_t e= prepara(L.base, L.fine, L.eof, prodotti, L.frags);
+					prodotti+= L.frags.size();
+					/// the open fragment goes just before the data of the next batch
+					carry= L.eof ? 0 : L.fine - e;
+					if (carry > 0)
+						memcpy(&turbobuf[(r + 1) % 3][0] + TURBOROOM - carry, L.base + e, (size_t)carry);
+				};
+				s_add2funz dopo;
+				add2_readthread(&lettura[0]);
+				taglia(0);
+				for (int b= 0; true; b++)
+				{
+					s_lotto	  &L	  = lotti[b & 1];
+					const bool ultimo= L.eof;
+					ThreadID   tidtaglio;
+					if (!ultimo)
+					{
+						dopo.f= [&taglia, b]() { taglia(b + 1); };
+						run(tidtaglio, add2_funzthread, &dopo);
+					}
+					/// and now, in order, exactly what the loop below does
+					for (size_t k= 0; k < L.frags.size(); k++)
+					{
+						s_add2frag &uno= L.frags[k];
+						total_done+= uno.len;
+						const unsigned htptr= sa_force ? 0 : htinv.find(uno.sha1); /// -sa: the file goes whole into its block
+						elabora(fj, uno.len, uno.hits, uno.o1, uno.sha1, htptr, (const char *)L.base + uno.start);
+						++fj;
+					}
+					if (!flagnoeta)
+						print_progress(total_size, total_done, g_inoutput, ultimapercentuale);
+					if (ultimo)
+						break;
+					join(tidtaglio);
+#ifdef _WIN32
+					CloseHandle(tidtaglio);
+#endif
+				}
+				eof= true;
+			}
+			else
+			{
+				/// the first one: nothing to do meanwhile
+				if (turboimg)
+					add2_imgthread(&imglettura[0]);
+				else
+					add2_readthread(&lettura[0]);
+				while (!eof)
+				{
+					if (leggendo)
+					{
+						join(tidlettura);
+#ifdef _WIN32
+						CloseHandle(tidlettura);
+#endif
+						leggendo= false;
+					}
+					const int64_t letti= turboimg ? imglettura[qui].letti : lettura[qui].letti;
+					eof				   = turboimg ? imglettura[qui].eof : lettura[qui].eof;
+					imgfatte		   = 0;
+					if (turboimg && (imglettura[qui].fatale != 0))
+						imgfatale= imglettura[qui].fatale;
+					/// the next batch, meanwhile (with one thread, as on some NAS
+					/// and ESXi where threads may not work, right now instead)
+					if (!eof)
+					{
+						if (turbothreads > 1)
+						{
+							if (turboimg)
+								run(tidlettura, add2_imgthread, &imglettura[1 - qui]);
+							else
+								run(tidlettura, add2_readthread, &lettura[1 - qui]);
+							leggendo= true;
+						}
+						else if (turboimg)
+							add2_imgthread(&imglettura[1 - qui]);
+						else
+							add2_readthread(&lettura[1 - qui]);
+					}
+					const unsigned char *base= (const unsigned char *)&turbobuf[qui][0] + TURBOROOM - carry;
+					const int64_t		 fine= carry + letti;
+					const int64_t e= prepara(base, fine, eof, fj, turbofrags);
+					/// and now, in order, exactly what the loop below does
+					const size_t quanti= turbofrags.size();
+					for (size_t k= 0; k < quanti; k++)
+					{
+						s_add2frag &uno= turbofrags[k];
+						total_done+= uno.len;
+						const unsigned htptr= sa_force ? 0 : htinv.find(uno.sha1); /// -sa: the file goes whole into its block
+						if (turboimg)
+						{
+							imgrileggi(uno.start + uno.len);
+							imgdash.frammento(uno.len, htptr == 0);
+						}
+						elabora(fj, uno.len, uno.hits, uno.o1, uno.sha1, htptr, (const char *)base + uno.start);
+						++fj;
+					}
 					if (turboimg)
 					{
-						imgrileggi(uno.start + uno.len);
-						imgdash.frammento(uno.len, htptr == 0);
+						imgrileggi(fine + 1); /// the reads whose data are all in the open fragment
+						imgsecondi+= imglettura[qui].secondi;
 					}
-					elabora(fj, uno.len, uno.hits, uno.o1, uno.sha1, htptr, (const char *)base + uno.start);
-					++fj;
-				}
-				if (turboimg)
-				{
-					imgrileggi(fine + 1); /// the reads whose data are all in the open fragment
-					imgsecondi+= imglettura[qui].secondi;
-				}
-				/// the open fragment goes just before the data of the next batch
-				carry= eof ? 0 : fine - e;
-				if (carry > 0)
-					memcpy(&turbobuf[1 - qui][0] + TURBOROOM - carry, base + e, (size_t)carry);
-				qui= 1 - qui;
-				if ((!flagnoeta) && (!turboimg))
-					print_progress(total_size, total_done, g_inoutput, ultimapercentuale);
-			}
+					/// the open fragment goes just before the data of the next batch
+					carry= eof ? 0 : fine - e;
+					if (carry > 0)
+						memcpy(&turbobuf[1 - qui][0] + TURBOROOM - carry, base + e, (size_t)carry);
+					qui= 1 - qui;
+					if ((!flagnoeta) && (!turboimg))
+						print_progress(total_size, total_done, g_inoutput, ultimapercentuale);
+				}			}
+
 			if (turboimg)
 			{
 				/// the reader could not go on (not a bad sector: those are zeros): as the loop below
