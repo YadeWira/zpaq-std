@@ -109153,8 +109153,8 @@ static const zs_info_row ZS_INFO[]=
 	 "MIT; parts BSD-style, MIT and Apache-2.0 WITH LLVM-exception", "commit 517948e (no release yet)", "bzip2 stream", "libbz2 1.0.8's format with a new encoder and decoder"},
 	{"zxc", false, 1, 7, 3, "ZPAQZXC", "zxc 1.0.3", "Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)", "https://github.com/hellobertrand/zxc",
 	 "BSD-3-Clause; rapidhash MIT", "v1.0.2, commit 6aa1d02", "zxc format 9", "levels 6 and 7 add Huffman"},
-	{"bcm", true, 0, 0, 0, "ZPAQBCM0", "bcm-ex 2.3.0", "Ilya Muravyov (BCM); Yade Wira Bravo (bcm-ex); Ilya Grebnov (libsais)", "https://github.com/YadeWira/bcm-ex",
-	 "Apache-2.0; libsais Apache-2.0 WITH LLVM-exception", "v2.3.0, commit 8baa3a5", "bcm-ex raw block, API version 1 (model 0)", "BWT and a context-mixing coder; level 0 is BCM 1.65's model, the one ZPAQBCM0 decodes"},
+	{"bcm", true, 0, 0, 0, "ZPAQBCM0", "bcm-ex 2.3.1", "Ilya Muravyov (BCM); Yade Wira Bravo (bcm-ex); Ilya Grebnov (libsais)", "https://github.com/YadeWira/bcm-ex",
+	 "Apache-2.0; libsais Apache-2.0 WITH LLVM-exception", "v2.3.1, commit 65a7941", "bcm-ex raw block, API version 1 (model 0)", "BWT and a context-mixing coder; level 0 is BCM 1.65's model, the one ZPAQBCM0 decodes"},
 	{"sylz", false, 0, 10, 1, "ZPAQSYLZ4", "sylz (syc v1.0.0)", "Yade Bravo (YadeWira)", "https://github.com/YadeWira/syc",
 	 "MIT", "syc v1.0.0, commit 0d944d6", "sylz format v4 (frozen at syc v0.8.0); a block may be plain v2",
 	 "Free Pascal, so a plugin only (codecs/sylz). Up to 2.10.0 it wrote format v2 (ZPAQSYLZ), which is still read"},
@@ -183139,7 +183139,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 		if (g_ma_algorithm=="bz2")
 			myprintf("00603! bz2 is EXPERIMENTAL: bz2-ng has no release yet, and its version may change\n"
 			         "       in future releases. Archives already written stay readable (bzip2's format)\n");
-		/// bcm: bcm-ex is young (2.3.0, its library API is new). The raw block is
+		/// bcm: bcm-ex is young (its library API is new, since 2.3.0). The raw block is
 		/// versioned: a new one would bring its own decoder and tag (bcm0 is version 1, model 0).
 		if (g_ma_algorithm=="bcm")
 			myprintf("00603! bcm is EXPERIMENTAL: bcm-ex's library and raw block are new, and only level 0\n"
@@ -197564,6 +197564,9 @@ ThreadReturn decompressThread(void *arg)
 				decomp2.resize(bcmp_orig);
 				const zs_codec* zc=zs_get("bcm");
 				const long long zr=zc ? zc->decompress(out.data()+4, out.size()-4, &decomp2[0], (size_t)bcmp_orig, 0) : -1;
+				/// out of memory (bcm-ex 2.3.1 on): back to the queue, as kanzi's
+				if (zr==ZS_ERR_MEMORY)
+					throw std::bad_alloc();
 				if (zr!=bcmp_orig)
 					error("31319 bcm decompression failed");
 				out.reset();

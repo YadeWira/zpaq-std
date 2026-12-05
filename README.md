@@ -127,7 +127,7 @@ readable. See [issue #3](https://github.com/YadeWira/zpaq-std/issues/3).
 | Switch | Library | Levels | Default |
 |---|---|---|---|
 | `-ma:bz2:N` | [bz2-ng](https://github.com/tfenne/bz2-ng) 517948e | 1–9 | 9 |
-| `-ma:bcm` | [bcm-ex](https://github.com/YadeWira/bcm-ex) 2.3.0: BWT and BCM 1.65's context-mixing model (ZPAQBCM0); bcm-ex's models 1 and 2 have no portable decoder yet | 0 | 0 |
+| `-ma:bcm` | [bcm-ex](https://github.com/YadeWira/bcm-ex) 2.3.1: BWT and BCM 1.65's context-mixing model (ZPAQBCM0); bcm-ex's models 1 and 2 have no portable decoder yet | 0 | 0 |
 
 What each codec's levels mean, and notes on some of them (kanzi, lzh, bz2):
 [wiki: Usage](https://github.com/YadeWira/zpaq-std/wiki/Usage#codec-notes). `codecinfo` lists them all; `codecinfo <codec>`

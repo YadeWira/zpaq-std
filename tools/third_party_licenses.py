@@ -66,7 +66,7 @@ BUNDLED = [
      'builds since 2.14.0. BLAKE3\'s portable code and dispatch are in zpaq-std.cpp, from zpaqfranz.'),
     ('zxc', '1.0.3', 'BSD-3-Clause; rapidhash MIT', 'Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)',
      ['compressors/zxc/LICENSE', 'compressors/zxc/LICENSE-rapidhash'], ''),
-    ('bcm-ex', '2.3.0', 'Apache-2.0; libsais Apache-2.0 WITH LLVM-exception', 'Ilya Muravyov (BCM 1.65); Yade Wira Bravo (bcm-ex); Ilya Grebnov (libsais)',
+    ('bcm-ex', '2.3.1', 'Apache-2.0; libsais Apache-2.0 WITH LLVM-exception', 'Ilya Muravyov (BCM 1.65); Yade Wira Bravo (bcm-ex); Ilya Grebnov (libsais)',
      ['compressors/bcmex/LICENSE', 'compressors/bcmex/NOTICE', 'compressors/bcmex/libsais/LICENSE'],
      '-ma:bcm (experimental): bcm-ex\'s library (bcmex.cpp and its headers), unmodified, and its own copy\n'
      'of libsais 2.12.2 (third_party/libsais in bcm-ex, compressors/bcmex/libsais here), unmodified,\n'
