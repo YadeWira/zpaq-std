@@ -454,17 +454,12 @@ ZOPFLIOBJ := $(ZOPFLISRC:.c=.o)
 BSCOBJ   := $(BSCSRC:.cpp=.o)
 KANZIOBJ := $(KANZISRC:.cpp=.o)
 LZHAMOBJ := $(LZHAMSRC:.cpp=.o)
-# bcm-ex (-ma:bcm, experimental): the library (bcmex.cpp) and its own libsais, every
-# libsais symbol renamed (zs_bcm_sais.h) so it stays apart from libbsc's and bz2-ng's
-BCMOBJ   := compressors/bcmex/bcmex.o compressors/bcmex/libsais/libsais.o
-BCMRENAME := -include compressors/bcmex/zs_bcm_sais.h -Icompressors/bcmex/libsais
 
 # ---- make plugins ----------------------------------------------------------------
 # The codecs that become plugins, and what each plugin links: its adapter
 # (compressors/plug/zs_<name>.cpp), the include flags the adapter needs, and the
 # library's objects, built by the rules below like in the full build.
-PLUGIN_CODECS := flzma2 uflzma2 lzma lz bzip2 bz2 deflate lizard lz5 lz6 lz6seq snappy hs lzfse bzip3 brotli bsc lzh ppmd kanzi zxc lz4 lzav bcm
-PLUGLIB_bcm := $(BCMOBJ)
+PLUGIN_CODECS := flzma2 uflzma2 lzma lz bzip2 bz2 deflate lizard lz5 lz6 lz6seq snappy hs lzfse bzip3 brotli bsc lzh ppmd kanzi zxc lz4 lzav
 PLUGLIB_lz4 := $(LZ4OBJ)
 PLUGINC_lz4 := -Icompressors/lz4
 PLUGINC_lzav := -Icompressors/lzav
@@ -529,7 +524,7 @@ ifdef PLUGINS
 endif
 # Everything the program links. make plugins leaves out CORE_DROP: the adapters
 # and the libraries that went into plugins.
-LINKOBJS = $(DIVSUFOBJ) $(SOURCE) $(CRC32HWOBJ) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(BCMOBJ) $(WINRES)
+LINKOBJS = $(DIVSUFOBJ) $(SOURCE) $(CRC32HWOBJ) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(WINRES)
 $(PROG): $(filter-out $(CORE_DROP),$(LINKOBJS))
 	$(CXX) $(ZPAQ_CPPFLAGS) $(ZPAQ_CXXFLAGS) $(ZSTDINC) $(HSINC) $(LZFSEINC) $(BSCINC) $(LZHAMINC) $(BROTLIINC) $(PPMDINC) $(LDFLAGS) $(filter-out $(CORE_DROP),$(LINKOBJS)) $(ZPAQ_WIN_LIBS) $(LDLIBS) -o $@
 	$(ZPAQ_POSTLINK)
@@ -786,12 +781,6 @@ $(LZFSEOBJ): compressors/lzfse/%.o: compressors/lzfse/%.c
 # bsc (libbsc): block sorting lossless compression. C++ library, all .cpp files.
 $(BSCOBJ): compressors/bsc/%.o: compressors/bsc/%.cpp
 	$(CXX) $(ZPAQ_CXXFLAGS) $(BSCINC) -c $< -o $@
-
-# bcm-ex: C++11 as bcm-ex builds it; its libsais is C, without OpenMP (one thread per call)
-compressors/bcmex/bcmex.o: compressors/bcmex/bcmex.cpp compressors/bcmex/bcmex.h compressors/bcmex/codec.h compressors/bcmex/cm1.h compressors/bcmex/cm2.h compressors/bcmex/cm1_tables.h compressors/bcmex/x86f.h compressors/bcmex/platform.h compressors/bcmex/zs_bcm_sais.h
-	$(CXX) $(ZPAQ_CXXFLAGS) $(BCMRENAME) -c $< -o $@
-compressors/bcmex/libsais/libsais.o: compressors/bcmex/libsais/libsais.c compressors/bcmex/libsais/libsais.h compressors/bcmex/zs_bcm_sais.h
-	$(CC) $(ZPAQ_CFLAGS) $(BCMRENAME) -c $< -o $@
 
 $(KANZIOBJ): compressors/kanzi/%.o: compressors/kanzi/%.cpp
 	$(CXX) $(ZPAQ_CXXFLAGS) $(KANZIINC) -c $< -o $@

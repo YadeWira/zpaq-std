@@ -95951,7 +95951,7 @@ unsigned ZSTD_isError(size_t code) { return zzstd::ZSTD_isError(code); }
 #ifndef _WIN32
 #include <dlfcn.h>
 #endif
-static const char* const ZS_NAMES[]={"zstd","flzma2","uflzma2","lzma","lz","bzip2","bz2","deflate","lizard","lz5","lz6","lz6seq","snappy","hs","lzfse","bzip3","brotli","bsc","lzh","ppmd","kanzi","zxc","lz4","lzav","bcm"};
+static const char* const ZS_NAMES[]={"zstd","flzma2","uflzma2","lzma","lz","bzip2","bz2","deflate","lizard","lz5","lz6","lz6seq","snappy","hs","lzfse","bzip3","brotli","bsc","lzh","ppmd","kanzi","zxc","lz4","lzav"};
 static const char* const ZS_PLUGIN_ONLY[]={"sylz","sylzec","sylz4","sylz5"};
 /// The codecs of ZS_NAMES that the plugin build links in all the same: zstd, that the
 /// program has anyway (-m8, the default method). No codecs/zstd.dll: one there is not loaded
@@ -96086,14 +96086,13 @@ extern "C" const zs_codec* zs_codec_kanzi(void);
 extern "C" const zs_codec* zs_codec_zxc(void);
 extern "C" const zs_codec* zs_codec_lz4(void);
 extern "C" const zs_codec* zs_codec_lzav(void);
-extern "C" const zs_codec* zs_codec_bcm(void);
 #ifdef ZS_NO_BZIP3
 /// zpaq-std, libzpaqstd without bzip3 (the one codec here that is not under a permissive license, LGPL): not
 /// linked, and zs_get("bzip3") says so. A bzip3 block is still read, by the ZPAQL decoder it carries
 static const zs_codec* zs_sin_bzip3(void) { return NULL; }
 #define zs_codec_bzip3 zs_sin_bzip3
 #endif
-static const zs_codec* (*const ZS_LINKED[])(void)={zs_codec_zstd,zs_codec_flzma2,zs_codec_uflzma2,zs_codec_lzma,zs_codec_lz,zs_codec_bzip2,zs_codec_bz2,zs_codec_deflate,zs_codec_lizard,zs_codec_lz5,zs_codec_lz6,zs_codec_lz6seq,zs_codec_snappy,zs_codec_hs,zs_codec_lzfse,zs_codec_bzip3,zs_codec_brotli,zs_codec_bsc,zs_codec_lzh,zs_codec_ppmd,zs_codec_kanzi,zs_codec_zxc,zs_codec_lz4,zs_codec_lzav,zs_codec_bcm};
+static const zs_codec* (*const ZS_LINKED[])(void)={zs_codec_zstd,zs_codec_flzma2,zs_codec_uflzma2,zs_codec_lzma,zs_codec_lz,zs_codec_bzip2,zs_codec_bz2,zs_codec_deflate,zs_codec_lizard,zs_codec_lz5,zs_codec_lz6,zs_codec_lz6seq,zs_codec_snappy,zs_codec_hs,zs_codec_lzfse,zs_codec_bzip3,zs_codec_brotli,zs_codec_bsc,zs_codec_lzh,zs_codec_ppmd,zs_codec_kanzi,zs_codec_zxc,zs_codec_lz4,zs_codec_lzav};
 const zs_codec* zs_get(const char* i_name)
 {
 	for (size_t i=0; i<sizeof(ZS_NAMES)/sizeof(ZS_NAMES[0]); ++i)
@@ -96177,8 +96176,6 @@ static std::string zs_plugin_name_tag(const std::string& i_tag)
 		return "sylzec";
 	if (i_tag=="sylz4" || i_tag=="sylz5")
 		return i_tag;
-	if (i_tag=="bcm0")
-		return "bcm";
 	return zs_plugin_name(i_tag=="lz6" ? std::string("lz6hc") : i_tag=="lz6seq" ? std::string("lz6") : i_tag);
 }
 static bool zs_format_ok(const std::string& i_tag, const zs_codec* i_c)
@@ -96193,9 +96190,6 @@ static bool zs_format_ok(const std::string& i_tag, const zs_codec* i_c)
 		return i_c && i_c->library && strncmp(i_c->library, "sylz format v5 ", 15)==0;
 	if (i_tag=="zxc9")
 		return i_c && i_c->library && strncmp(i_c->library, "zxc format 9 ", 13)==0;
-	/// bcm0: bcm-ex's raw block of API version 1, model 0
-	if (i_tag=="bcm0")
-		return i_c && i_c->library && strncmp(i_c->library, "bcm-ex raw 1 ", 13)==0;
 	return true;
 }
 static bool zs_native_ok(const std::string& i_comment)
@@ -101077,7 +101071,6 @@ const std::string& zpaqlzham_bytecode();   /// ZPAQLZHAM (formato alpha, hasta 1
 const std::string& zpaqlzham10_bytecode(); /// ZPAQLZHAM10 (LZHAM 1.0, lzham-ex), idem
 const std::string& zpaqbsc_bytecode();     /// ZPAQBSC, idem
 const std::string& zpaqbscb_bytecode();    /// ZPAQBSCB (-ma:bsc:10, BWT), idem
-const std::string& zpaqbcm0_bytecode();    /// ZPAQBCM0 (-ma:bcm, model 0), idem
 const std::string& zpaqppmd_bytecode();    /// ZPAQPPMD, idem
 const std::string& zpaqlz6_bytecode();     /// ZPAQLZ6, idem
 const std::string& zpaquflzma2_bytecode(); /// ZPAQUFLZMA2, idem
@@ -101240,7 +101233,6 @@ int PostProcessor::write(int c) {
           const std::string& blh10=zpaqlzham10_bytecode();
           const std::string& bbs=zpaqbsc_bytecode();
           const std::string& bbb=zpaqbscb_bytecode();
-          const std::string& bbc=zpaqbcm0_bytecode();
           const std::string& bpp=zpaqppmd_bytecode();
           const std::string& bl6=zpaqlz6_bytecode();
           const std::string& bu2=zpaquflzma2_bytecode();
@@ -101279,7 +101271,6 @@ int PostProcessor::write(int c) {
            || (int(blh10.size())==hsize && memcmp(&z.header[z.hbegin], blh10.data(), hsize)==0)
            || (int(bbs.size())==hsize && memcmp(&z.header[z.hbegin], bbs.data(), hsize)==0)
            || (int(bbb.size())==hsize && memcmp(&z.header[z.hbegin], bbb.data(), hsize)==0)
-           || (int(bbc.size())==hsize && memcmp(&z.header[z.hbegin], bbc.data(), hsize)==0)
            || (int(bpp.size())==hsize && memcmp(&z.header[z.hbegin], bpp.data(), hsize)==0)
            || (int(bl6.size())==hsize && memcmp(&z.header[z.hbegin], bl6.data(), hsize)==0)
            || (int(bu2.size())==hsize && memcmp(&z.header[z.hbegin], bu2.data(), hsize)==0)
@@ -101309,7 +101300,7 @@ int PostProcessor::write(int c) {
           /// (ZPAQLZ6 difiere de ZPAQLZ5 en el tamano, ZPAQUFLZMA2 de ZPAQFLZMA2 y ZPAQBZ2 de ZPAQBZIP2 tambien). Si algun dia se deriva uno nuevo de
           /// uno viejo, que difiera en el tamano o en mas de 32 bytes.
           {
-            const std::string* conocidos[]={&bc,&bl,&b2,&bs,&bv,&bd,&bh,&bz,&bzh,&bb2,&bng,&bsy,&bs3,&bs4,&bs5,&bzx,&bzs,&blf,&bl6s,&bbr,&bb3,&blh,&blh10,&bbs,&bbb,&bbc,&bpp,&bl6,&bu2,&bkz,&bk5,&bk3,&bk7,&bk5b,&bk8,&bk1r,&bk3r,&bk5r,&bk7r,&bk8r};
+            const std::string* conocidos[]={&bc,&bl,&b2,&bs,&bv,&bd,&bh,&bz,&bzh,&bb2,&bng,&bsy,&bs3,&bs4,&bs5,&bzx,&bzs,&blf,&bl6s,&bbr,&bb3,&blh,&blh10,&bbs,&bpp,&bl6,&bu2,&bkz,&bk5,&bk3,&bk7,&bk5b,&bk8,&bk1r,&bk3r,&bk5r,&bk7r,&bk8r};
             for (const std::string* k: conocidos) {
               if (int(k->size())!=hsize) continue;
               int dif=0;
@@ -106325,32 +106316,6 @@ const std::string& zpaqbscb_bytecode() {
   return b;
 }
 
-/// ZPAQBCM0: the decoder of -ma:bcm (bcm-ex's raw block, model 0). See
-/// compressors/zpaqbcm/. The segment is the original size (u32le) and the raw block.
-/// M: the segment, 16 zeros, the BWT output and the result (pm from the writer);
-/// H: the model from 0 and one word per byte of output from 2^17 (ph from orig).
-#include "compressors/zpaqbcm/zpaqbcm0_body.h"
-int zpaqbcm0_ph(int64_t orig) {
-  int ph=18;
-  while (ph<32 && ((int64_t)1<<ph)<((int64_t)1<<17)+orig+1) ph++;
-  return ph;
-}
-std::string zpaqbcm0_config(int ph, int pm) {
-  return "comp 0 0 "+itos(ph)+" "+itos(pm)+" 0\n"+ZPAQBCM0_CUERPO;
-}
-static std::string zpaqbcm0_compilar() {
-  ZPAQL hz, pz;
-  StringBuffer cmd;
-  int args[9]={0};
-  const std::string cfg=zpaqbcm0_config(18, 20);
-  Compiler c(cfg.c_str(), args, hz, pz, &cmd);
-  return std::string((const char*)&pz.header[pz.hbegin], pz.hend-pz.hbegin);
-}
-const std::string& zpaqbcm0_bytecode() {
-  static const std::string b=zpaqbcm0_compilar();
-  return b;
-}
-
 /// ZPAQPPMD: PPMd var.H (Ppmd7 del 7-Zip SDK, rango de 7z) en ZPAQL, para -ma:ppmd.
 /// Ver compressors/zpaqppmd/. El bloque es [orden][memoria][tamano original] (9 bytes,
 /// el flujo de 7z no trae ninguno) y el flujo; el monticulo del modelo (64 MB) se
@@ -108523,7 +108488,6 @@ void compressBlock(StringBuffer* in, Writer* out, const char* method_,
   const bool es_lzm = strncmp(method_, "zpaqlzham:", 10)==0 || es_l10;    /// ZPAQLZHAM
   const bool es_bsb = strncmp(method_, "zpaqbscb:", 9)==0;      /// ZPAQBSCB (-ma:bsc:10; as ZPAQBSC)
   const bool es_bsc = strncmp(method_, "zpaqbsc:", 8)==0 || es_bsb;   /// ZPAQBSC (ph sale de orig)
-  const bool es_bcm = strncmp(method_, "zpaqbcm0:", 9)==0;      /// ZPAQBCM0 (-ma:bcm; ph from orig)
   const bool es_ppm = strncmp(method_, "zpaqppmd:", 9)==0;      /// ZPAQPPMD
   const bool es_lz6 = strncmp(method_, "zpaqlz6:", 8)==0;       /// ZPAQLZ6 (como ZPAQLZ5: pm 16..24)
   const bool es_uf2 = strncmp(method_, "zpaquflzma2:", 12)==0;  /// ZPAQUFLZMA2 (como ZPAQFLZMA2)
@@ -108612,13 +108576,13 @@ void compressBlock(StringBuffer* in, Writer* out, const char* method_,
     co.endBlock();
     return;
   }
-  if (es_bcm || es_sy4 || es_sy5 || es_sy3 || es_zxc || es_syl || es_kz8 || es_kz9 || es_k5b || es_kz7 || es_kz3 || es_kz5 || es_knz || es_uf2 || es_lzma || es_fl2 || es_sn || es_lzv || es_dfl || es_hs || es_liz || es_lzh || es_bz2 || es_zst || es_lzf || es_l6s || es_bro || es_bz3 || es_lzm || es_bsc || es_ppm || es_lz6 || strncmp(method_, "zpaqlz5:", 8)==0) {
+  if (es_sy4 || es_sy5 || es_sy3 || es_zxc || es_syl || es_kz8 || es_kz9 || es_k5b || es_kz7 || es_kz3 || es_kz5 || es_knz || es_uf2 || es_lzma || es_fl2 || es_sn || es_lzv || es_dfl || es_hs || es_liz || es_lzh || es_bz2 || es_zst || es_lzf || es_l6s || es_bro || es_bz3 || es_lzm || es_bsc || es_ppm || es_lz6 || strncmp(method_, "zpaqlz5:", 8)==0) {
     int pm=0;
     unsigned long long orig=0;
     char hex[41]={0};
-    if (sscanf(method_+(es_hs ? 7 : (es_dfl || es_lzh || es_uf2 || es_k5b || es_l10) ? 12 : (es_bz2 || es_lzf || es_bz3 || es_lzm || es_knz || es_sy3 || es_sy4 || es_sy5) ? 10 : (es_lzma || es_lzv || es_zst || es_ppm || es_syl || es_bsb || es_bcm) ? 9 : (es_fl2 || es_l6s || es_sn || es_liz || es_bro || es_kz5 || es_kz3 || es_kz7 || es_kz8 || es_kz9) ? 11 : 8), "%d:%llu:%40s", &pm, &orig, hex)!=3 || strlen(hex)!=40
-        || (!es_bcm && !es_sy4 && !es_sy5 && !es_sy3 && !es_zxc && !es_syl && !es_kz8 && !es_kz9 && !es_k5b && !es_kz7 && !es_kz3 && !es_kz5 && !es_knz && !es_uf2 && !es_lzma && !es_fl2 && !es_sn && !es_lzv && !es_dfl && !es_hs && !es_liz && !es_lzh && !es_bz2 && !es_zst && !es_lzf && !es_l6s && !es_bro && !es_bz3 && !es_lzm && !es_bsc && !es_ppm && (pm<16 || pm>24)) || ((es_kz8 || es_kz9 || es_k5b || es_kz7 || es_kz3 || es_kz5 || es_knz || es_uf2 || es_lzma || es_fl2 || es_dfl || es_liz || es_lzh || es_bz2 || es_zst || es_lzf || es_l6s || es_bro || es_bz3 || es_lzm || es_bsc || es_ppm) && (pm<17 || pm>31))
-        || (es_l6s && pm!=26) || (es_sn && pm!=16) || (es_lzv && (pm<16 || pm>31)) || (es_hs && (pm<4 || pm>15)) || (es_syl && (pm<9 || pm>31)) || (es_zxc && (pm<17 || pm>31)) || (es_sy3 && (pm<17 || pm>31)) || ((es_sy4 || es_sy5) && (pm<17 || pm>31)) || (es_bcm && (pm<17 || pm>31 || orig>((unsigned long long)1<<30))))
+    if (sscanf(method_+(es_hs ? 7 : (es_dfl || es_lzh || es_uf2 || es_k5b || es_l10) ? 12 : (es_bz2 || es_lzf || es_bz3 || es_lzm || es_knz || es_sy3 || es_sy4 || es_sy5) ? 10 : (es_lzma || es_lzv || es_zst || es_ppm || es_syl || es_bsb) ? 9 : (es_fl2 || es_l6s || es_sn || es_liz || es_bro || es_kz5 || es_kz3 || es_kz7 || es_kz8 || es_kz9) ? 11 : 8), "%d:%llu:%40s", &pm, &orig, hex)!=3 || strlen(hex)!=40
+        || (!es_sy4 && !es_sy5 && !es_sy3 && !es_zxc && !es_syl && !es_kz8 && !es_kz9 && !es_k5b && !es_kz7 && !es_kz3 && !es_kz5 && !es_knz && !es_uf2 && !es_lzma && !es_fl2 && !es_sn && !es_lzv && !es_dfl && !es_hs && !es_liz && !es_lzh && !es_bz2 && !es_zst && !es_lzf && !es_l6s && !es_bro && !es_bz3 && !es_lzm && !es_bsc && !es_ppm && (pm<16 || pm>24)) || ((es_kz8 || es_kz9 || es_k5b || es_kz7 || es_kz3 || es_kz5 || es_knz || es_uf2 || es_lzma || es_fl2 || es_dfl || es_liz || es_lzh || es_bz2 || es_zst || es_lzf || es_l6s || es_bro || es_bz3 || es_lzm || es_bsc || es_ppm) && (pm<17 || pm>31))
+        || (es_l6s && pm!=26) || (es_sn && pm!=16) || (es_lzv && (pm<16 || pm>31)) || (es_hs && (pm<4 || pm>15)) || (es_syl && (pm<9 || pm>31)) || (es_zxc && (pm<17 || pm>31)) || (es_sy3 && (pm<17 || pm>31)) || ((es_sy4 || es_sy5) && (pm<17 || pm>31)))
       error("bad zpaqlz5/zpaqlzma/zpaqflzma2/zpaqsnappy method");
     char sha1bin[20];
     for (int i=0; i<20; ++i) {
@@ -108626,7 +108590,7 @@ void compressBlock(StringBuffer* in, Writer* out, const char* method_,
       sscanf(hex+2*i, "%2x", &v);
       sha1bin[i]=(char)v;
     }
-    const std::string cfg=es_bcm ? zpaqbcm0_config(zpaqbcm0_ph((int64_t)orig), pm) : es_sy4 ? zpaqsylz4_config(pm) : es_sy5 ? zpaqsylz5_config(pm) : es_sy3 ? zpaqsylz3_config(pm) : es_zxc ? zpaqzxc_config(pm) : es_syl ? zpaqsylz_config(pm) : (es_kz8||es_kz9) ? zpaqkanzi8b_config(zpaqkanzi8_ph((int64_t)orig, es_kz9 ? 9 : 8), pm) : es_k5b ? zpaqkanzi5c_config(zpaqkanzi5_ph((int64_t)orig), pm) : es_kz7 ? zpaqkanzi7b_config(zpaqkanzi7_ph((int64_t)orig), pm) : es_kz3 ? zpaqkanzi3b_config(zpaqkanzi3_ph((int64_t)orig), pm) : es_kz5 ? zpaqkanzi5_config(zpaqkanzi5_ph((int64_t)orig), pm) : es_knz ? zpaqkanzi1b_config(pm) : es_uf2 ? zpaquflzma2_config(pm) : es_lzma ? zpaqlzma_config(pm) : es_fl2 ? zpaqflzma2_config(pm)
+    const std::string cfg=es_sy4 ? zpaqsylz4_config(pm) : es_sy5 ? zpaqsylz5_config(pm) : es_sy3 ? zpaqsylz3_config(pm) : es_zxc ? zpaqzxc_config(pm) : es_syl ? zpaqsylz_config(pm) : (es_kz8||es_kz9) ? zpaqkanzi8b_config(zpaqkanzi8_ph((int64_t)orig, es_kz9 ? 9 : 8), pm) : es_k5b ? zpaqkanzi5c_config(zpaqkanzi5_ph((int64_t)orig), pm) : es_kz7 ? zpaqkanzi7b_config(zpaqkanzi7_ph((int64_t)orig), pm) : es_kz3 ? zpaqkanzi3b_config(zpaqkanzi3_ph((int64_t)orig), pm) : es_kz5 ? zpaqkanzi5_config(zpaqkanzi5_ph((int64_t)orig), pm) : es_knz ? zpaqkanzi1b_config(pm) : es_uf2 ? zpaquflzma2_config(pm) : es_lzma ? zpaqlzma_config(pm) : es_fl2 ? zpaqflzma2_config(pm)
                          : es_sn ? zpaqsnappy_config(pm) : es_lzv ? zpaqlzav_config(pm)
                          : es_dfl ? zpaqdeflate_config(pm) : es_hs ? zpaqhs_config(pm)
                          : es_liz ? zpaqlizard_config(pm) : es_lzh ? zpaqlizardh_config(pm)
@@ -109153,8 +109117,6 @@ static const zs_info_row ZS_INFO[]=
 	 "MIT; parts BSD-style, MIT and Apache-2.0 WITH LLVM-exception", "commit 517948e (no release yet)", "bzip2 stream", "libbz2 1.0.8's format with a new encoder and decoder"},
 	{"zxc", false, 1, 7, 3, "ZPAQZXC", "zxc 1.0.3", "Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)", "https://github.com/hellobertrand/zxc",
 	 "BSD-3-Clause; rapidhash MIT", "v1.0.2, commit 6aa1d02", "zxc format 9", "levels 6 and 7 add Huffman"},
-	{"bcm", true, 0, 0, 0, "ZPAQBCM0", "bcm-ex 2.3.1", "Ilya Muravyov (BCM); Yade Wira Bravo (bcm-ex); Ilya Grebnov (libsais)", "https://github.com/YadeWira/bcm-ex",
-	 "Apache-2.0; libsais Apache-2.0 WITH LLVM-exception", "v2.3.1, commit 65a7941", "bcm-ex raw block, API version 1 (model 0)", "BWT and a context-mixing coder; level 0 is BCM 1.65's model, the one ZPAQBCM0 decodes"},
 	{"sylz", false, 0, 10, 1, "ZPAQSYLZ4", "sylz (syc v1.0.0)", "Yade Bravo (YadeWira)", "https://github.com/YadeWira/syc",
 	 "MIT", "syc v1.0.0, commit 0d944d6", "sylz format v4 (frozen at syc v0.8.0); a block may be plain v2",
 	 "Free Pascal, so a plugin only (codecs/sylz). Up to 2.10.0 it wrote format v2 (ZPAQSYLZ), which is still read"},
@@ -109214,7 +109176,6 @@ static void zs_info_bytecodes(const std::string& i_ma, std::vector<std::pair<std
 	else if (m=="sylz") o_bc.push_back(std::make_pair("ZPAQSYLZ4", &zpaqsylz4_bytecode()));
 	else if (m=="sylzec") o_bc.push_back(std::make_pair("ZPAQSYLZ5", &zpaqsylz5_bytecode()));
 	else if (m=="zxc") o_bc.push_back(std::make_pair("ZPAQZXC", &zpaqzxc_bytecode()));
-	else if (m=="bcm") o_bc.push_back(std::make_pair("ZPAQBCM0", &zpaqbcm0_bytecode()));
 }
 static std::string zs_sha256_hex(const char* i_p, size_t i_n)
 {
@@ -175213,11 +175174,11 @@ losetup -d /dev/loop0
 	HRU(1576, 0xCD3AF326, "Блоки по 2^B MiB (0..11, по умолчанию: 04, 14, 26..56)"),
 	HES(1576, 0xCD3AF326, "Usa bloques de 2^B MiB (0..11, default: 04, 14, 26..56)"),
 	HPT(1576, 0xCD3AF326, "Usa blocos de 2^B MiB (0..11, padrão: 04, 14, 26..56)"),
-	HRIGA(9848, "*voodoo", 'o', "-ma:algo:N", "External compression algo:level (all bundled, no system deps)|  lz4: auto (1-4 fast, 5-12 HC). lz4hc: always HC. lz4f: always fast|  zstd: ZPAQZSTD, levels 1..22 (1=fast, 3=default, 22=max); opens in any zpaq|  flzma2: ZPAQFLZMA2, LZMA2 fast (1..10, 5=default); opens in any zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=default;|    11 also picks lc/lp/pb per block); opens in any zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, pinned (1=LZX, 2=DNA+LZ+Huffman,|    default; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    opens in any zpaq (8-9: slow and large memory there)|  lz5: ZPAQLZ5 (1-4 fast, 5-15 HC; lz5hc, lz5f); opens in any zpaq|  lz6: ZPAQLZ6SEQ. lz6's seq engine, 1-13 (7=default); opens in any zpaq|  lz6hc: ZPAQLZ6. lz6's LZ5 v1.5 profile (-ma:lz6 up to 2.9.0): 0=fast/low CPU|    (default), 1-15=HC; opens in any zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=default); opens in any zpaq (decoder: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): all open in any zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=fast/100K, 9=best/900K, default 9); opens in any zpaq|  zxc: ZPAQZXC, zxc's fast LZ (very fast to decompress); levels 1-7,|    default 3 (6-7 with Huffman); opens in any zpaq|  sylz: ZPAQSYLZ4. syc's fast LZ (Free Pascal), only as a plugin:|    codecs/sylz.dll or sylz.so; levels 0-10 (0 the fastest), default 1;|    opens in any zpaq|  sylzec: ZPAQSYLZ5. sylz with Huffman-coded literals (format v5),|    only as a plugin: codecs/sylz.dll or .so (with sylz); levels 0-10, default 1; opens in any zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. bzip2's format with bz2-ng, faster (levels as bzip2);|    opens in any zpaq|  bzip3: ZPAQBZIP3, BWT+CM (level=block_size/100K, default 9); opens in any zpaq|  brotli: ZPAQBROTLI, Google (0=fast, 11=default/max); opens in any zpaq|  snappy: ZPAQSNAPPY, Google (very fast, like lz4; 1=fastest, 2=default); opens in any zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=stored, 6=default, 12=best); opens in any zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=fast/64K, 6=default/8M, 9=best/32M); opens in any zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=fast, 1=hi-ratio, default 1); opens in any zpaq|  hs: ZPAQHS, heatshrink (0..2: 2KB/8KB/16KB window; tiny); opens in any zpaq|  lzfse: ZPAQLZFSE, LZFSE by lzfse-ex (no levels); opens in any zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: sort transform ST3..ST5, default 3;|    10: BWT, ZPAQBSCB); opens in any zpaq|  bcm: ZPAQBCM0, EXPERIMENTAL. bcm-ex, BWT+CM (only level 0 for now:|    BCM 1.65's model); opens in any zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 by lzham-ex (1..4: fastest..better, default 4); opens in any zpaq|  ppmd: ZPAQPPMD, PPMd var.H (level = model order 2..32, default 6);|    -ma:ppmd:N:M gives the model M MB (1..1024, default 64); opens in any zpaq"),
-	HIT(9848, 0xB3D242C9, "Algoritmo di compressione esterno:livello (tutto incluso, senza dipendenze di sistema)|  lz4: auto (1-4 veloce, 5-12 HC). lz4hc: sempre HC. lz4f: sempre veloce|  zstd: ZPAQZSTD, livelli 1..22 (1=veloce, 3=default, 22=max); si apre con qualsiasi zpaq|  flzma2: ZPAQFLZMA2, LZMA2 veloce (1..10, 5=default); si apre con qualsiasi zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=default;|    11 sceglie anche lc/lp/pb per blocco); si apre con qualsiasi zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fissato (1=LZX, 2=DNA+LZ+Huffman,|    default; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    si apre con qualsiasi zpaq (8-9: li' lento e con molta memoria)|  lz5: ZPAQLZ5 (1-4 veloce, 5-15 HC; lz5hc, lz5f); si apre con qualsiasi zpaq|  lz6: ZPAQLZ6SEQ. Il motore seq di lz6, 1-13 (7=default); si apre con qualsiasi zpaq|  lz6hc: ZPAQLZ6. Il profilo LZ5 v1.5 di lz6 (-ma:lz6 fino alla 2.9.0): 0=veloce/poca CPU|    (default), 1-15=HC; si apre con qualsiasi zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=default); si apre con qualsiasi zpaq (decoder: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): tutti si aprono con qualsiasi zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=veloce/100K, 9=migliore/900K, default 9); si apre con qualsiasi zpaq|  zxc: ZPAQZXC, LZ veloce di zxc (velocissimo a decomprimere); livelli 1-7,|    default 3 (6-7 con Huffman); si apre con qualsiasi zpaq|  sylz: ZPAQSYLZ4. LZ veloce di syc (Free Pascal), solo come plugin:|    codecs/sylz.dll / sylz.so; livelli 0-10 (0 il piu' veloce), default 1;|    si apre con qualsiasi zpaq|  sylzec: ZPAQSYLZ5. sylz con letterali codificati Huffman (formato v5),|    solo come plugin: codecs/sylz.dll / .so (con sylz); livelli 0-10, default 1;|    si apre con qualsiasi zpaq|  bz2: ZPAQBZ2, SPERIMENTALE. formato di bzip2 con bz2-ng, piu' veloce (livelli come bzip2);|    si apre con qualsiasi zpaq|  bzip3: ZPAQBZIP3, BWT+CM (livello=block_size/100K, default 9); si apre con qualsiasi zpaq|  brotli: ZPAQBROTLI, Google (0=veloce, 11=default/max); si apre con qualsiasi zpaq|  snappy: ZPAQSNAPPY, Google (velocissimo, come lz4; 1=il piu' veloce, 2=default);|    si apre con qualsiasi zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=non compresso, 6=default, 12=migliore);|    si apre con qualsiasi zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=veloce/64K, 6=default/8M, 9=migliore/32M); si apre con qualsiasi zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=veloce, 1=alto rapporto, default 1); si apre con qualsiasi zpaq|  hs: ZPAQHS, heatshrink (0..2: finestra 2KB/8KB/16KB; minuscolo); si apre con qualsiasi zpaq|  lzfse: ZPAQLZFSE, LZFSE di lzfse-ex (senza livelli); si apre con qualsiasi zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: trasformata di ordinamento ST3..ST5, default 3;|    10: BWT, ZPAQBSCB); si apre con qualsiasi zpaq|  bcm: ZPAQBCM0, SPERIMENTALE. bcm-ex, BWT+CM (per ora solo il livello 0:|    il modello di BCM 1.65); si apre con qualsiasi zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 di lzham-ex (1..4: il piu' veloce..migliore, default 4);|    si apre con qualsiasi zpaq|  ppmd: ZPAQPPMD, PPMd var.H (livello = ordine del modello 2..32, default 6);|    -ma:ppmd:N:M da' al modello M MB (1..1024, default 64); si apre con qualsiasi zpaq"),
-	HRU(9848, 0xB3D242C9, "Внешний алгоритм сжатия:уровень (всё встроено, без системных зависимостей)|  lz4: авто (1-4 быстро, 5-12 HC). lz4hc: всегда HC. lz4f: всегда быстро|  zstd: ZPAQZSTD, уровни 1..22 (1=быстро, 3=по умолч., 22=max); открывается любым zpaq|  flzma2: ZPAQFLZMA2, быстрый LZMA2 (1..10, 5=по умолч.); открывается любым zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=по умолч.;|    11 также выбирает lc/lp/pb для каждого блока); открывается любым zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, зафиксирован (1=LZX, 2=DNA+LZ+Huffman,|    по умолч.; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    открывается любым zpaq (8-9: там медленно и много памяти)|  lz5: ZPAQLZ5 (1-4 быстро, 5-15 HC; lz5hc, lz5f); открывается любым zpaq|  lz6: ZPAQLZ6SEQ. Движок seq из lz6, 1-13 (7=по умолч.); открывается любым zpaq|  lz6hc: ZPAQLZ6. Профиль LZ5 v1.5 из lz6 (-ma:lz6 до 2.9.0): 0=быстро/мало CPU|    (по умолч.), 1-15=HC; открывается любым zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=по умолч.); открывается любым zpaq (декодер: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): все открываются любым zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=быстро/100K, 9=лучше/900K, по умолч. 9); открывается любым zpaq|  zxc: ZPAQZXC, быстрый LZ от zxc (очень быстрая распаковка); уровни 1-7,|    по умолч. 3 (6-7 с Huffman); открывается любым zpaq|  sylz: ZPAQSYLZ4. быстрый LZ от syc (Free Pascal), только как плагин:|    codecs/sylz.dll / sylz.so; уровни 0-10 (0 самый быстрый), по умолч. 1;|    открывается любым zpaq|  sylzec: ZPAQSYLZ5. sylz с литералами в коде Huffman (формат v5),|    только как плагин: codecs/sylz.dll / .so (вместе с sylz); уровни 0-10, по умолч. 1;|    открывается любым zpaq|  bz2: ZPAQBZ2, ЭКСПЕРИМЕНТАЛЬНЫЙ. формат bzip2 через bz2-ng, быстрее (уровни как у bzip2);|    открывается любым zpaq|  bzip3: ZPAQBZIP3, BWT+CM (уровень=block_size/100K, по умолч. 9); открывается любым zpaq|  brotli: ZPAQBROTLI, Google (0=быстро, 11=по умолч./max); открывается любым zpaq|  snappy: ZPAQSNAPPY, Google (очень быстро, как lz4; 1=самый быстрый, 2=по умолч.);|    открывается любым zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=без сжатия, 6=по умолч., 12=лучше); открывается любым zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=быстро/64K, 6=по умолч./8M, 9=лучше/32M); открывается любым zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=быстро, 1=высокое сжатие, по умолч. 1); открывается любым zpaq|  hs: ZPAQHS, heatshrink (0..2: окно 2KB/8KB/16KB; крошечный); открывается любым zpaq|  lzfse: ZPAQLZFSE, LZFSE от lzfse-ex (без уровней); открывается любым zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: сортирующее преобразование ST3..ST5, по умолч. 3;|    10: BWT, ZPAQBSCB); открывается любым zpaq|  bcm: ZPAQBCM0, ЭКСПЕРИМЕНТАЛЬНЫЙ. bcm-ex, BWT+CM (пока только уровень 0:|    модель BCM 1.65); открывается любым zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 от lzham-ex (1..4: самый быстрый..лучше, по умолч. 4);|    открывается любым zpaq|  ppmd: ZPAQPPMD, PPMd var.H (уровень = порядок модели 2..32, по умолч. 6);|    -ma:ppmd:N:M даёт модели M MB (1..1024, по умолч. 64); открывается любым zpaq"),
-	HES(9848, 0xB3D242C9, "Algoritmo de compresión externo:nivel (todo incluido, sin dependencias del sistema)|  lz4: auto (1-4 rápido, 5-12 HC). lz4hc: siempre HC. lz4f: siempre rápido|  zstd: ZPAQZSTD, niveles 1..22 (1=rápido, 3=predet., 22=max); se abre en cualquier zpaq|  flzma2: ZPAQFLZMA2, LZMA2 rápido (1..10, 5=predet.); se abre en cualquier zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=predet.;|    11 también elige lc/lp/pb por bloque); se abre en cualquier zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fijado (1=LZX, 2=DNA+LZ+Huffman,|    predet.; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    se abre en cualquier zpaq (8-9: allí lento y con mucha memoria)|  lz5: ZPAQLZ5 (1-4 rápido, 5-15 HC; lz5hc, lz5f); se abre en cualquier zpaq|  lz6: ZPAQLZ6SEQ. El motor seq de lz6, 1-13 (7=por defecto); se abre con cualquier zpaq|  lz6hc: ZPAQLZ6. El perfil LZ5 v1.5 de lz6 (-ma:lz6 hasta 2.9.0): 0=rápido/poca CPU|    (predet.), 1-15=HC; se abre en cualquier zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=predet.); se abre en cualquier zpaq (decodificador: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): todos se abren en cualquier zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=rápido/100K, 9=mejor/900K, predet. 9); se abre en cualquier zpaq|  zxc: ZPAQZXC, LZ rápido de zxc (muy rápido al descomprimir); niveles 1-7,|    predet. 3 (6-7 con Huffman); se abre en cualquier zpaq|  sylz: ZPAQSYLZ4. LZ rápido de syc (Free Pascal), solo como plugin:|    codecs/sylz.dll / sylz.so; niveles 0-10 (0 el más rápido), predet. 1;|    se abre en cualquier zpaq|  sylzec: ZPAQSYLZ5. sylz con literales codificados con Huffman (formato v5),|    solo como plugin: codecs/sylz.dll / .so (con sylz); niveles 0-10, predet. 1;|    se abre en cualquier zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. formato de bzip2 con bz2-ng, más rápido (niveles como bzip2);|    se abre en cualquier zpaq|  bzip3: ZPAQBZIP3, BWT+CM (nivel=block_size/100K, predet. 9); se abre en cualquier zpaq|  brotli: ZPAQBROTLI, Google (0=rápido, 11=predet./max); se abre en cualquier zpaq|  snappy: ZPAQSNAPPY, Google (muy rápido, como lz4; 1=el más rápido, 2=predet.);|    se abre en cualquier zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=sin comprimir, 6=predet., 12=mejor);|    se abre en cualquier zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=rápido/64K, 6=predet./8M, 9=mejor/32M); se abre en cualquier zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=rápido, 1=alta compresión, predet. 1); se abre en cualquier zpaq|  hs: ZPAQHS, heatshrink (0..2: ventana 2KB/8KB/16KB; diminuto); se abre en cualquier zpaq|  lzfse: ZPAQLZFSE, LZFSE de lzfse-ex (sin niveles); se abre en cualquier zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: transformada de ordenación ST3..ST5, predet. 3;|    10: BWT, ZPAQBSCB); se abre en cualquier zpaq|  bcm: ZPAQBCM0, EXPERIMENTAL. bcm-ex, BWT+CM (por ahora solo el nivel 0:|    el modelo de BCM 1.65); se abre en cualquier zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 de lzham-ex (1..4: el más rápido..mejor, predet. 4);|    se abre en cualquier zpaq|  ppmd: ZPAQPPMD, PPMd var.H (nivel = orden del modelo 2..32, predet. 6);|    -ma:ppmd:N:M da al modelo M MB (1..1024, predet. 64); se abre en cualquier zpaq"),
-	HPT(9848, 0xB3D242C9, "Algoritmo de compressão externo:nível (tudo embutido, sem dependências do sistema)|  lz4: auto (1-4 rápido, 5-12 HC). lz4hc: sempre HC. lz4f: sempre rápido|  zstd: ZPAQZSTD, níveis 1..22 (1=rápido, 3=padrão, 22=max); abre em qualquer zpaq|  flzma2: ZPAQFLZMA2, LZMA2 rápido (1..10, 5=padrão); abre em qualquer zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=padrão;|    11 também escolhe lc/lp/pb por bloco); abre em qualquer zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fixado (1=LZX, 2=DNA+LZ+Huffman,|    padrão; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    abre em qualquer zpaq (8-9: lá lento e com muita memória)|  lz5: ZPAQLZ5 (1-4 rápido, 5-15 HC; lz5hc, lz5f); abre em qualquer zpaq|  lz6: ZPAQLZ6SEQ. O motor seq do lz6, 1-13 (7=padrão); abre em qualquer zpaq|  lz6hc: ZPAQLZ6. O perfil LZ5 v1.5 do lz6 (-ma:lz6 até 2.9.0): 0=rápido/pouca CPU|    (padrão), 1-15=HC; abre em qualquer zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=padrão); abre em qualquer zpaq (decodificador: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): todos abrem em qualquer zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=rápido/100K, 9=melhor/900K, padrão 9); abre em qualquer zpaq|  zxc: ZPAQZXC, LZ rápido do zxc (muito rápido para descompactar); níveis 1-7,|    padrão 3 (6-7 com Huffman); abre em qualquer zpaq|  sylz: ZPAQSYLZ4. LZ rápido do syc (Free Pascal), só como plugin:|    codecs/sylz.dll / sylz.so; níveis 0-10 (0 o mais rápido), padrão 1;|    abre em qualquer zpaq|  sylzec: ZPAQSYLZ5. sylz com literais codificados em Huffman (formato v5),|    só como plugin: codecs/sylz.dll / .so (com sylz); níveis 0-10, padrão 1; abre em qualquer zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. formato do bzip2 com bz2-ng, mais rápido (níveis como bzip2);|    abre em qualquer zpaq|  bzip3: ZPAQBZIP3, BWT+CM (nível=block_size/100K, padrão 9); abre em qualquer zpaq|  brotli: ZPAQBROTLI, Google (0=rápido, 11=padrão/max); abre em qualquer zpaq|  snappy: ZPAQSNAPPY, Google (muito rápido, como lz4; 1=o mais rápido, 2=padrão);|    abre em qualquer zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=sem compressão, 6=padrão, 12=melhor); abre em qualquer zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=rápido/64K, 6=padrão/8M, 9=melhor/32M); abre em qualquer zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=rápido, 1=alta taxa, padrão 1); abre em qualquer zpaq|  hs: ZPAQHS, heatshrink (0..2: janela 2KB/8KB/16KB; minúsculo); abre em qualquer zpaq|  lzfse: ZPAQLZFSE, LZFSE do lzfse-ex (sem níveis); abre em qualquer zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: transformada de ordenação ST3..ST5, padrão 3;|    10: BWT, ZPAQBSCB); abre em qualquer zpaq|  bcm: ZPAQBCM0, EXPERIMENTAL. bcm-ex, BWT+CM (por enquanto só o nível 0:|    o modelo do BCM 1.65); abre em qualquer zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 do lzham-ex (1..4: o mais rápido..melhor, padrão 4);|    abre em qualquer zpaq|  ppmd: ZPAQPPMD, PPMd var.H (nível = ordem do modelo 2..32, padrão 6);|    -ma:ppmd:N:M dá ao modelo M MB (1..1024, padrão 64); abre em qualquer zpaq"),
+	HRIGA(9848, "*voodoo", 'o', "-ma:algo:N", "External compression algo:level (all bundled, no system deps)|  lz4: auto (1-4 fast, 5-12 HC). lz4hc: always HC. lz4f: always fast|  zstd: ZPAQZSTD, levels 1..22 (1=fast, 3=default, 22=max); opens in any zpaq|  flzma2: ZPAQFLZMA2, LZMA2 fast (1..10, 5=default); opens in any zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=default;|    11 also picks lc/lp/pb per block); opens in any zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, pinned (1=LZX, 2=DNA+LZ+Huffman,|    default; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    opens in any zpaq (8-9: slow and large memory there)|  lz5: ZPAQLZ5 (1-4 fast, 5-15 HC; lz5hc, lz5f); opens in any zpaq|  lz6: ZPAQLZ6SEQ. lz6's seq engine, 1-13 (7=default); opens in any zpaq|  lz6hc: ZPAQLZ6. lz6's LZ5 v1.5 profile (-ma:lz6 up to 2.9.0): 0=fast/low CPU|    (default), 1-15=HC; opens in any zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=default); opens in any zpaq (decoder: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): all open in any zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=fast/100K, 9=best/900K, default 9); opens in any zpaq|  zxc: ZPAQZXC, zxc's fast LZ (very fast to decompress); levels 1-7,|    default 3 (6-7 with Huffman); opens in any zpaq|  sylz: ZPAQSYLZ4. syc's fast LZ (Free Pascal), only as a plugin:|    codecs/sylz.dll or sylz.so; levels 0-10 (0 the fastest), default 1;|    opens in any zpaq|  sylzec: ZPAQSYLZ5. sylz with Huffman-coded literals (format v5),|    only as a plugin: codecs/sylz.dll or .so (with sylz); levels 0-10, default 1; opens in any zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. bzip2's format with bz2-ng, faster (levels as bzip2);|    opens in any zpaq|  bzip3: ZPAQBZIP3, BWT+CM (level=block_size/100K, default 9); opens in any zpaq|  brotli: ZPAQBROTLI, Google (0=fast, 11=default/max); opens in any zpaq|  snappy: ZPAQSNAPPY, Google (very fast, like lz4; 1=fastest, 2=default); opens in any zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=stored, 6=default, 12=best); opens in any zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=fast/64K, 6=default/8M, 9=best/32M); opens in any zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=fast, 1=hi-ratio, default 1); opens in any zpaq|  hs: ZPAQHS, heatshrink (0..2: 2KB/8KB/16KB window; tiny); opens in any zpaq|  lzfse: ZPAQLZFSE, LZFSE by lzfse-ex (no levels); opens in any zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: sort transform ST3..ST5, default 3;|    10: BWT, ZPAQBSCB); opens in any zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 by lzham-ex (1..4: fastest..better, default 4); opens in any zpaq|  ppmd: ZPAQPPMD, PPMd var.H (level = model order 2..32, default 6);|    -ma:ppmd:N:M gives the model M MB (1..1024, default 64); opens in any zpaq"),
+	HIT(9848, 0xD0E814F9, "Algoritmo di compressione esterno:livello (tutto incluso, senza dipendenze di sistema)|  lz4: auto (1-4 veloce, 5-12 HC). lz4hc: sempre HC. lz4f: sempre veloce|  zstd: ZPAQZSTD, livelli 1..22 (1=veloce, 3=default, 22=max); si apre con qualsiasi zpaq|  flzma2: ZPAQFLZMA2, LZMA2 veloce (1..10, 5=default); si apre con qualsiasi zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=default;|    11 sceglie anche lc/lp/pb per blocco); si apre con qualsiasi zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fissato (1=LZX, 2=DNA+LZ+Huffman,|    default; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    si apre con qualsiasi zpaq (8-9: li' lento e con molta memoria)|  lz5: ZPAQLZ5 (1-4 veloce, 5-15 HC; lz5hc, lz5f); si apre con qualsiasi zpaq|  lz6: ZPAQLZ6SEQ. Il motore seq di lz6, 1-13 (7=default); si apre con qualsiasi zpaq|  lz6hc: ZPAQLZ6. Il profilo LZ5 v1.5 di lz6 (-ma:lz6 fino alla 2.9.0): 0=veloce/poca CPU|    (default), 1-15=HC; si apre con qualsiasi zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=default); si apre con qualsiasi zpaq (decoder: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): tutti si aprono con qualsiasi zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=veloce/100K, 9=migliore/900K, default 9); si apre con qualsiasi zpaq|  zxc: ZPAQZXC, LZ veloce di zxc (velocissimo a decomprimere); livelli 1-7,|    default 3 (6-7 con Huffman); si apre con qualsiasi zpaq|  sylz: ZPAQSYLZ4. LZ veloce di syc (Free Pascal), solo come plugin:|    codecs/sylz.dll / sylz.so; livelli 0-10 (0 il piu' veloce), default 1;|    si apre con qualsiasi zpaq|  sylzec: ZPAQSYLZ5. sylz con letterali codificati Huffman (formato v5),|    solo come plugin: codecs/sylz.dll / .so (con sylz); livelli 0-10, default 1;|    si apre con qualsiasi zpaq|  bz2: ZPAQBZ2, SPERIMENTALE. formato di bzip2 con bz2-ng, piu' veloce (livelli come bzip2);|    si apre con qualsiasi zpaq|  bzip3: ZPAQBZIP3, BWT+CM (livello=block_size/100K, default 9); si apre con qualsiasi zpaq|  brotli: ZPAQBROTLI, Google (0=veloce, 11=default/max); si apre con qualsiasi zpaq|  snappy: ZPAQSNAPPY, Google (velocissimo, come lz4; 1=il piu' veloce, 2=default);|    si apre con qualsiasi zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=non compresso, 6=default, 12=migliore);|    si apre con qualsiasi zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=veloce/64K, 6=default/8M, 9=migliore/32M); si apre con qualsiasi zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=veloce, 1=alto rapporto, default 1); si apre con qualsiasi zpaq|  hs: ZPAQHS, heatshrink (0..2: finestra 2KB/8KB/16KB; minuscolo); si apre con qualsiasi zpaq|  lzfse: ZPAQLZFSE, LZFSE di lzfse-ex (senza livelli); si apre con qualsiasi zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: trasformata di ordinamento ST3..ST5, default 3;|    10: BWT, ZPAQBSCB); si apre con qualsiasi zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 di lzham-ex (1..4: il piu' veloce..migliore, default 4);|    si apre con qualsiasi zpaq|  ppmd: ZPAQPPMD, PPMd var.H (livello = ordine del modello 2..32, default 6);|    -ma:ppmd:N:M da' al modello M MB (1..1024, default 64); si apre con qualsiasi zpaq"),
+	HRU(9848, 0xD0E814F9, "Внешний алгоритм сжатия:уровень (всё встроено, без системных зависимостей)|  lz4: авто (1-4 быстро, 5-12 HC). lz4hc: всегда HC. lz4f: всегда быстро|  zstd: ZPAQZSTD, уровни 1..22 (1=быстро, 3=по умолч., 22=max); открывается любым zpaq|  flzma2: ZPAQFLZMA2, быстрый LZMA2 (1..10, 5=по умолч.); открывается любым zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=по умолч.;|    11 также выбирает lc/lp/pb для каждого блока); открывается любым zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, зафиксирован (1=LZX, 2=DNA+LZ+Huffman,|    по умолч.; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    открывается любым zpaq (8-9: там медленно и много памяти)|  lz5: ZPAQLZ5 (1-4 быстро, 5-15 HC; lz5hc, lz5f); открывается любым zpaq|  lz6: ZPAQLZ6SEQ. Движок seq из lz6, 1-13 (7=по умолч.); открывается любым zpaq|  lz6hc: ZPAQLZ6. Профиль LZ5 v1.5 из lz6 (-ma:lz6 до 2.9.0): 0=быстро/мало CPU|    (по умолч.), 1-15=HC; открывается любым zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=по умолч.); открывается любым zpaq (декодер: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): все открываются любым zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=быстро/100K, 9=лучше/900K, по умолч. 9); открывается любым zpaq|  zxc: ZPAQZXC, быстрый LZ от zxc (очень быстрая распаковка); уровни 1-7,|    по умолч. 3 (6-7 с Huffman); открывается любым zpaq|  sylz: ZPAQSYLZ4. быстрый LZ от syc (Free Pascal), только как плагин:|    codecs/sylz.dll / sylz.so; уровни 0-10 (0 самый быстрый), по умолч. 1;|    открывается любым zpaq|  sylzec: ZPAQSYLZ5. sylz с литералами в коде Huffman (формат v5),|    только как плагин: codecs/sylz.dll / .so (вместе с sylz); уровни 0-10, по умолч. 1;|    открывается любым zpaq|  bz2: ZPAQBZ2, ЭКСПЕРИМЕНТАЛЬНЫЙ. формат bzip2 через bz2-ng, быстрее (уровни как у bzip2);|    открывается любым zpaq|  bzip3: ZPAQBZIP3, BWT+CM (уровень=block_size/100K, по умолч. 9); открывается любым zpaq|  brotli: ZPAQBROTLI, Google (0=быстро, 11=по умолч./max); открывается любым zpaq|  snappy: ZPAQSNAPPY, Google (очень быстро, как lz4; 1=самый быстрый, 2=по умолч.);|    открывается любым zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=без сжатия, 6=по умолч., 12=лучше); открывается любым zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=быстро/64K, 6=по умолч./8M, 9=лучше/32M); открывается любым zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=быстро, 1=высокое сжатие, по умолч. 1); открывается любым zpaq|  hs: ZPAQHS, heatshrink (0..2: окно 2KB/8KB/16KB; крошечный); открывается любым zpaq|  lzfse: ZPAQLZFSE, LZFSE от lzfse-ex (без уровней); открывается любым zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: сортирующее преобразование ST3..ST5, по умолч. 3;|    10: BWT, ZPAQBSCB); открывается любым zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 от lzham-ex (1..4: самый быстрый..лучше, по умолч. 4);|    открывается любым zpaq|  ppmd: ZPAQPPMD, PPMd var.H (уровень = порядок модели 2..32, по умолч. 6);|    -ma:ppmd:N:M даёт модели M MB (1..1024, по умолч. 64); открывается любым zpaq"),
+	HES(9848, 0xD0E814F9, "Algoritmo de compresión externo:nivel (todo incluido, sin dependencias del sistema)|  lz4: auto (1-4 rápido, 5-12 HC). lz4hc: siempre HC. lz4f: siempre rápido|  zstd: ZPAQZSTD, niveles 1..22 (1=rápido, 3=predet., 22=max); se abre en cualquier zpaq|  flzma2: ZPAQFLZMA2, LZMA2 rápido (1..10, 5=predet.); se abre en cualquier zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=predet.;|    11 también elige lc/lp/pb por bloque); se abre en cualquier zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fijado (1=LZX, 2=DNA+LZ+Huffman,|    predet.; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    se abre en cualquier zpaq (8-9: allí lento y con mucha memoria)|  lz5: ZPAQLZ5 (1-4 rápido, 5-15 HC; lz5hc, lz5f); se abre en cualquier zpaq|  lz6: ZPAQLZ6SEQ. El motor seq de lz6, 1-13 (7=por defecto); se abre con cualquier zpaq|  lz6hc: ZPAQLZ6. El perfil LZ5 v1.5 de lz6 (-ma:lz6 hasta 2.9.0): 0=rápido/poca CPU|    (predet.), 1-15=HC; se abre en cualquier zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=predet.); se abre en cualquier zpaq (decodificador: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): todos se abren en cualquier zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=rápido/100K, 9=mejor/900K, predet. 9); se abre en cualquier zpaq|  zxc: ZPAQZXC, LZ rápido de zxc (muy rápido al descomprimir); niveles 1-7,|    predet. 3 (6-7 con Huffman); se abre en cualquier zpaq|  sylz: ZPAQSYLZ4. LZ rápido de syc (Free Pascal), solo como plugin:|    codecs/sylz.dll / sylz.so; niveles 0-10 (0 el más rápido), predet. 1;|    se abre en cualquier zpaq|  sylzec: ZPAQSYLZ5. sylz con literales codificados con Huffman (formato v5),|    solo como plugin: codecs/sylz.dll / .so (con sylz); niveles 0-10, predet. 1;|    se abre en cualquier zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. formato de bzip2 con bz2-ng, más rápido (niveles como bzip2);|    se abre en cualquier zpaq|  bzip3: ZPAQBZIP3, BWT+CM (nivel=block_size/100K, predet. 9); se abre en cualquier zpaq|  brotli: ZPAQBROTLI, Google (0=rápido, 11=predet./max); se abre en cualquier zpaq|  snappy: ZPAQSNAPPY, Google (muy rápido, como lz4; 1=el más rápido, 2=predet.);|    se abre en cualquier zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=sin comprimir, 6=predet., 12=mejor);|    se abre en cualquier zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=rápido/64K, 6=predet./8M, 9=mejor/32M); se abre en cualquier zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=rápido, 1=alta compresión, predet. 1); se abre en cualquier zpaq|  hs: ZPAQHS, heatshrink (0..2: ventana 2KB/8KB/16KB; diminuto); se abre en cualquier zpaq|  lzfse: ZPAQLZFSE, LZFSE de lzfse-ex (sin niveles); se abre en cualquier zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: transformada de ordenación ST3..ST5, predet. 3;|    10: BWT, ZPAQBSCB); se abre en cualquier zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 de lzham-ex (1..4: el más rápido..mejor, predet. 4);|    se abre en cualquier zpaq|  ppmd: ZPAQPPMD, PPMd var.H (nivel = orden del modelo 2..32, predet. 6);|    -ma:ppmd:N:M da al modelo M MB (1..1024, predet. 64); se abre en cualquier zpaq"),
+	HPT(9848, 0xD0E814F9, "Algoritmo de compressão externo:nível (tudo embutido, sem dependências do sistema)|  lz4: auto (1-4 rápido, 5-12 HC). lz4hc: sempre HC. lz4f: sempre rápido|  zstd: ZPAQZSTD, níveis 1..22 (1=rápido, 3=padrão, 22=max); abre em qualquer zpaq|  flzma2: ZPAQFLZMA2, LZMA2 rápido (1..10, 5=padrão); abre em qualquer zpaq|  uflzma2: ZPAQUFLZMA2. ultra-fast-lzma2 (1..11, 5=padrão;|    11 também escolhe lc/lp/pb por bloco); abre em qualquer zpaq|  kanzi: ZPAQKANZI(1B,3B,5C,7B,8B). kanzi 2.6.0, fixado (1=LZX, 2=DNA+LZ+Huffman,|    padrão; 3=TEXT+LZX+Huffman, 4=TEXT+EXE+ROLZ, 5=TEXT+BWT+ANS,|    6=TEXT+BWT+FPAQ, 7=LZP+TEXT+BWT+CM, 8=TEXT+TPAQ, 9=TEXT+TPAQX);|    abre em qualquer zpaq (8-9: lá lento e com muita memória)|  lz5: ZPAQLZ5 (1-4 rápido, 5-15 HC; lz5hc, lz5f); abre em qualquer zpaq|  lz6: ZPAQLZ6SEQ. O motor seq do lz6, 1-13 (7=padrão); abre em qualquer zpaq|  lz6hc: ZPAQLZ6. O perfil LZ5 v1.5 do lz6 (-ma:lz6 até 2.9.0): 0=rápido/pouca CPU|    (padrão), 1-15=HC; abre em qualquer zpaq|  lzma: ZPAQLZMA, LZMA SDK 0..9 (6=padrão); abre em qualquer zpaq (decodificador: kaitz)|  lizard: ZPAQLIZARD 10-29, ZPAQLIZARDH 30-49 (+Huffman): todos abrem em qualquer zpaq|  bzip2: ZPAQBZIP2, BWT+HF (1=rápido/100K, 9=melhor/900K, padrão 9); abre em qualquer zpaq|  zxc: ZPAQZXC, LZ rápido do zxc (muito rápido para descompactar); níveis 1-7,|    padrão 3 (6-7 com Huffman); abre em qualquer zpaq|  sylz: ZPAQSYLZ4. LZ rápido do syc (Free Pascal), só como plugin:|    codecs/sylz.dll / sylz.so; níveis 0-10 (0 o mais rápido), padrão 1;|    abre em qualquer zpaq|  sylzec: ZPAQSYLZ5. sylz com literais codificados em Huffman (formato v5),|    só como plugin: codecs/sylz.dll / .so (com sylz); níveis 0-10, padrão 1; abre em qualquer zpaq|  bz2: ZPAQBZ2, EXPERIMENTAL. formato do bzip2 com bz2-ng, mais rápido (níveis como bzip2);|    abre em qualquer zpaq|  bzip3: ZPAQBZIP3, BWT+CM (nível=block_size/100K, padrão 9); abre em qualquer zpaq|  brotli: ZPAQBROTLI, Google (0=rápido, 11=padrão/max); abre em qualquer zpaq|  snappy: ZPAQSNAPPY, Google (muito rápido, como lz4; 1=o mais rápido, 2=padrão);|    abre em qualquer zpaq|  deflate: ZPAQDEFLATE, libdeflate (0=sem compressão, 6=padrão, 12=melhor); abre em qualquer zpaq|  lz: ZPAQLZIP, lzlib/LZMA (0=rápido/64K, 6=padrão/8M, 9=melhor/32M); abre em qualquer zpaq|  lzav: ZPAQLZAV, avaneev LZAV (0=rápido, 1=alta taxa, padrão 1); abre em qualquer zpaq|  hs: ZPAQHS, heatshrink (0..2: janela 2KB/8KB/16KB; minúsculo); abre em qualquer zpaq|  lzfse: ZPAQLZFSE, LZFSE do lzfse-ex (sem níveis); abre em qualquer zpaq|  bsc: ZPAQBSC, IlyaGrebnov libbsc (1..9: transformada de ordenação ST3..ST5, padrão 3;|    10: BWT, ZPAQBSCB); abre em qualquer zpaq|  lzh: ZPAQLZHAM10, LZHAM 1.0 do lzham-ex (1..4: o mais rápido..melhor, padrão 4);|    abre em qualquer zpaq|  ppmd: ZPAQPPMD, PPMd var.H (nível = ordem do modelo 2..32, padrão 6);|    -ma:ppmd:N:M dá ao modelo M MB (1..1024, padrão 64); abre em qualquer zpaq"),
 	HRIGA(9849, "*voodoo", 'o', "-mae:file:codec:N", "A codec that is NOT part of zpaq-std, from codecs/file.dll or .so|    (external, finished codecs): it must give its ZPAQL decoder, which every block|    carries, so the archive opens in any zpaq. zpaq-std does not guarantee its support"),
 	HIT(9849, 0xB4B2DEC9, "Un codec che NON fa parte di zpaq-std, da codecs/file.dll o .so (codec esterni,|    finiti): deve dare il suo decoder ZPAQL, che ogni blocco porta con se', cosi'|    l'archivio si apre con qualsiasi zpaq. zpaq-std non ne garantisce il supporto"),
 	HRU(9849, 0xB4B2DEC9, "Кодек, который НЕ входит в zpaq-std, из codecs/файл.dll или .so (внешние, готовые|    кодеки): он должен дать свой декодер ZPAQL, который несёт каждый блок, чтобы архив|    открывался любым zpaq. zpaq-std не гарантирует его поддержку"),
@@ -181651,8 +181612,6 @@ int Jidac::loadparameters(int argc, const char** argv)
 					else if (g_ma_algorithm=="sylzec") g_ma_level=1;
 					/// zxc: 3, su default (1-2 GHI, 3-5 GLO, 6-7 con Huffman)
 					else if (g_ma_algorithm=="zxc") g_ma_level=3;
-					/// bcm: 0, BCM 1.65's model (the only one with a ZPAQL decoder so far)
-					else if (g_ma_algorithm=="bcm") g_ma_level=0;
 					/// bsc SIN nivel caia en el "else g_ma_level=9" de abajo y quedaba en
 					/// 9 (bloque ST5, el mas lento), aunque el clamp de mas abajo y el
 					/// README dicen desde siempre que el default es 3. Ver la nota del
@@ -181678,7 +181637,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 					if (g_ma_level<0) g_ma_level=0;
 				}
 				/// sylz: 0 is a real level, its fastest (syc 0.2.5 on); the default is 1
-				else if (g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec" || g_ma_algorithm=="bcm")
+				else if (g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec")
 				{
 					if (g_ma_level<0) g_ma_level=0;
 				}
@@ -181785,16 +181744,6 @@ int Jidac::loadparameters(int argc, const char** argv)
 				{
 					if (g_ma_level>7) g_ma_level=7;
 				}
-				/// bcm: bcm-ex has models 0, 1 and 2, but only model 0 has a ZPAQL decoder
-				/// (ZPAQBCM0), and every -ma block must carry one
-				else if (g_ma_algorithm=="bcm")
-				{
-					if (g_ma_level>0)
-					{
-						myprintf("00605! -ma:bcm:%d: only level 0 for now (bcm-ex's models 1 and 2 have no portable decoder yet); using 0\n", g_ma_level);
-						g_ma_level=0;
-					}
-				}
 				/// ppmd: el nivel es el orden del modelo, 2..32 (la ayuda y ppmd_compress);
 				/// caia en el "> 15" generico de abajo y 16..32 quedaban en 15.
 				else if (g_ma_algorithm=="ppmd")
@@ -181803,7 +181752,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 					if (g_ma_level>32) g_ma_level=32;
 				}
 				else if (g_ma_level>15) g_ma_level=15;
-				if (g_ma_algorithm!="bcm"&&g_ma_algorithm!="lz4"&&g_ma_algorithm!="lz4hc"&&g_ma_algorithm!="lz4f"&&g_ma_algorithm!="zstd"&&g_ma_algorithm!="flzma2"&&g_ma_algorithm!="lz5"&&g_ma_algorithm!="lz5hc"&&g_ma_algorithm!="lz5f"&&g_ma_algorithm!="lz6"&&g_ma_algorithm!="lz6hc"&&g_ma_algorithm!="lzma"&&g_ma_algorithm!="lizard"&&g_ma_algorithm!="bzip2"&&g_ma_algorithm!="bz2"&&g_ma_algorithm!="bzip3"&&g_ma_algorithm!="brotli"&&g_ma_algorithm!="snappy"&&g_ma_algorithm!="deflate"&&g_ma_algorithm!="lz"&&g_ma_algorithm!="lzav"&&g_ma_algorithm!="hs"&&g_ma_algorithm!="lzfse"&&g_ma_algorithm!="bsc"&&g_ma_algorithm!="lzh"&&g_ma_algorithm!="ppmd"&&g_ma_algorithm!="uflzma2"&&g_ma_algorithm!="kanzi"&&g_ma_algorithm!="sylz"&&g_ma_algorithm!="sylzec"&&g_ma_algorithm!="zxc")
+				if (g_ma_algorithm!="lz4"&&g_ma_algorithm!="lz4hc"&&g_ma_algorithm!="lz4f"&&g_ma_algorithm!="zstd"&&g_ma_algorithm!="flzma2"&&g_ma_algorithm!="lz5"&&g_ma_algorithm!="lz5hc"&&g_ma_algorithm!="lz5f"&&g_ma_algorithm!="lz6"&&g_ma_algorithm!="lz6hc"&&g_ma_algorithm!="lzma"&&g_ma_algorithm!="lizard"&&g_ma_algorithm!="bzip2"&&g_ma_algorithm!="bz2"&&g_ma_algorithm!="bzip3"&&g_ma_algorithm!="brotli"&&g_ma_algorithm!="snappy"&&g_ma_algorithm!="deflate"&&g_ma_algorithm!="lz"&&g_ma_algorithm!="lzav"&&g_ma_algorithm!="hs"&&g_ma_algorithm!="lzfse"&&g_ma_algorithm!="bsc"&&g_ma_algorithm!="lzh"&&g_ma_algorithm!="ppmd"&&g_ma_algorithm!="uflzma2"&&g_ma_algorithm!="kanzi"&&g_ma_algorithm!="sylz"&&g_ma_algorithm!="sylzec"&&g_ma_algorithm!="zxc")
 				{
 					/* error() throws std::runtime_error, and nothing catches it
 					 * this early in argument parsing: it reached terminate() and
@@ -181811,7 +181760,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 					 * message. Print the list and exit cleanly instead. */
 					myprintf("00563! Unknown -ma: algorithm '%s'\n", g_ma_algorithm.c_str());
 					myprintf("00563! Valid: lz4 lz4hc lz4f zstd flzma2 lz5 lz5hc lz5f lz6 lz6hc lzma lizard bzip2 bz2 bzip3\n");
-					myprintf("00563!        brotli snappy deflate lz lzav hs lzfse bsc lzh ppmd uflzma2 kanzi sylz sylzec zxc bcm\n");
+					myprintf("00563!        brotli snappy deflate lz lzav hs lzfse bsc lzh ppmd uflzma2 kanzi sylz sylzec zxc\n");
 					seppuku(2);
 				}
 			}
@@ -183115,7 +183064,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 	else if ((g_ma_algorithm=="lz5" || g_ma_algorithm=="lz5hc" || g_ma_algorithm=="lz5f" || g_ma_algorithm=="lz6" || g_ma_algorithm=="lz6hc" || g_ma_algorithm=="lzma"
 	     || g_ma_algorithm=="flzma2" || g_ma_algorithm=="lz" || g_ma_algorithm=="snappy" || g_ma_algorithm=="lzav"
 	     || g_ma_algorithm=="deflate" || g_ma_algorithm=="hs"
-	     || g_ma_algorithm=="lizard" || g_ma_algorithm=="bzip2" || g_ma_algorithm=="bz2" || g_ma_algorithm=="zstd" || g_ma_algorithm=="lzfse" || g_ma_algorithm=="brotli" || g_ma_algorithm=="bzip3" || g_ma_algorithm=="lzh" || g_ma_algorithm=="bsc" || g_ma_algorithm=="ppmd" || g_ma_algorithm=="uflzma2" || g_ma_algorithm=="kanzi" || g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec" || g_ma_algorithm=="zxc" || g_ma_algorithm=="bcm")
+	     || g_ma_algorithm=="lizard" || g_ma_algorithm=="bzip2" || g_ma_algorithm=="bz2" || g_ma_algorithm=="zstd" || g_ma_algorithm=="lzfse" || g_ma_algorithm=="brotli" || g_ma_algorithm=="bzip3" || g_ma_algorithm=="lzh" || g_ma_algorithm=="bsc" || g_ma_algorithm=="ppmd" || g_ma_algorithm=="uflzma2" || g_ma_algorithm=="kanzi" || g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec" || g_ma_algorithm=="zxc")
 	    && ((command=='a') || (command=='Z')))
 	{
 		/// ZPAQLZ5: estos bloques llevan su propio decodificador ZPAQL.
@@ -183131,7 +183080,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 		                 : (g_ma_algorithm=="flzma2") ? "ZPAQFLZMA2" : (g_ma_algorithm=="snappy") ? "ZPAQSNAPPY"
 		                 : (g_ma_algorithm=="lzav") ? "ZPAQLZAV" : (g_ma_algorithm=="deflate") ? "ZPAQDEFLATE"
 		                 : (g_ma_algorithm=="hs") ? "ZPAQHS" : (g_ma_algorithm=="lizard") ? (g_ma_level>=30 ? "ZPAQLIZARDH" : "ZPAQLIZARD")
-		                 : (g_ma_algorithm=="bzip2") ? "ZPAQBZIP2" : (g_ma_algorithm=="bz2") ? "ZPAQBZ2" : (g_ma_algorithm=="zstd") ? "ZPAQZSTD" : (g_ma_algorithm=="lzfse") ? "ZPAQLZFSE" : (g_ma_algorithm=="lz6") ? "ZPAQLZ6SEQ" : (g_ma_algorithm=="brotli") ? "ZPAQBROTLI" : (g_ma_algorithm=="bzip3") ? "ZPAQBZIP3" : (g_ma_algorithm=="lzh") ? "ZPAQLZHAM10" : (g_ma_algorithm=="bsc") ? (g_ma_level>=10 ? "ZPAQBSCB" : "ZPAQBSC") : (g_ma_algorithm=="ppmd") ? "ZPAQPPMD" : (g_ma_algorithm=="lz6hc") ? "ZPAQLZ6" : (g_ma_algorithm=="uflzma2") ? "ZPAQUFLZMA2" : (g_ma_algorithm=="sylz") ? "ZPAQSYLZ4" : (g_ma_algorithm=="sylzec") ? "ZPAQSYLZ5" : (g_ma_algorithm=="zxc") ? "ZPAQZXC" : (g_ma_algorithm=="bcm") ? "ZPAQBCM0" : (g_ma_algorithm=="kanzi") ? (g_ma_level>=8 ? "ZPAQKANZI8B" : g_ma_level>=7 ? "ZPAQKANZI7B" : g_ma_level>=5 ? "ZPAQKANZI5C" : g_ma_level>=3 ? "ZPAQKANZI3B" : "ZPAQKANZI1B") : "ZPAQLZ5";
+		                 : (g_ma_algorithm=="bzip2") ? "ZPAQBZIP2" : (g_ma_algorithm=="bz2") ? "ZPAQBZ2" : (g_ma_algorithm=="zstd") ? "ZPAQZSTD" : (g_ma_algorithm=="lzfse") ? "ZPAQLZFSE" : (g_ma_algorithm=="lz6") ? "ZPAQLZ6SEQ" : (g_ma_algorithm=="brotli") ? "ZPAQBROTLI" : (g_ma_algorithm=="bzip3") ? "ZPAQBZIP3" : (g_ma_algorithm=="lzh") ? "ZPAQLZHAM10" : (g_ma_algorithm=="bsc") ? (g_ma_level>=10 ? "ZPAQBSCB" : "ZPAQBSC") : (g_ma_algorithm=="ppmd") ? "ZPAQPPMD" : (g_ma_algorithm=="lz6hc") ? "ZPAQLZ6" : (g_ma_algorithm=="uflzma2") ? "ZPAQUFLZMA2" : (g_ma_algorithm=="sylz") ? "ZPAQSYLZ4" : (g_ma_algorithm=="sylzec") ? "ZPAQSYLZ5" : (g_ma_algorithm=="zxc") ? "ZPAQZXC" : (g_ma_algorithm=="kanzi") ? (g_ma_level>=8 ? "ZPAQKANZI8B" : g_ma_level>=7 ? "ZPAQKANZI7B" : g_ma_level>=5 ? "ZPAQKANZI5C" : g_ma_level>=3 ? "ZPAQKANZI3B" : "ZPAQKANZI1B") : "ZPAQLZ5";
 		myprintf("00602: -ma:%s blocks carry their own ZPAQL decoder (%s): any zpaq can extract them\n",
 		         g_ma_algorithm.c_str(), zname);
 		/// bz2: bz2-ng aun no tiene version publicada. El formato es el de bzip2 y no
@@ -183139,11 +183088,6 @@ int Jidac::loadparameters(int argc, const char** argv)
 		if (g_ma_algorithm=="bz2")
 			myprintf("00603! bz2 is EXPERIMENTAL: bz2-ng has no release yet, and its version may change\n"
 			         "       in future releases. Archives already written stay readable (bzip2's format)\n");
-		/// bcm: bcm-ex is young (its library API is new, since 2.3.0). The raw block is
-		/// versioned: a new one would bring its own decoder and tag (bcm0 is version 1, model 0).
-		if (g_ma_algorithm=="bcm")
-			myprintf("00603! bcm is EXPERIMENTAL: bcm-ex's library and raw block are new, and only level 0\n"
-			         "       (BCM 1.65's model) is written. Archives already written stay readable (ZPAQBCM0)\n");
 		/// sylz and sylzec left experimental on 2026-11-17, in 2.13.0 (formats v4 and v5, frozen at syc
 		/// v0.8.0): 82 million damaged blocks through the plugin's decoders against guard pages
 		/// (64 and 32 bits), blocks of 16 MiB to 512 MiB, 1,347 real files, 9,000 damaged
@@ -196890,7 +196834,6 @@ ThreadReturn decompressThread(void *arg)
 			int64_t sy4p_orig= 0;   /// ZPAQSYLZ4 (-ma:sylz)
 			int64_t sy5p_orig= 0;   /// ZPAQSYLZ5 (-ma:sylzec)
 			int64_t zxcp_orig= 0;   /// ZPAQZXC (-ma:zxc)
-			int64_t bcmp_orig= 0;   /// ZPAQBCM0 (-ma:bcm)
 			int64_t extp_orig= 0;   /// -mae / -mat
 			char	extp_mode= 0;
 			bool	extp_sa= false;	/// a -sae/-sat block
@@ -197002,13 +196945,6 @@ ThreadReturn decompressThread(void *arg)
 					{
 						int lvl;
 						sscanf(cs.c_str() + mzxc + 17, "%d:%" SCNd64, &lvl, &zxcp_orig);
-					}
-					/// ZPAQBCM0: "zpaqstd-ma2:bcm0:<nivel>:<original>"
-					auto mbcm = cs.find("zpaqstd-ma2:bcm0:");
-					if (mbcm != string::npos)
-					{
-						int lvl;
-						sscanf(cs.c_str() + mbcm + 17, "%d:%" SCNd64, &lvl, &bcmp_orig);
 					}
 					/// ZPAQSYLZ: "zpaqstd-ma2:sylz2:<nivel>:<original>"
 					/// ZPAQSYLZ3: "zpaqstd-ma2:sylzec3:<nivel>:<original>"
@@ -197549,29 +197485,6 @@ ThreadReturn decompressThread(void *arg)
 				out.reset();
 				out.write(decomp2.data(), decomp2.size());
 				output_size = extp_orig;
-			}
-			// ZPAQBCM0: like ZPAQZXC, with bcm-ex's raw block after the size. The
-			// shortcut takes only model 0, the one the tag and ZPAQBCM0 stand for.
-			else if (bcmp_orig > 0 && (int64_t)out.size() == bcmp_orig)
-			{
-				output_size = bcmp_orig;
-			}
-			else if (bcmp_orig > 0)
-			{
-				if (bcmp_orig > 0x7FFFFFFF || out.size() < 14 || out.data()[4] != 0)
-					error("31319 bcm decompression failed");
-				string decomp2;
-				decomp2.resize(bcmp_orig);
-				const zs_codec* zc=zs_get("bcm");
-				const long long zr=zc ? zc->decompress(out.data()+4, out.size()-4, &decomp2[0], (size_t)bcmp_orig, 0) : -1;
-				/// out of memory (bcm-ex 2.3.1 on): back to the queue, as kanzi's
-				if (zr==ZS_ERR_MEMORY)
-					throw std::bad_alloc();
-				if (zr!=bcmp_orig)
-					error("31319 bcm decompression failed");
-				out.reset();
-				out.write(decomp2.data(), decomp2.size());
-				output_size = bcmp_orig;
 			}
 			// ZPAQZXC: igual que ZPAQSYLZ, con el marco de zxc detras del tamano.
 			else if (zxcp_orig > 0 && (int64_t)out.size() == zxcp_orig)
@@ -288909,40 +288822,6 @@ static void ma_comprimir_con(StringBuffer& sb, string& m, string& ma_comment, co
 				}
 				delete[] zxbuf;
 			}
-		}
-	}
-	/// bcm (experimental): the segment is the original size (u32le) and bcm-ex's raw
-	/// block, model 0, which ZPAQBCM0 decodes. M holds the segment, 16 zeros, the BWT
-	/// output and the result; H one word per byte from 2^17 (zpaqbcm0_ph). bcm-ex stops
-	/// early when the block outgrows what is worth storing (cap).
-	else if (i_ma_algorithm=="bcm" && sb.size()>16 && sb.size()<=((size_t)1<<30) && zs_get("bcm"))
-	{
-		const zs_codec* zc=zs_get("bcm");
-		int64_t orig_size=sb.size();
-		const int64_t cap=orig_size-16-4-1;
-		char* bcbuf=new(std::nothrow) char[(size_t)cap+4];
-		if (bcbuf)
-		{
-			const long long zr=zc->compress(sb.data(),(size_t)orig_size,bcbuf+4,(size_t)cap,0);
-			const int64_t need=zr+4+16+2*orig_size+64;
-			int k=17;
-			while (k<31 && ((int64_t)1<<k)<need) k++;
-			if (zr>=10 && zr+4<orig_size-16 && (unsigned char)bcbuf[4]==0 && ((int64_t)1<<k)>=need && libzpaq::zpaqbcm0_ph(orig_size)<=30)
-			{
-				const uint32_t o=(uint32_t)orig_size;
-				bcbuf[0]=(char)(o&255); bcbuf[1]=(char)((o>>8)&255); bcbuf[2]=(char)((o>>16)&255); bcbuf[3]=(char)(o>>24);
-				libzpaq::SHA1 sh1;
-				sh1.write((const char*)sb.data(), orig_size);
-				const char* r1=sh1.result();
-				char hx[41];
-				for (int q=0; q<20; ++q)
-					snprintf(hx+2*q, 3, "%02x", (unsigned)(unsigned char)r1[q]);
-				sb.reset();
-				sb.write(bcbuf,(size_t)zr+4);
-				m="zpaqbcm0:"+itos(k)+":"+itos(orig_size)+":"+hx;
-				ma_comment="zpaqstd-ma2:bcm0:0:"+itos(orig_size);
-			}
-			delete[] bcbuf;
 		}
 	}
 	/// sylz and sylzec (plugin only; since syc v0.8.0 the codecs sylz4 and sylz5, sylz

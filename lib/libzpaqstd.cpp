@@ -343,7 +343,7 @@ struct nativo
 {
 	const char *tag;   /// "zpaqstd-ma2:<tag>:<level>:<original>"
 	const char *codec; /// zs_get()
-	int davanti;	   /// bytes in front of the codec's stream: -1 ppmd's header, -2 kanzi's, -3 bcm's (4, model 0 only)
+	int davanti;	   /// bytes in front of the codec's stream: -1 ppmd's header, -2 kanzi's
 };
 static const nativo NATIVI[]= {
 	{"zstd", "zstd", 0}, {"bzip3", "bzip3", 0}, {"bsc", "bsc", libzpaq::ZPAQBSC_PREFIJO}, {"lzh10", "lzh", 0},
@@ -351,7 +351,7 @@ static const nativo NATIVI[]= {
 	{"bzip2", "bzip2", 0}, {"bz2", "bz2", 0}, {"zxc9", "zxc", 4}, {"lizard", "lizard", 4}, {"hs", "hs", 0},
 	{"deflate", "deflate", 4}, {"snappy", "snappy", 0}, {"flzma2", "flzma2", 4}, {"uflzma2", "uflzma2", 4},
 	{"lzma", "lzma", 0}, {"lz6", "lz6", 0}, {"lz5-lz6", "lz6", 0}, {"lz5", "lz5", 0}, {"lz5hc", "lz5", 0},
-	{"lz5f", "lz5", 0}, {"ppmd", "ppmd", -1}, {"kanzi", "kanzi", -2}, {"bcm0", "bcm", -3}};
+	{"lz5f", "lz5", 0}, {"ppmd", "ppmd", -1}, {"kanzi", "kanzi", -2}};
 static const nativo *nativo_di(const std::string &i_tag)
 {
 	for (size_t i= 0; i < sizeof(NATIVI) / sizeof(NATIVI[0]); i++)
@@ -412,13 +412,6 @@ static bool nativo_decodifica(const nativo &i_n, const unsigned char *i_src, siz
 			return false;
 		davanti= (i_src[4] >= 3) ? 5 + (size_t)libzpaq::ZPAQKANZI_DICT_LEN : 5;
 		param= i_src[4];
-	}
-	else if (i_n.davanti == -3)
-	{
-		/// bcm: the size, then bcm-ex's raw block; the tag (and ZPAQBCM0) stand for model 0 only
-		if ((i_len < 5) || (i_src[4] != 0))
-			return false;
-		davanti= 4;
 	}
 	else
 		davanti= (size_t)i_n.davanti;

@@ -56,8 +56,8 @@ for a in (['q'], [], ['c', '-m9'], ['c', '-ma:sylz:1'], ['c', '-ma:zstd'], ['c',
     na += run(a, 'e.bin', 'e.z') == 1
 check('bad arguments', na == 7, f'{na}/7')
 # -ma
-ma = ['zstd:3', 'flzma2:5', 'uflzma2:5', 'lzma:6', 'lz:6', 'bzip2:9', 'bz2:9', 'deflate:6', 'lizard:17', 'lz5:5', 'lz6:7', 'lz6hc:5', 'snappy:2', 'hs:1', 'lzfse:1', 'bzip3:5', 'brotli:5', 'bsc:3', 'bsc:10', 'lzh:2', 'ppmd:6', 'kanzi:2', 'kanzi:5', 'zxc:3', 'lz4:3', 'lz4:9', 'lz4hc:12', 'lz4f:2', 'lzav:0', 'lzav:1', 'bcm:0']
-if quick: ma = ['zstd:3', 'lzma:6', 'bsc:3', 'kanzi:2', 'zxc:3', 'brotli:5', 'lz4:9', 'lzav:1', 'bcm:0']
+ma = ['zstd:3', 'flzma2:5', 'uflzma2:5', 'lzma:6', 'lz:6', 'bzip2:9', 'bz2:9', 'deflate:6', 'lizard:17', 'lz5:5', 'lz6:7', 'lz6hc:5', 'snappy:2', 'hs:1', 'lzfse:1', 'bzip3:5', 'brotli:5', 'bsc:3', 'bsc:10', 'lzh:2', 'ppmd:6', 'kanzi:2', 'kanzi:5', 'zxc:3', 'lz4:3', 'lz4:9', 'lz4hc:12', 'lz4f:2', 'lzav:0', 'lzav:1']
+if quick: ma = ['zstd:3', 'lzma:6', 'bsc:3', 'kanzi:2', 'zxc:3', 'brotli:5', 'lz4:9', 'lzav:1']
 if sin:
     ma = [c for c in ma if not c.startswith(sin + ':')]
     check('version says so', ('without ' + sin) in L.zpaqstd_version().decode(), L.zpaqstd_version().decode())
@@ -76,8 +76,8 @@ for c in ma:
     d4 = run(['d', '-t4'], 'a4.z', 'o4')
     check('-ma:' + c, r1 == 0 and r4 == 0 and d4 == 0 and sha('a1.z') == sha('a4.z') and sha('o4') == hs, f"{os.path.getsize('a1.z')} {sha('a1.z')}")
 # damaged -ma streams: the codec itself reads them now
-dm = ['zstd:3', 'lzma:6', 'flzma2:5', 'bsc:3', 'kanzi:2', 'kanzi:5', 'ppmd:6', 'brotli:5', 'zxc:3', 'bzip3:5', 'lz6:7', 'lzh:2', 'deflate:6', 'bz2:9', 'lizard:17', 'hs:1', 'snappy:2', 'lzfse:1', 'lz4:9', 'lzav:1', 'bcm:0']
-if quick: dm = ['zstd:3', 'bsc:3', 'kanzi:2', 'ppmd:6', 'bcm:0']
+dm = ['zstd:3', 'lzma:6', 'flzma2:5', 'bsc:3', 'kanzi:2', 'kanzi:5', 'ppmd:6', 'brotli:5', 'zxc:3', 'bzip3:5', 'lz6:7', 'lzh:2', 'deflate:6', 'bz2:9', 'lizard:17', 'hs:1', 'snappy:2', 'lzfse:1', 'lz4:9', 'lzav:1']
+if quick: dm = ['zstd:3', 'bsc:3', 'kanzi:2', 'ppmd:6']
 if sin: dm = [c for c in dm if not c.startswith(sin + ':')]
 open('dmsrc.bin', 'wb').write(open(src, 'rb').read()[:1500000]); hd = sha('dmsrc.bin'); good = 0; tot = 0
 for c in dm:
