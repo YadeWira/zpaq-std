@@ -17,7 +17,15 @@
 
 #### Checked
 
-@CHECKED@
+- **The merge:** 30 methods (`-m0` to `-m8`, `-ma` codecs, `-blake3`, `-sha256`) write archives byte for byte the same as 2.21.0's with the same date (`-timestamp`); 2.21.0 reads the new ones and the new binary reads 2.21.0's. `suite_tar` 10 of 10; zpaq-std's hard link cases all right, the one of two files made one link now one inode (two in 2.21.0).
+- **`-turbo` in a chain:** 30 shapes (`-m0` to `-m8`, `-ma`, `-key` and `-franzen` with `-debug4`, `-sa`, multipart `-chunk`, batches of 1 MB, empty and exact-size files, many small files) give the archive of 2.21.0; ASan clean.
+- **x86 JIT:** 9.6 million random programs and 1.9 million random blocks, JIT against the interpreter: no difference after the fix (one before); on the phone (Android, AArch64) the same tests of the AArch64 JIT.
+- **`-jpg`:** 105 files of the corpus (88 real JPEGs) with no method, `-m5` and `-ma:zstd:3`: each comes back byte for byte with `x -jpg`; without `-jpg` and with zpaq 7.15 the 105 `.komla`; `t` all OK; a random file named `.jpg` stored as it is; `work jpg2komla` then `komla2jpg` gives the file back. With `-sa` too: `-jpg` takes the JPEGs, the archive is that of `-jpg` alone.
+- **The battery** on the release's binary and plugins gives what 2.21.0's gave (`suite_peso` 7/7, `suite_lib` and `lib_par` on the release's libraries, normal and without bzip3: 0 wrong).
+- **Platforms:** on Linux x86 and AArch64 every method runs and every cross extraction is right; the same four methods as in 2.21.0 write other bytes on 32 bits.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.21.0 gave; `-jpg` there: 31 JPEGs back byte for byte, the `.komla` the same as on Linux (the archives differ only in Windows' attributes), and each side extracts the other's.
+- **testillo**, 19 cases on the Linux x64 binary: five "possible bugs", all wrong and the same one (`h` followed by a word that is no command shows the list of commands, exit code 0: it asks for help).
+- **CI,** the six platforms and the library's four targets: every check passes (one job ran again after a network error of GitHub's while it downloaded the artifacts); macOS's binary and plugins come from that run.
 
 ### [2.21.0] - 2026-12-03
 
