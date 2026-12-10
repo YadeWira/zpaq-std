@@ -175351,6 +175351,14 @@ static const franz_helpriga g_helprighetutte[]=
 	HES(2053, 0x76D7608E, "JPEG (.jpg .jpeg) en Komla strong, cerca de 28% menos: x.jpg.komla|  (zpaq 7.15 lo lee), cada uno decodificado de nuevo y comprobado antes.|  No es un JPEG, o no vuelve como era: tal cual, dentro de un .komla"),
 	HPT(2053, 0x76D7608E, "JPEG (.jpg .jpeg) em Komla strong, cerca de 28% menos: x.jpg.komla|  (zpaq 7.15 o lê), cada um decodificado de novo e verificado antes.|  Não é um JPEG, ou não volta como era: como está, dentro de um .komla"),
 #endif
+#ifndef NOKOMLA
+	/// zpaq-std 2.22.0: -sa is the one to use for JPEG (Wira, 2026-12-09)
+	HU(9887, "a", "-jpg", "zpaq-std: for JPEG use -sa (PJA), about as small and faster to extract:|  any zpaq gives back the JPEG of its blocks, while a .komla needs|  zpaq-std 2.22.0+ or zpaqfranz 66.2+ to be a JPEG again"),
+	HIT(9887, 0x54C007D5, "zpaq-std: per i JPEG usare -sa (PJA), quasi uguale e piu' veloce|  a estrarre: ogni zpaq restituisce il JPEG dei suoi blocchi, un .komla|  vuole zpaq-std 2.22.0+ o zpaqfranz 66.2+ per tornare un JPEG"),
+	HRU(9887, 0x54C007D5, "zpaq-std: для JPEG используйте -sa (PJA): почти так же мало, быстрее|  распаковка: любой zpaq вернёт JPEG из его блоков, а .komla снова|  станет JPEG только в zpaq-std 2.22.0+ или zpaqfranz 66.2+"),
+	HES(9887, 0x54C007D5, "zpaq-std: para JPEG use -sa (PJA), casi igual de chico y más rápido|  al extraer: cualquier zpaq devuelve el JPEG de sus bloques; un .komla|  necesita zpaq-std 2.22.0+ o zpaqfranz 66.2+ para volver a ser JPEG"),
+	HPT(9887, 0x54C007D5, "zpaq-std: para JPEG use -sa (PJA), quase do mesmo tamanho e mais|  rápido ao extrair: qualquer zpaq devolve o JPEG dos seus blocos; um|  .komla precisa do zpaq-std 2.22.0+ ou zpaqfranz 66.2+ p/ ser JPEG"),
+#endif
 	HU(550, "a", "-tar", "*nix: metadata as tar (owner, mode, ns times, symlinks, hard links, FIFO, devices)|Windows: all NTFS keeps: owner, permissions, hard links, junctions, symlinks,|  streams (ADS), EFS (raw), compression, WOF, sparse, object IDs, 8.3, EA (administrator)"), /// 65.24h
 	HIT(550, 0x248C5581, "*nix: i metadati come tar (proprietario, permessi, tempi in ns,|  symlink, hard link, FIFO, dispositivi)|Windows: tutto quello che NTFS tiene: proprietario, permessi, hard link,|  junction, symlink, stream (ADS), EFS (raw), compressione, WOF,|  sparse, object ID, nomi 8.3, EA (amministratore)"),
 	HRU(550, 0x248C5581, "*nix: метаданные как tar (владелец, права, время в нс,|  symlink, hard link, FIFO, устройства)|Windows: всё, что хранит NTFS: владелец, права, hard link, junction,|  symlink, потоки (ADS), EFS (raw), сжатие, WOF, sparse, object ID,|  имена 8.3, EA (администратор)"),
@@ -182914,7 +182922,8 @@ static const char *help_marca(const char *i_testo)
 		return f->second.c_str();
 	static const char *proteggi[]= {"zpaqfranz -715", "extensions of zpaqfranz", "zpaqfranz's 60+", "zpaqfranz-full", "zpaqfranz-mail",
 									"francocorbelli.it/zpaqfranz", "zpaqfranz 60", "zpaqfranz from Internet", "Update zpaqfranz",
-									"new zpaqfranz version", "current zpaqfranz", "zpaqfranz up to", "zpaqfranz 7"};
+									"new zpaqfranz version", "current zpaqfranz", "zpaqfranz up to", "zpaqfranz 7",
+									"zpaqfranz 66"}; /// zpaq-std 2.22.0: "zpaqfranz 66.2+" (-jpg)
 	string t= i_testo;
 	vector<string> salvati;
 	for (size_t i= 0; i < sizeof(proteggi) / sizeof(proteggi[0]); i++)
