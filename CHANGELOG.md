@@ -7,7 +7,10 @@
 
 #### Checked
 
-@CHECKED@
+- **`-progress`** on the release's libraries, the four targets: Linux x64 (normal and without bzip3) with `-m0` to `-m5`, `-ma:zstd`, `-ma:lz4`, one thread and eight; Linux x86 and Windows 7 x64 and x86 with five methods. The output is byte for byte the same with and without it, `d` (one thread and four) gives the input back, the lines grow and the last one is the totals; with a damaged stream the error line comes after them; a wrong option is still refused.
+- **The battery** on the release's binary, plugins and libraries gives what 2.22.0's gave (`suite_peso` 7/7, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong); the platforms, `-jpg` and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.22.0 gave.
+- **CI,** the six platforms and the library's four targets: every check passes (macOS's job waited twice for a runner of GitHub's); macOS's binary and plugins come from it.
 
 ### [2.22.0] - 2026-12-09
 
