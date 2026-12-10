@@ -188,6 +188,14 @@ block is decoded back by the plugin before it is written (`-sat` also runs the Z
 The plugin comes in the `extra-codecs` download. More:
 [wiki: Usage](https://github.com/YadeWira/zpaq-std/wiki/Usage#specific-algorithms--sa).
 
+**`-jpg` (Komla, from zpaqfranz 66.2) or `-sa`?** Since 2.22.0 zpaq-std also has
+zpaqfranz's `-jpg`, experimental there: each JPEG stored as `x.jpg.komla`, made by
+Komla strong. It is about as small as `-sa` (151 photos: 56.1 MB with `-jpg`,
+57.1 MB with `-sa`; 86 varied JPEGs: 62.1 and 61.8), but `-sa` extracts 1.2 to 2.3
+times as fast, and every zpaq gives back the JPEG of its blocks; the `.komla` comes
+back as a JPEG only with `x -jpg` of zpaq-std 2.22.0+ or zpaqfranz 66.2+. **For
+JPEG, use `-sa`.**
+
 #### `+rcmd`: the codec recommends the method of the files it does not take
 
 ```bash

@@ -1,3 +1,24 @@
+### [2.22.0] - 2026-12-09
+
+**zpaqfranz 66.2 merged: `-tar` hard links (issue 388), `-tar` with `-crc32`, `-index` in the archive's folder, `-always`, and Komla for JPEG (`-jpg`, experimental: for JPEG zpaq-std recommends `-sa`). `a` with threads faster (`-turbo` in a chain). A fix to the x86 JIT.**
+
+- **Merge of zpaqfranz 66.2** (66.2u, 2026-12-08; was 66.1). From its open build:
+  - **`-tar` and hard links** (*nix, issue 388, found by zpaq-std's agent ZF): zpaqfranz's own fix, beside zpaq-std's of 2.20.1, which stays (it also puts right, at the next `a -tar`, an archive written before either fix). A case still wrong in 2.20.1, two files of their own and then one made a hard link of the other, now comes back as one inode. On an archive made with the defect, `x -tar` says so (64407!, exit code 1). **zpaq-std's own message of 2.20.1 is now 64401** (it was 64407, the number zpaqfranz took).
+  - **`-tar` with `-crc32` or `-nochecksum`** kept no metadata (owner, mode, hard links): it uses the default hash now, and says so.
+  - **`-index` goes in the folder of the archive.** An index somewhere else is refused (46474!, exit code 2) instead of starting a new, empty one: move it beside the archive. `-index` with `-chunk` keeps a registry of the parts beside the index; a run with nothing new writes nothing.
+  - **`-always` wins over everything** (`-only`, `-not`, `-minsize`, the dates, the automatic exclusions) where taking more is safe; never in the commands that delete.
+  - `-wim` (Windows): the state of the last run in blocks of its own, read in a moment, and a `-wimcheck` case that kept old bytes in the image.
+  - **Komla for JPEG: `a -jpg`, `x -jpg`, `work jpg2komla` / `komla2jpg`** (Komla strong, MIT, ported to C++ by Franco Corbelli; experimental in zpaqfranz, which says it could be removed). Each JPEG is stored as `x.jpg.komla`, after it was decoded back and found identical; else as it is. Any zpaq reads the archive, but gives back the `.komla`: the JPEG comes back only with `x -jpg` of zpaq-std 2.22.0+ or zpaqfranz 66.2+. **For JPEG, zpaq-std recommends `-sa`** (PJA), and its help says so beside `-jpg`: about as small (151 photos: `-jpg` 56.1 MB, `-sa` 57.1 MB; 86 varied JPEGs of the corpus: 62.1 and 61.8), extracts 1.2 to 2.3 times as fast, and every zpaq gives back the JPEG of its blocks (their ZPAQL decoders). `-jpg` decodes its priors with zstd: zpaq-std's own (`compressors/zstd`) serves it.
+  - The `cloud` commands (`cloudbackup`, `cloudimage`, `cloudtar`), SFTP, Proxmox and ZFS are of zpaqfranz's full build, not in zpaq-std.
+  - Help in Spanish and Portuguese for the new and changed lines; "zpaqfranz 66" is kept as it is in the help (the help writes zpaq-std for zpaqfranz).
+- **`a` with threads, faster: `-turbo` in a chain.** While a batch goes to the blocks, another thread cuts the next one (the scan of its pieces and the chain) and the reader reads the one after: three buffers instead of two, one more batch of RAM (about 68 MB). And a whole 64 KB of the archive is written from where it is, without the copy into the output buffer (not with `-key`, which encrypts that buffer in place). The same fragments in the same order: archives byte for byte the same. With 2 GB in memory, on a busy 64-core server: `-m0` +21 to +33 %, `-m8` +8 to +19 %, `-ma:zstd:1` +13 %, `-m1` up to +7 %.
+- **x86 JIT fix**, inherited from libzpaq: it joined a comparison to the jump after it even when another instruction, read from the same bytes, could fall onto that jump, which then tested flags no comparison had set (a loop that ends in the interpreter never ended in the JIT). No program that zpaq, zpaqfranz or zpaq-std writes is built that way: no archive changes. Found by `ZS_JITFUZZ` (`jit/zs_jittest.inc`, test builds only): whole random blocks, compressed and decompressed with the JIT and with the interpreter.
+- CI: `test/ci/mix_bench.sh` measures the JIT's mixer training (scalar, SSE4.1, AVX2) on each runner. AVX2 was within −2 and +1 % of SSE4.1 on Zen 3 and Zen 4: SSE4.1 stays.
+
+#### Checked
+
+@CHECKED@
+
 ### [2.21.0] - 2026-12-03
 
 **libzpaqstd: calls at the same time from several threads, and `-ma:lz4`, `lz4hc`, `lz4f` and `lzav`. `a` faster with threads (CRC-32 by the processor). PPA 0.7.3.**

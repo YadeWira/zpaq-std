@@ -4265,6 +4265,28 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     on every platform (ESX and NAS too); libsodium only with -libsodium, where built with ZPAQLIBSODIUM.
     Where Franzen is: everywhere but the open build.
 
+32 [MIT License]               Komla strong (JPEG mode) Copyright (c) 2026 Komla contributors https://github.com/paatai/Compress
+    -jpg (a and x) and work jpg2komla / komla2jpg: the JPEG mode "strong" of Komla (codec/src),
+    ported by hand to C++98 by me, with its priors (strong_priors.bin, as zstd). The format is the one
+    of komla.exe, byte by byte. From KOMLASTART to KOMLAEND. Left out of the build by -DNOKOMLA.
+	MIT License
+	Copyright (c) 2026 Komla contributors
+	Permission is hereby granted, free of charge, to any person obtaining a copy
+	of this software and associated documentation files (the "Software"), to deal
+	in the Software without restriction, including without limitation the rights
+	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+	copies of the Software, and to permit persons to whom the Software is
+	furnished to do so, subject to the following conditions:
+	The above copyright notice and this permission notice shall be included in all
+	copies or substantial portions of the Software.
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+	SOFTWARE.
+
 ===============================================================================
 PART 3 - WINDOWS BUILDS: THE MINGW-W64 RUNTIME (linked statically)
 ===============================================================================
