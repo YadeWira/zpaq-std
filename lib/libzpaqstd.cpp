@@ -6,6 +6,7 @@
 /// argv (no program name):  c [-m<0..5>[<block>]] [-ma:<codec>:<level>] [-t<threads>]   compress in -> out
 ///                          d [-t<threads>]                         decompress in -> out
 /// d with one thread keeps one block in memory at most; with more, a block and its data for each thread.
+/// -progress (c and d): "PROGRESS <done> <read>" lines on err, see Avanzamento. The output is the same.
 /// in, out, err: POSIX file descriptors, Windows HANDLEs. They are closed before
 /// the function returns. Nothing is ever read twice and nothing seeks: the input
 /// can be a pipe of any length.
@@ -27,6 +28,7 @@
 #include "../zpaq-std.cpp"
 #undef main
 
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <future>
@@ -120,6 +122,33 @@ static void dillo(maniglia i_err, const std::string &i_testo)
 	scrivi(i_err, t.data(), t.size());
 }
 
+/// -progress: "PROGRESS <done> <read>\n" on err, every half second at most and once at the end, each
+/// line in one write. c: done = the input bytes of the blocks already written, read = the input bytes
+/// read. d: done = the bytes written to out, read = the input bytes read. Only err: out is the same
+struct Avanzamento
+{
+	maniglia h;
+	bool attivo;
+	const int64_t *letti; /// d: what the reader has read
+	std::chrono::steady_clock::time_point ultimo;
+	Avanzamento(maniglia i_h, bool i_attivo) : h(i_h), attivo(i_attivo), letti(NULL), ultimo(std::chrono::steady_clock::now()) {}
+	void segna(int64_t i_fatti, int64_t i_letti, bool i_sempre= false)
+	{
+		if (!attivo)
+			return;
+		const std::chrono::steady_clock::time_point ora= std::chrono::steady_clock::now();
+		if ((!i_sempre) && (ora - ultimo < std::chrono::milliseconds(500)))
+			return;
+		ultimo= ora;
+		const std::string t= "PROGRESS " + itos(i_fatti) + " " + itos(i_letti) + "\n";
+		scrivi(h, t.data(), t.size()); /// a progress line that cannot be written is not an error of the work
+	}
+	void scritti(int64_t i_fatti, bool i_sempre= false)
+	{
+		segna(i_fatti, letti ? *letti : 0, i_sempre);
+	}
+};
+
 /// the input, read ahead in pieces
 class Lettore : public libzpaq::Reader
 {
@@ -139,13 +168,15 @@ class Lettore : public libzpaq::Reader
 			fine= true;
 			return false;
 		}
+		letti+= r;
 		pos= 0;
 		len= r;
 		return true;
 	}
 
 public:
-	Lettore(maniglia i_h) : h(i_h), buf(1 << 18), pos(0), len(0), fine(false) {}
+	int64_t letti;
+	Lettore(maniglia i_h) : h(i_h), buf(1 << 18), pos(0), len(0), fine(false), letti(0) {}
 	int get()
 	{
 		if ((pos >= len) && (!carica()))
@@ -174,16 +205,21 @@ class Scrittore : public libzpaq::Writer
 	maniglia h;
 	std::vector<char> buf;
 	size_t n;
+	Avanzamento *av; /// d: how much is out
 
 public:
-	Scrittore(maniglia i_h) : h(i_h), buf(1 << 18), n(0) {}
+	int64_t scritti;
+	Scrittore(maniglia i_h, Avanzamento *i_av= NULL) : h(i_h), buf(1 << 18), n(0), av(i_av), scritti(0) {}
 	void flush()
 	{
 		if (n > 0)
 		{
 			if (!scrivi(h, &buf[0], n))
 				throw errore_io{"write error"};
+			scritti+= (int64_t)n;
 			n= 0;
+			if (av)
+				av->scritti(scritti);
 		}
 	}
 	void put(int c)
@@ -199,6 +235,9 @@ public:
 			flush();
 			if (!scrivi(h, i_buf, (size_t)i_n))
 				throw errore_io{"write error"};
+			scritti+= i_n;
+			if (av)
+				av->scritti(scritti);
 			return;
 		}
 		if (n + (size_t)i_n > buf.size())
@@ -276,7 +315,7 @@ static std::string metodo_lz4lzav(const std::string &i_ma, int i_malivello, int 
 	return "L" + itos(i_blocco) + (hc ? "h" : "a") + itos(livello);
 }
 
-static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco, int i_thread, std::string i_ma, int i_malivello)
+static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco, int i_thread, std::string i_ma, int i_malivello, Avanzamento &io_av)
 {
 	const size_t grande= ((size_t)1 << (20 + i_blocco)) - 4096;
 	std::string metodo= std::string(1, (char)('0' + i_livello)) + itos(i_blocco);
@@ -290,6 +329,7 @@ static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco,
 	catena tutto;
 	bool finito= false;
 	std::vector<char> pezzo(1 << 18);
+	int64_t letti= 0, fatti= 0;
 	while (!finito)
 	{
 		blocco dati(new libzpaq::StringBuffer(grande));
@@ -307,6 +347,8 @@ static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco,
 			}
 			dati->write(&pezzo[0], r);
 			presi+= (size_t)r;
+			letti+= r;
+			io_av.segna(fatti, letti);
 		}
 		if (presi > 0)
 		{
@@ -321,12 +363,15 @@ static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco,
 			coda.pop_front();
 			tutto.aggiungi(b.sha.data(), b.byte);
 			fuori.write(b.dati->c_str(), (int)b.dati->size());
+			fatti+= b.byte;
+			io_av.segna(fatti, letti);
 		}
 	}
 	libzpaq::StringBuffer vuoto, ultimo;
 	libzpaq::compressBlock(&vuoto, &ultimo, "00", "", tutto.testo().c_str(), true);
 	fuori.write(ultimo.c_str(), (int)ultimo.size());
 	fuori.flush();
+	io_av.segna(fatti, letti, true);
 }
 
 struct errore_dati
@@ -559,10 +604,11 @@ struct verifica
 			throw errore_testo{"damaged data: blocks are missing, or not in their order"};
 	}
 };
-static void decomprimi(maniglia i_in, maniglia i_out)
+static void decomprimi(maniglia i_in, maniglia i_out, Avanzamento &io_av)
 {
 	Lettore dentro(i_in);
-	Scrittore fuori(i_out);
+	io_av.letti= &dentro.letti;
+	Scrittore fuori(i_out, &io_av);
 	letto l;
 	verifica v;
 	try
@@ -577,6 +623,7 @@ static void decomprimi(maniglia i_in, maniglia i_out)
 	fuori.flush();
 	v.aggiungi(l);
 	v.chiudi();
+	io_av.scritti(fuori.scritti, true);
 }
 
 /// d with threads. A block says nowhere how long it is, so the input is cut where a block begins: the
@@ -617,11 +664,13 @@ static pezzo_fuori decomprimi_pezzo(std::shared_ptr<std::string> i_pezzo)
 	}
 	return r;
 }
-static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread)
+static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, Avanzamento &io_av)
 {
 	static const char firma[]= "\x37\x6b\x53\x74\xa0\x31\x83\xd3\x8c\xb2\x28\xb0\xd3zPQ";
 	const size_t lfirma= 16;
-	Scrittore fuori(i_out);
+	int64_t letti_tutti= 0;
+	io_av.letti= &letti_tutti;
+	Scrittore fuori(i_out, &io_av);
 	struct lavoro
 	{
 		std::shared_ptr<std::string> pezzo;
@@ -671,7 +720,10 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread)
 				if (r == 0)
 					finito= true;
 				else
+				{
 					acc.append(&letti[0], (size_t)r);
+					letti_tutti+= r;
+				}
 			}
 		}
 		if (pezzo)
@@ -707,7 +759,10 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread)
 						if (n == 0)
 							finito= true;
 						else
+						{
 							acc.append(&letti[0], (size_t)n);
+							letti_tutti+= n;
+						}
 					}
 					dopo.reset(new std::string());
 					dopo->swap(acc);
@@ -729,6 +784,7 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread)
 	}
 	fuori.flush();
 	v.chiudi();
+	io_av.scritti(fuori.scritti, true);
 }
 } // namespace zslib
 
@@ -751,12 +807,15 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 		char comando= 0;
 		int livello= 1, blocco= -1, thread= 1, malivello= 0;
 		std::string ma;
+		bool progresso= false;
 		bool male= (argc < 1) || (argv == NULL);
 		for (int i= 0; (!male) && (i < argc); i++)
 		{
 			const std::string a= argv[i] ? argv[i] : "";
 			if ((i == 0) && ((a == "c") || (a == "d")))
 				comando= a[0];
+			else if ((i > 0) && (a == "-progress"))
+				progresso= true;
 			else if ((a.size() >= 3) && (a.compare(0, 2, "-m") == 0) && (a[2] >= '0') && (a[2] <= '5') && (a.find_first_not_of("0123456789", 2) == std::string::npos) && (a.size() <= 5))
 			{
 				livello= a[2] - '0';
@@ -785,15 +844,19 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 			blocco= (livello <= 1) ? 4 : 6;
 		if (male || (comando == 0) || (blocco > 11) || (thread < 1) || (thread > 256))
 		{
-			dillo(err, "usage: c [-m<0..5>[<block 0..11: 2^n MiB>]] [-ma:<codec>:<level>] [-t<threads>] | d [-t<threads>]");
+			dillo(err, "usage: c [-m<0..5>[<block 0..11: 2^n MiB>]] [-ma:<codec>:<level>] [-t<threads>] [-progress] | d [-t<threads>] [-progress]");
 			rc= 1;
 		}
-		else if (comando == 'c')
-			comprimi(in, out, livello, blocco, thread, ma, malivello);
-		else if (thread <= 1)
-			decomprimi(in, out);
 		else
-			decomprimi_thread(in, out, thread);
+		{
+			Avanzamento av(err, progresso);
+			if (comando == 'c')
+				comprimi(in, out, livello, blocco, thread, ma, malivello, av);
+			else if (thread <= 1)
+				decomprimi(in, out, av);
+			else
+				decomprimi_thread(in, out, thread, av);
+		}
 	}
 	catch (const errore_io &e)
 	{

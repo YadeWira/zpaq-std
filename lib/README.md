@@ -20,8 +20,8 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
 
 | | |
 |---|---|
-| `c [-m<level>[<block>]] [-ma:<codec>:<level>] [-t<threads>]` | compress `in` to `out` |
-| `d [-t<threads>]` | decompress `in` to `out` |
+| `c [-m<level>[<block>]] [-ma:<codec>:<level>] [-t<threads>] [-progress]` | compress `in` to `out` |
+| `d [-t<threads>] [-progress]` | decompress `in` to `out` |
 
 - **`-m0` … `-m5`**: zpaq's levels (0 stores). Without it, `-m1`.
 - **`<block>`**, a second number after the level: the size of a block, 2^n MiB, 0 to 11 (`-m36` = level 3,
@@ -35,6 +35,18 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
   fast, 1 the higher ratio). Not here: sylz and sylzec (Rust).
 - **`-t<n>`**: threads, 1 without it. `c` keeps a block and its output in memory for each thread; `d -t1`
   keeps one block at most, `d` with more threads a block and its data for each one.
+
+- **`-progress`** (`c` and `d`): lines on `err` while it works, every half second at most and once at
+  the end, each one ended by `\n` and written in one go:
+
+  ```
+  PROGRESS <done> <read>
+  ```
+
+  `<read>` is the bytes of `in` read so far. With `c`, `<done>` is the bytes of `in` whose blocks are
+  already compressed and written; with `d`, the bytes written to `out`. With threads, `c` reads ahead
+  of what is done (a block for each thread). The last line is the totals. The output is the same with
+  and without it. An error still ends with its one line `zpaqstd: ...` after the progress lines.
 
 ## What it returns
 
