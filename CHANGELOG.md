@@ -1,3 +1,14 @@
+### [2.22.1] - 2026-12-10
+
+**libzpaqstd: `-progress`, for a progress bar (asked by ytool)**
+
+- **`c ... -progress` and `d ... -progress`** write lines `PROGRESS <done> <read>` on `err` while they work: every half second at most, and once at the end with the totals. `<read>` is the bytes of `in` read so far; with `c`, `<done>` is the bytes of `in` whose blocks are compressed and written, with `d` the bytes written to `out`. `c` moves `<done>` a whole block at a time (16 MiB with `-m0` and `-m1`, 64 MiB above them, unless the block size is given) and with threads reads ahead, a block for each one. The output is byte for byte the same with and without it; an error still ends with its one line. See `lib/README.md`.
+- The program itself (`zpaq-std`) is the same as 2.22.0's but for its version.
+
+#### Checked
+
+@CHECKED@
+
 ### [2.22.0] - 2026-12-09
 
 **zpaqfranz 66.2 merged: `-tar` hard links (issue 388), `-tar` with `-crc32`, `-index` in the archive's folder, `-always`, and Komla for JPEG (`-jpg`, experimental: for JPEG zpaq-std recommends `-sa`). `a` with threads faster (`-turbo` in a chain). A fix to the x86 JIT.**
