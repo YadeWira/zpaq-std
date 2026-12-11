@@ -35,7 +35,7 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
   fast, 1 the higher ratio). Not here: sylz and sylzec (Rust).
 - **`-t<n>`**: threads, 1 without it. `c` keeps a block and its output in memory for each thread; `d -t1`
   keeps one block at most, `d` with more threads a block and its data for each one.
-- **`-mem<MiB>`** (`c` and `d`, since 2.23.0): the memory it may use, in MiB (1 to 9999999). It uses fewer threads than
+- **`-mem<MiB>`** (`c` and `d`, since 2.22.2): the memory it may use, in MiB (1 to 9999999). It uses fewer threads than
   `-t` when they would not fit (never fewer than one); the output is the same. `c` counts, for each
   thread, what was measured for its level and block (about 2 times the block at `-m0`, 6.5 at `-m1` to
   `-m4`, 7 with `-ma`, 12 and 110 MiB at `-m5`). `d` does not know them before reading: it decodes the first block

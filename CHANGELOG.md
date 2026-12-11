@@ -1,3 +1,15 @@
+### [2.22.2] - 2026-12-11
+
+**libzpaqstd: `-mem<MiB>`, the threads that fit in a memory (asked by ytool)**
+
+- **`c ... -mem<MiB>` and `d ... -mem<MiB>`** (1 to 9999999): fewer threads than `-t` when they would not fit in that memory, never fewer than one. The output is byte for byte the same with and without it. `c` counts each thread from what was measured for its level and block (about 2 times the block at `-m0`, 6.5 at `-m1` to `-m4`, 7 with `-ma`, 12 and 110 MiB at `-m5`). `d` does not know the level or the block before reading: it decodes the first block alone, takes what its model asks for and its length, and goes on with the threads that fit. It is an estimate of the whole process (about 20 MiB above the blocks), not a hard limit. See `lib/README.md`.
+- **`d` with threads uses less memory:** each piece is read where it is, without a copy, and once the first block is decoded, each block's output gets room for its size at once instead of growing by doubling.
+- The program itself (`zpaq-std`) is the same as 2.22.1's but for its version.
+
+#### Checked
+
+- (pending)
+
 ### [2.22.1] - 2026-12-10
 
 **libzpaqstd: `-progress`, for a progress bar (asked by ytool)**
