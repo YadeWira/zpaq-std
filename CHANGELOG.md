@@ -8,7 +8,12 @@
 
 #### Checked
 
-- (pending)
+- **`d -mem`, the time:** `-m3` and `-m1`, 300 MB, 16 threads, with `-mem84000` as fast as without it (three runs each: 6 to 7.5 s both ways on a busy server).
+- **`-mem`** on the release's libraries, the four targets (Linux x64 normal and without bzip3, Linux x86, Windows 7 x64 and x86): the same bytes with and without it at `c` and `d`, wrong values refused, and the peak of the process under the limit, as in 2.22.2.
+- **`-progress`** on the four targets: as in 2.22.1.
+- **The battery** on the release's binary, plugins and libraries gives what 2.22.2's gave (`suite_peso` 7/7, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong); the platforms, `-jpg` and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.22.2 gave.
+- **CI,** the six platforms and the library's four targets: every check passes (macOS's job waited twice for a runner of GitHub's); macOS's binary and plugins come from it.
 
 ### [2.22.2] - 2026-12-11
 
