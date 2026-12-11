@@ -8,7 +8,11 @@
 
 #### Checked
 
-- (pending)
+- **`-mem`** on the release's libraries, the four targets: Linux x64 (normal and without bzip3), Linux x86, and Windows 7 x64 and x86, with `-m0`, `-m1`, `-m2`, `-m5`, `-ma:zstd` and `-ma:lz4`: `c` with `-mem60`, `-mem1` and `-mem100000` writes the same bytes as without it, and `d -t8` with the three gives the input back; wrong values are refused. The peak of the process (Linux x64, 16 threads, up to 1.2 GB of text, `-m1` to `-m5` and `-ma:zstd`) stays under the limit or near it, but for a limit too small for one thread.
+- **`-progress`** on the four targets: as in 2.22.1.
+- **The battery** on the release's binary, plugins and libraries gives what 2.22.1's gave (`suite_peso` 7/7, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong); the platforms, `-jpg` and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.22.1 gave.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins come from it.
 
 ### [2.22.1] - 2026-12-10
 
