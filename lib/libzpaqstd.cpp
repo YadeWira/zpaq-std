@@ -700,6 +700,44 @@ static pezzo_fuori decomprimi_pezzo(std::shared_ptr<std::string> i_pezzo, size_t
 }
 /// -mem: what is always there besides the blocks (the library, the stacks, the reading)
 static const int64_t MEM_FISSA= (int64_t)20 << 20;
+/// the head of a piece's first block, without decoding it: what its model asks for (ZPAQL::memory) and
+/// the size of its data, the first number of the segment's comment (every block of zpaq-std and of zpaq
+/// has it). False when the piece does not start that way: then the first piece is decoded alone
+static bool sbircia(const std::string &i_pezzo, double &o_memoria, int64_t &o_byte, bool &o_nativo)
+{
+	try
+	{
+		LettoreStringa r(i_pezzo);
+		libzpaq::Decompresser d;
+		d.setInput(&r);
+		double m= 0;
+		if ((!d.findBlock(&m)) || (!d.findFilename()))
+			return false;
+		libzpaq::StringBuffer commento;
+		d.readComment(&commento);
+		const std::string c(commento.c_str(), commento.size());
+		std::string tag;
+		int64_t orig= 0;
+		o_memoria= m;
+		o_byte= atoll(c.c_str());
+		o_nativo= nativo_etichetta(c, tag, orig) && zs_native_ok(c) && (nativo_di(tag) != NULL);
+		return o_byte > 0;
+	}
+	catch (...)
+	{
+		return false;
+	}
+}
+/// the threads that fit in i_mem. A thread: the model, what it decodes to (twice with a codec: its
+/// stream and the data), its piece and the next one being read; and a quarter more, plus 4 MiB: what the
+/// heap of each thread keeps (measured with -m1 and -m3)
+static int thread_per_mem_d(int i_thread, int64_t i_mem, double i_memoria, size_t i_riserva, bool i_nativo, size_t i_pezzo)
+{
+	int64_t uno= (int64_t)i_memoria + (int64_t)i_riserva * (i_nativo ? 3 : 1) + 2 * (int64_t)i_pezzo;
+	uno+= uno / 4 + ((int64_t)4 << 20);
+	const int64_t n= (i_mem - MEM_FISSA) / std::max(uno, (int64_t)1);
+	return (int)std::max((int64_t)1, std::min((int64_t)i_thread, n));
+}
 static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, int64_t i_mem, Avanzamento &io_av)
 {
 	static const char firma[]= "\x37\x6b\x53\x74\xa0\x31\x83\xd3\x8c\xb2\x28\xb0\xd3zPQ";
@@ -718,8 +756,8 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, int64
 	bool finito= false;
 	verifica v;
 	size_t cerca= 1;
-	/// with -mem the first piece is decoded alone: its block tells the model's memory and the size of the
-	/// blocks, and from those the threads that fit
+	/// the head of the first piece tells the model's memory and the size of the blocks: the room of each
+	/// output, and with -mem the threads that fit. If it cannot be read so, the first piece is decoded alone
 	int attivi= (i_mem > 0) ? 1 : i_thread;
 	bool stimato= (i_mem <= 0);
 	size_t riserva= 0;
@@ -764,6 +802,21 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, int64
 				{
 					acc.append(&letti[0], (size_t)r);
 					letti_tutti+= r;
+				}
+			}
+		}
+		if (pezzo && (riserva == 0) && (coda.empty()))
+		{
+			double m= 0;
+			int64_t b= 0;
+			bool nat= false;
+			if (sbircia(*pezzo, m, b, nat))
+			{
+				riserva= (size_t)b + 65536;
+				if (!stimato)
+				{
+					attivi= thread_per_mem_d(i_thread, i_mem, m, riserva, nat, pezzo->size());
+					stimato= true;
 				}
 			}
 		}
@@ -830,13 +883,7 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, int64
 					riserva= (size_t)b + 65536;
 				if (!stimato)
 				{
-					/// a thread: the model, what it decodes to (twice with a codec: its stream and the data),
-					/// its piece and the next one being read
-					/// and a quarter more, plus 4 MiB: what the heap of each thread keeps (measured with -m1 and -m3)
-					int64_t uno= (int64_t)r.l.memoria + (int64_t)riserva * (r.l.nativo ? 3 : 1) + 2 * (int64_t)suo->size();
-					uno+= uno / 4 + ((int64_t)4 << 20);
-					const int64_t n= (i_mem - MEM_FISSA) / std::max(uno, (int64_t)1);
-					attivi= (int)std::max((int64_t)1, std::min((int64_t)i_thread, n));
+					attivi= thread_per_mem_d(i_thread, i_mem, r.l.memoria, riserva, r.l.nativo, suo->size());
 					stimato= true;
 				}
 			}

@@ -38,8 +38,9 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
 - **`-mem<MiB>`** (`c` and `d`, since 2.22.2): the memory it may use, in MiB (1 to 9999999). It uses fewer threads than
   `-t` when they would not fit (never fewer than one); the output is the same. `c` counts, for each
   thread, what was measured for its level and block (about 2 times the block at `-m0`, 6.5 at `-m1` to
-  `-m4`, 7 with `-ma`, 12 and 110 MiB at `-m5`). `d` does not know them before reading: it decodes the first block
-  alone and takes what that block's model asks for and how long it is. With `d -t1`, `-mem` changes
+  `-m4`, 7 with `-ma`, 12 and 110 MiB at `-m5`). `d` reads them in the head of the
+  first block (what its model asks for and how long its data is) before it decodes anything (2.22.3;
+  2.22.2 decoded that block alone first, which could double the time with few blocks). With `d -t1`, `-mem` changes
   nothing (that way already keeps one block at most). It is an estimate of the whole process, about
   20 MiB above the blocks, not a hard limit.
 

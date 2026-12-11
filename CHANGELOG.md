@@ -1,3 +1,15 @@
+### [2.22.3] - 2026-12-11
+
+**libzpaqstd: `d -mem` no longer slower (found by ytool)**
+
+- **`d -t<n> -mem<MiB>`** decoded the first block alone, to learn the memory of its model and the size of the blocks, and only then started the other threads: with few blocks it took up to twice as long as without `-mem` (ytool: 300 MB of a game, `-m3`, 5 blocks, 16 threads: 52 s against 28 s). Both are now read in the head of the first block, before anything is decoded (the model's sizes, and the length of the data, the first number of the segment's comment, which every block of zpaq-std and zpaq has), and every thread starts at once. Same test here, `-m3`, 300 MB, 16 threads: 6.0 s without `-mem`, 7.2 s with `-mem84000` (2.22.2: about twice). If a stream's first block cannot be read so, it is decoded alone first, as before.
+- **`d` with threads, with or without `-mem`,** gives each block's output the block's size from the first block on (2.22.2: from the second): less memory (300 MB, 16 threads: `-m1` 567 MB against 739, `-m3` 788 against 870).
+- The program itself (`zpaq-std`) is the same as 2.22.2's but for its version.
+
+#### Checked
+
+- (pending)
+
 ### [2.22.2] - 2026-12-11
 
 **libzpaqstd: `-mem<MiB>`, the threads that fit in a memory (asked by ytool)**
