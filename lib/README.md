@@ -20,8 +20,8 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
 
 | | |
 |---|---|
-| `c [-m<level>[<block>]] [-ma:<codec>:<level>] [-t<threads>] [-progress]` | compress `in` to `out` |
-| `d [-t<threads>] [-progress]` | decompress `in` to `out` |
+| `c [-m<level>[<block>]] [-ma:<codec>:<level>] [-t<threads>] [-mem<MiB>] [-progress]` | compress `in` to `out` |
+| `d [-t<threads>] [-mem<MiB>] [-progress]` | decompress `in` to `out` |
 
 - **`-m0` … `-m5`**: zpaq's levels (0 stores). Without it, `-m1`.
 - **`<block>`**, a second number after the level: the size of a block, 2^n MiB, 0 to 11 (`-m36` = level 3,
@@ -35,6 +35,13 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
   fast, 1 the higher ratio). Not here: sylz and sylzec (Rust).
 - **`-t<n>`**: threads, 1 without it. `c` keeps a block and its output in memory for each thread; `d -t1`
   keeps one block at most, `d` with more threads a block and its data for each one.
+- **`-mem<MiB>`** (`c` and `d`, since 2.23.0): the memory it may use, in MiB (1 to 9999999). It uses fewer threads than
+  `-t` when they would not fit (never fewer than one); the output is the same. `c` counts, for each
+  thread, what was measured for its level and block (about 2 times the block at `-m0`, 6.5 at `-m1` to
+  `-m4`, 7 with `-ma`, 12 and 110 MiB at `-m5`). `d` does not know them before reading: it decodes the first block
+  alone and takes what that block's model asks for and how long it is. With `d -t1`, `-mem` changes
+  nothing (that way already keeps one block at most). It is an estimate of the whole process, about
+  20 MiB above the blocks, not a hard limit.
 
 - **`-progress`** (`c` and `d`): lines on `err` while it works, every half second at most and once at
   the end, each one ended by `\n` and written in one go:

@@ -7,6 +7,7 @@
 ///                          d [-t<threads>]                         decompress in -> out
 /// d with one thread keeps one block in memory at most; with more, a block and its data for each thread.
 /// -progress (c and d): "PROGRESS <done> <read>" lines on err, see Avanzamento. The output is the same.
+/// -mem<MiB> (c and d): fewer threads than -t when they would not fit in that memory. The output is the same.
 /// in, out, err: POSIX file descriptors, Windows HANDLEs. They are closed before
 /// the function returns. Nothing is ever read twice and nothing seeks: the input
 /// can be a pipe of any length.
@@ -315,6 +316,17 @@ static std::string metodo_lz4lzav(const std::string &i_ma, int i_malivello, int 
 	return "L" + itos(i_blocco) + (hc ? "h" : "a") + itos(livello);
 }
 
+/// -mem at c: the memory of a thread, measured (2.22.1, peak of the process) as times the block: level 0
+/// 2, levels 1-4 6.5, a -ma codec 7, level 5 12 and 110 MiB (its model does not grow with the block)
+static int thread_per_mem(int i_thread, int64_t i_mem, int i_livello, int i_blocco, bool i_ma)
+{
+	if (i_mem <= 0)
+		return i_thread;
+	const int64_t k10= i_ma ? 70 : (i_livello == 0) ? 20 : (i_livello == 5) ? 120 : 65;
+	const int64_t uno= ((k10 << (20 + i_blocco)) / 10) + (((i_livello == 5) && (!i_ma)) ? ((int64_t)110 << 20) : 0);
+	const int64_t n= (i_mem - (int64_t)(20 << 20)) / uno;
+	return (int)std::max((int64_t)1, std::min((int64_t)i_thread, n));
+}
 static void comprimi(maniglia i_in, maniglia i_out, int i_livello, int i_blocco, int i_thread, std::string i_ma, int i_malivello, Avanzamento &io_av)
 {
 	const size_t grande= ((size_t)1 << (20 + i_blocco)) - 4096;
@@ -475,7 +487,9 @@ struct letto
 	std::vector<int64_t> byte;
 	bool fine;
 	std::string finetesto;
-	letto() : fine(false) {}
+	double memoria;		///< the most a block's model asks for (ZPAQL::memory), for -mem
+	bool nativo;		///< a block decoded by its codec, not by its ZPAQL
+	letto() : fine(false), memoria(0), nativo(false) {}
 };
 /// every block of i_in to i_out. Throws errore_testo for what is damaged
 struct errore_testo
@@ -506,8 +520,11 @@ static void leggi_blocchi(libzpaq::Reader *i_in, libzpaq::Writer *i_out, letto &
 	libzpaq::Decompresser d;
 	d.setInput(i_in);
 	d.setOutput(&conta);
-	while (d.findBlock())
+	double memoria= 0;
+	while (d.findBlock(&memoria))
 	{
+		if (memoria > o_letto.memoria)
+			o_letto.memoria= memoria;
 		while (d.findFilename())
 		{
 			if (o_letto.fine)
@@ -536,6 +553,7 @@ static void leggi_blocchi(libzpaq::Reader *i_in, libzpaq::Writer *i_out, letto &
 				/// the segment to memory: the codec's stream if the block has zpaq-std's decoder (then the
 				/// codec decodes it), the data already if it has another one (its ZPAQL ran)
 				libzpaq::StringBuffer seg;
+				o_letto.nativo= true;
 				d.setNativeShortcut(true);
 				d.setOutput(&seg);
 				d.setSHA1(&sha);
@@ -638,15 +656,31 @@ struct pezzo_fuori
 	blocco dati;
 	letto l;
 };
-static pezzo_fuori decomprimi_pezzo(std::shared_ptr<std::string> i_pezzo)
+/// a piece read where it is, without a copy
+struct LettoreStringa: public libzpaq::Reader
+{
+	const std::string &s;
+	size_t p;
+	LettoreStringa(const std::string &i_s) : s(i_s), p(0) {}
+	int get() { return (p < s.size()) ? (unsigned char)s[p++] : -1; }
+	int read(char *i_buf, int i_n)
+	{
+		const size_t k= std::min((size_t)i_n, s.size() - p);
+		memcpy(i_buf, s.data() + p, k);
+		p+= k;
+		return (int)k;
+	}
+};
+/// i_riserva: the room for what the piece decodes to, when it is known (the size of the first block),
+/// so the buffer is not grown by doubling
+static pezzo_fuori decomprimi_pezzo(std::shared_ptr<std::string> i_pezzo, size_t i_riserva)
 {
 	pezzo_fuori r;
 	r.bene= false;
 	try
 	{
-		libzpaq::StringBuffer dentro;
-		dentro.write(i_pezzo->data(), (int)i_pezzo->size());
-		r.dati.reset(new libzpaq::StringBuffer(i_pezzo->size() * 2 + 4096));
+		LettoreStringa dentro(*i_pezzo);
+		r.dati.reset(new libzpaq::StringBuffer(i_riserva ? i_riserva : i_pezzo->size() * 2 + 4096));
 		leggi_blocchi(&dentro, r.dati.get(), r.l);
 		r.bene= true;
 	}
@@ -664,7 +698,9 @@ static pezzo_fuori decomprimi_pezzo(std::shared_ptr<std::string> i_pezzo)
 	}
 	return r;
 }
-static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, Avanzamento &io_av)
+/// -mem: what is always there besides the blocks (the library, the stacks, the reading)
+static const int64_t MEM_FISSA= (int64_t)20 << 20;
+static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, int64_t i_mem, Avanzamento &io_av)
 {
 	static const char firma[]= "\x37\x6b\x53\x74\xa0\x31\x83\xd3\x8c\xb2\x28\xb0\xd3zPQ";
 	const size_t lfirma= 16;
@@ -682,6 +718,11 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, Avanz
 	bool finito= false;
 	verifica v;
 	size_t cerca= 1;
+	/// with -mem the first piece is decoded alone: its block tells the model's memory and the size of the
+	/// blocks, and from those the threads that fit
+	int attivi= (i_mem > 0) ? 1 : i_thread;
+	bool stimato= (i_mem <= 0);
+	size_t riserva= 0;
 	while ((!finito) || (!coda.empty()) || (!acc.empty()))
 	{
 		/// the next piece: up to where another block begins, or all that is left
@@ -730,11 +771,11 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, Avanz
 		{
 			lavoro l;
 			l.pezzo= pezzo;
-			l.esito= std::async(std::launch::async, decomprimi_pezzo, pezzo);
+			l.esito= std::async(std::launch::async, decomprimi_pezzo, pezzo, riserva);
 			coda.push_back(std::move(l));
 		}
 		/// write what is ready, in order: when the threads are all taken, or nothing is left to read
-		while ((!coda.empty()) && ((coda.size() >= (size_t)i_thread) || (!pezzo)))
+		while ((!coda.empty()) && ((coda.size() >= (size_t)attivi) || (!pezzo)))
 		{
 			pezzo_fuori r= coda.front().esito.get();
 			std::shared_ptr<std::string> suo= coda.front().pezzo;
@@ -776,10 +817,29 @@ static void decomprimi_thread(maniglia i_in, maniglia i_out, int i_thread, Avanz
 				std::shared_ptr<std::string> insieme(new std::string(*suo));
 				insieme->append(*dopo);
 				suo= insieme;
-				r= decomprimi_pezzo(suo);
+				r= decomprimi_pezzo(suo, riserva);
 			}
 			fuori.write(r.dati->c_str(), (int)r.dati->size());
 			v.aggiungi(r.l);
+			if (!r.l.byte.empty())
+			{
+				int64_t b= 0;
+				for (size_t i= 0; i < r.l.byte.size(); i++)
+					b= std::max(b, r.l.byte[i]);
+				if (riserva == 0)
+					riserva= (size_t)b + 65536;
+				if (!stimato)
+				{
+					/// a thread: the model, what it decodes to (twice with a codec: its stream and the data),
+					/// its piece and the next one being read
+					/// and a quarter more, plus 4 MiB: what the heap of each thread keeps (measured with -m1 and -m3)
+					int64_t uno= (int64_t)r.l.memoria + (int64_t)riserva * (r.l.nativo ? 3 : 1) + 2 * (int64_t)suo->size();
+					uno+= uno / 4 + ((int64_t)4 << 20);
+					const int64_t n= (i_mem - MEM_FISSA) / std::max(uno, (int64_t)1);
+					attivi= (int)std::max((int64_t)1, std::min((int64_t)i_thread, n));
+					stimato= true;
+				}
+			}
 		}
 	}
 	fuori.flush();
@@ -808,6 +868,7 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 		int livello= 1, blocco= -1, thread= 1, malivello= 0;
 		std::string ma;
 		bool progresso= false;
+		int64_t mem= 0;
 		bool male= (argc < 1) || (argv == NULL);
 		for (int i= 0; (!male) && (i < argc); i++)
 		{
@@ -816,6 +877,8 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 				comando= a[0];
 			else if ((i > 0) && (a == "-progress"))
 				progresso= true;
+			else if ((i > 0) && (a.size() >= 5) && (a.size() <= 11) && (a.compare(0, 4, "-mem") == 0) && (a.find_first_not_of("0123456789", 4) == std::string::npos) && (atoll(a.c_str() + 4) > 0))
+				mem= (int64_t)atoll(a.c_str() + 4) << 20;
 			else if ((a.size() >= 3) && (a.compare(0, 2, "-m") == 0) && (a[2] >= '0') && (a[2] <= '5') && (a.find_first_not_of("0123456789", 2) == std::string::npos) && (a.size() <= 5))
 			{
 				livello= a[2] - '0';
@@ -844,18 +907,18 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 			blocco= (livello <= 1) ? 4 : 6;
 		if (male || (comando == 0) || (blocco > 11) || (thread < 1) || (thread > 256))
 		{
-			dillo(err, "usage: c [-m<0..5>[<block 0..11: 2^n MiB>]] [-ma:<codec>:<level>] [-t<threads>] [-progress] | d [-t<threads>] [-progress]");
+			dillo(err, "usage: c [-m<0..5>[<block 0..11: 2^n MiB>]] [-ma:<codec>:<level>] [-t<threads>] [-mem<MiB>] [-progress] | d [-t<threads>] [-mem<MiB>] [-progress]");
 			rc= 1;
 		}
 		else
 		{
 			Avanzamento av(err, progresso);
 			if (comando == 'c')
-				comprimi(in, out, livello, blocco, thread, ma, malivello, av);
+				comprimi(in, out, livello, blocco, thread_per_mem(thread, mem, livello, blocco, !ma.empty()), ma, malivello, av);
 			else if (thread <= 1)
 				decomprimi(in, out, av);
 			else
-				decomprimi_thread(in, out, thread, av);
+				decomprimi_thread(in, out, thread, mem, av);
 		}
 	}
 	catch (const errore_io &e)
