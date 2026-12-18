@@ -1,3 +1,18 @@
+### [2.23.0] - 2026-12-17
+
+**`-ma:lz6hc2`: lz6's hc v2 format; codecs up to date**
+
+- **`-ma:lz6hc2:N`** (new, levels 1 to 15, 9 by default): lz6's hc v2 format (lz6 2.2.0 and later, `lz6_HC2_format.md`, frozen), a byte-aligned LZ with repeat offsets made for decoding speed. Blocks of up to 16 MiB, each decoded by its own ZPAQL program, ZPAQLZ6HC2, so any zpaq extracts them (other zpaqs need 64 MiB a block). 240 MB (silesia.tar and 27 MB of other data), one thread: `lz6hc2:9` 74.8 MB, compressed in 8.5 s and extracted in 0.68 s; `lz6hc:9` 76.2 MB, 11.1 s, 0.77 s; `lz6:7` 58.9 MB, 31.1 s, 0.87 s; `zstd:3` 69.5 MB, 2.7 s, 0.91 s. zpaq 7.15 extracts it by its ZPAQL in 3.2 s.
+- **lz6 2.3.0** (from 2.1.0): `-ma:lz6` (its seq engine) writes smaller blocks at every level (0.6 to 1.5 %), same format, same ZPAQL; `-ma:lz6hc` writes the same bytes.
+- **zxc 1.1.0** (from 1.0.3): levels 3 to 7 write smaller blocks, same format 9 and ZPAQL; 1 and 2 the same bytes.
+- **fast-lzma2 1.2.1, ultra-fast-lzma2 1.7.0, lizard-ex 2.4.0, lz5-ex 1.5.6:** fixes outside what zpaq-std calls; every level writes the same bytes as 2.22.3.
+- **PJA 0.9.18** (from 0.9.15): the same streams and ZPAQL; extracting a JPEG with a long trailer after its end (a camera's, a motion photo's) is faster with threads.
+
+#### Checked
+
+- **`-ma:lz6hc2`:** the ZPAQL decodes lz6's 110 hc v2 vectors in zpaqd (the two that need the decoded size from outside the block are caught by the SHA-1); levels 1 to 15 extracted by zpaq 7.15 and by `t`; 240 MB in 15 blocks at levels 1, 9 and 15, by zpaq 7.15; `suite_ma_corre` (also with `-turbo`) and `suite_ma_hostil`; 300 damaged archives: refused by `t`, no hang or crash in zpaq-std or zpaq 7.15.
+- **Same bytes as 2.22.3:** `lz5`, `lz5hc`, `lz5f` 1-15, `lizard` 10-49, `lz6hc` 0-15, `flzma2` 1-10, `uflzma2` 1-11, `zxc` 1-2; `lz6` 1-13 and `zxc` 3-7 differ, and zpaq 7.15 extracts them.
+
 ### [2.22.3] - 2026-12-11
 
 **libzpaqstd: `d -mem` no longer slower (found by ytool)**
