@@ -12,6 +12,11 @@
 
 - **`-ma:lz6hc2`:** the ZPAQL decodes lz6's 110 hc v2 vectors in zpaqd (the two that need the decoded size from outside the block are caught by the SHA-1); levels 1 to 15 extracted by zpaq 7.15 and by `t`; 240 MB in 15 blocks at levels 1, 9 and 15, by zpaq 7.15; `suite_ma_corre` (also with `-turbo`) and `suite_ma_hostil`; 300 damaged archives: refused by `t`, no hang or crash in zpaq-std or zpaq 7.15.
 - **Same bytes as 2.22.3:** `lz5`, `lz5hc`, `lz5f` 1-15, `lizard` 10-49, `lz6hc` 0-15, `flzma2` 1-10, `uflzma2` 1-11, `zxc` 1-2; `lz6` 1-13 and `zxc` 3-7 differ, and zpaq 7.15 extracts them.
+- **libzpaqstd** decodes `-ma:lz6hc2` natively (the CI's check of its table found it missing); `lib_test` and `lib_par` have it.
+- **Platforms:** `-ma:lz6hc2` at levels 1, 9 and 15 writes the same bytes on Linux x64, x86 and arm64 and on Windows 7 x64 and x86; what x64 writes extracts the same on x86 and arm64, and what Windows 7 writes is read by Linux and zpaq 7.15. The rest as 2.22.3 (306 cross extractions right).
+- **The battery** on the release's binary, plugins and libraries gives what 2.22.3's gave (`suite_peso` 7/7, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong; `suite_codecinfo` now counts 31 codecs); `-jpg` and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.22.3 gave.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins come from it.
 
 ### [2.22.3] - 2026-12-11
 
