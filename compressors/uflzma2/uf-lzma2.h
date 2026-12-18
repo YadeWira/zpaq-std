@@ -54,8 +54,8 @@ Introduction
 
 /*------   Version   ------*/
 #define UF2_VERSION_MAJOR    1
-#define UF2_VERSION_MINOR    6
-#define UF2_VERSION_RELEASE  5
+#define UF2_VERSION_MINOR    7
+#define UF2_VERSION_RELEASE  0
 
 #define UF2_VERSION_NUMBER  (UF2_VERSION_MAJOR *100*100 + UF2_VERSION_MINOR *100 + UF2_VERSION_RELEASE)
 UF2LIB_API unsigned UF2LIB_CALL UF2_versionNumber(void);   /**< useful to check dll version */
@@ -68,6 +68,14 @@ UF2LIB_API const char* UF2LIB_CALL UF2_versionString(void);
 
 
 #define UF2_MAXTHREADS 200
+
+
+/*------   Buffers   ------*/
+/* A NULL `src` or `dst` is only valid when its size is zero: an empty input, or
+ * no room in the output. With a non-zero size, every function that takes a
+ * buffer returns an error code (UF2_CONTENTSIZE_ERROR for
+ * UF2_findDecompressedSize()) instead of dereferencing the pointer. For the
+ * streaming functions the size is what is left to read or to write: `size - pos`. */
 
 
 /***************************************
@@ -96,6 +104,9 @@ UF2LIB_API size_t UF2LIB_CALL UF2_compressMt(void* dst, size_t dstCapacity,
  *  Call UF2_decompressMt() to use > 1 thread. Specify nbThreads = 0 to use all cores. The stream
  *  must contain dictionary resets to use multiple threads. These are inserted during compression by
  *  default. The frequency can be changed/disabled with the UF2_p_resetInterval parameter setting.
+ *  A native stream carries an optional xxhash of the decompressed data: bit 7 of its property byte
+ *  says whether one follows the end marker. A stream without it is decoded with no integrity check
+ *  (see UF2_p_doXXHash).
  *  @return : the number of bytes decompressed into `dst` (<= `dstCapacity`),
  *            or an errorCode if it fails (which can be tested using UF2_isError()). */
 UF2LIB_API size_t UF2LIB_CALL UF2_decompress(void* dst, size_t dstCapacity,
@@ -353,7 +364,9 @@ UF2LIB_API size_t UF2LIB_CALL UF2_waitCStream(UF2_CStream * fcs);
 
 /*! UF2_cancelCStream() :
  *  Cancels any compression operation underway. Useful only when dual buffering and/or timeouts
- *  are enabled. The stream will be returned to an uninitialized state. */
+ *  are enabled. The stream will be returned to an uninitialized state.
+ *  Call it from the thread that owns the stream, after the current call has returned: it must not
+ *  run while another thread is inside a function of the same stream. */
 UF2LIB_API void UF2LIB_CALL UF2_cancelCStream(UF2_CStream *fcs);
 
 /*! UF2_remainingOutputSize() :
@@ -411,6 +424,22 @@ UF2LIB_API size_t UF2LIB_CALL UF2_freeDStream(UF2_DStream* fds);
  *  buffers plus the size of the compressed input for that amount of output. */
 UF2LIB_API void UF2LIB_CALL UF2_setDStreamMemoryLimitMt(UF2_DStream* fds, size_t limit);
 
+/*! UF2_setDStreamMemoryLimit() :
+ *  Sets a limit, in bytes, on the dictionary that the streaming decoder may reserve. The stream
+ *  header states a dictionary size, and the decoder allocates it before decoding any data, so a
+ *  few bytes of untrusted input can make it reserve gigabytes. When a stream declares a
+ *  dictionary above the limit, UF2_decompressStream() and UF2_initDStream_withProp() fail with
+ *  the UF2_error_memLimit code (uf2_errors.h) and nothing is allocated. 0, the default, means
+ *  no limit.
+ *  The limit is compared with the size stated in the header. The decoder's reservation is that
+ *  size rounded up to a multiple of 4 KiB (1 MiB from 4 MiB, 4 MiB from 1 GiB).
+ *  The limit covers the dictionary size only. The decoder's other memory is not counted: a
+ *  multithreaded stream reserves its own buffers and dictionaries, bounded by
+ *  UF2_setDStreamMemoryLimitMt(), and can use several times the dictionary size.
+ *  The setting stays in effect for every stream decoded with this object until it is changed.
+ *  The one-shot functions decode into the caller's buffer and reserve no dictionary. */
+UF2LIB_API void UF2LIB_CALL UF2_setDStreamMemoryLimit(UF2_DStream* fds, size_t limit);
+
 /*! UF2_setDStreamTimeout() :
  *  Sets a timeout in milliseconds. Zero disables the timeout. If a nonzero timout is set,
  *  UF2_decompressStream() may return a timeout code before decompression of the available data
@@ -429,7 +458,10 @@ UF2LIB_API size_t UF2LIB_CALL UF2_waitDStream(UF2_DStream * fds);
 
 /*! UF2_cancelDStream() :
  *  Frees memory allocated for MT decoding. If a timeout is set and the caller is waiting
- *  for completion of MT decoding, decompression in progress will be canceled. */
+ *  for completion of MT decoding, decompression in progress will be canceled.
+ *  It may be called from another thread only while a timeout is set and the caller is inside
+ *  UF2_decompressStream() or UF2_waitDStream(), and the caller must not use or free the stream
+ *  again until this call has returned. */
 UF2LIB_API void UF2LIB_CALL UF2_cancelDStream(UF2_DStream *fds);
 
 /*! UF2_getDStreamProgress() :
@@ -437,6 +469,12 @@ UF2LIB_API void UF2LIB_CALL UF2_cancelDStream(UF2_DStream *fds);
 UF2LIB_API unsigned long long UF2LIB_CALL UF2_getDStreamProgress(const UF2_DStream * fds);
 
 /*===== Streaming decompression functions =====*/
+
+/* The streaming decoder reserves the dictionary stated in the stream header before it decodes
+ * any data: a few bytes of input can make it reserve gigabytes. Use
+ * UF2_setDStreamMemoryLimit() to bound it when the input is not trusted.
+ * The integrity check of a native stream is optional too: a stream whose property byte has bit 7
+ * clear carries no xxhash and is decoded without one (see UF2_p_doXXHash). */
 
 /*! UF2_initDStream() :
  *  Call this function before decompressing a stream. UF2_initDStream_withProp()
@@ -580,9 +618,15 @@ typedef enum {
                             /* or other containers which store the property byte elsewhere. */
                             /* A stream compressed under this setting cannot be decoded by this library. */
 #ifndef NO_XXHASH
-    UF2_p_doXXHash,         /* Calculate a 32-bit xxhash value from the input data and store it 
+    UF2_p_doXXHash,         /* Calculate a 32-bit xxhash value from the input data and store it
                              * after the stream terminator. The value will be checked on decompression.
                              * 0 = do not calculate; 1 = calculate (default) */
+                             /* The check is optional in the native framing: bit 7 of the property byte
+                              * says whether the xxhash follows the terminator, and a stream without it
+                              * is decoded with no integrity check at all. That is not a protection
+                              * against a modified stream: anyone who can change the data can clear the
+                              * bit or store a new hash. A caller that needs the data to have been
+                              * verified must check the hash itself. */
 #endif
     UF2_p_format,           /* Container written by compression, one-shot and streaming:
                              * UF2_format_native (default) - this library's own framing: a property byte,

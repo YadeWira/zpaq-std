@@ -1,3 +1,20 @@
+lz6 v2.3.0 (tag v2.3.0, commit c8cc92b, 2026-12-17), https://github.com/YadeWira/lz6, from its source
+archive (sha256 350189cde1090d8bcd612bbf6c8f445e06ff6b0c3a98f4a82d13a09d7a63f043), copied unmodified, in
+zpaq-std 2.23.0 (after 2.1.0): lib/lz6.c, lz6.h, lz6hc.c, lz6hc.h, lz6common.h, mem.h, LICENSE, lz6hc2.h,
+lib/entropy/ (lz6seq.c, lz6seq.h, lz6fse.c, lz6fse.h, lz6huf.c, lz6huf.h, and lz6rcopt.h, new in 2.2.0) and
+lib/hc2/ (the hc v2 codec, new in 2.2.0, all its files but lz6hc2_gentab.c, the program that writes
+lz6hc2_tab.h; hc2/LICENSE is a copy of the repository's MIT LICENSE, which covers lz6's own code).
+- -ma:lz6hc (the LZ5 v1.5 profile: LZ6_compress_fast_window, LZ6_compress_HC_window, LZ6_decompress_safe)
+  writes the bytes of 2.1.0 at every level (checked 0-15). LZ6_decompress_safe now refuses offset 0.
+- -ma:lz6 (the seq engine, LZ6_compress_seq_opt with blockMask LZ6SEQ_BLOCK_X86): the same format 2,
+  smaller blocks at every level 1-13 (0.6% to 1.5% on a 41 MB sample), still decoded by ZPAQLZ6SEQ
+  (checked with zpaq 7.15). Levels 14 and 15 of lz6 write adaptive blocks (LZ6SEQ_BLOCK_RC): zpaq-std
+  keeps -ma:lz6 at 1-13 and does not put that bit in its mask.
+- -ma:lz6hc2 (new): the hc v2 block format (lz6_HC2_format.md, version 1, frozen in 2.2.0) through
+  LZ6_compress_hc2 and LZ6_decompress_hc2, decoded by ZPAQLZ6HC2 (compressors/zpaqlz6hc2/).
+- 2.2.0 and 2.3.0 read no environment variable unless built with -DLZ6_TUNING; zs_noenv.h stays.
+What follows is the note of 2.1.0:
+
 Since zpaq-std 2.10.0 also lib/entropy/ (lz6seq.c, lz6seq.h, lz6fse.c, lz6fse.h, lz6huf.c, lz6huf.h, copied
 unmodified from tag v2.1.0, commit c929365, into entropy/; its licence, MIT, is entropy/LICENSE): lz6's seq
 engine, used by -ma:lz6 through LZ6_compress_seq_opt (blockMask LZ6SEQ_BLOCK_X86, literal modes 1, 5, 7, 8),

@@ -1,3 +1,9 @@
+zxc 1.1.0 (tag v1.1.0, commit 265f3a2, 2026-12-15, format version 9), copied unmodified: src/lib and
+include (source archive sha256 d3a711094930c06baa2a459b4f64dc0afaf88b459d31bdbfc5fd4b102a945d85), in
+zpaq-std 2.23.0. The same format 9 and API: levels 1 and 2 write the bytes of 1.0.3; levels 3 to 7 write
+smaller blocks (checked: every level, ZPAQZXC decodes them in zpaq 7.15). Also fixes 1-byte offsets written
+wrong by builds with clang 18 and AVX-512 without VBMI (zpaq-std is built with gcc).
+What follows is the note of 1.0.3:
 zxc 1.0.3 (tag v1.0.3, commit af24801, 2026-11-28, format version 9), copied unmodified: src/lib and
 include (source archive sha256 dbc9dbe3b656eeb469fb8ed03226aba758e9115912bf8b84ee615bea3217bb25). A
 maintenance release: dictionary ID 0 is a valid ID, frames without a dictionary no longer see the

@@ -1,3 +1,9 @@
+lizard-ex 2.4.0 (tag v2.4.0, commit 680c696), lib/ from its source archive (sha256
+ee79c7d1160bc45573f1928f4e309b413e7bc0dd3eb8216e92ed548c648e102a): of the files here, only
+lizard_compress.h changes (the version); 2.4.0's changes are in its command line. The bytes of 2.3.3 at
+every level (checked 10-49). In zpaq-std 2.23.0.
+What follows is the note of 2.3.3:
+
 lizard-ex 2.3.3 (https://github.com/YadeWira/lizard-ex, tag v2.3.3, commit 591fa19), lib/ from its source
 archive (sha256 46d0b3735aa6b70dfbde3e44c8f0b5f1f8ad43c66f7196bef1dbc0059dfbbe73), copied unmodified: two files
 change from 2.3.2, lizard_decompress_liz.h (the LIZv1 decoder read the 2 or 3 bytes of a match length extension,

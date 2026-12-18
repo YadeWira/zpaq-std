@@ -55,7 +55,7 @@ Introduction
 /*------   Version   ------*/
 #define FL2_VERSION_MAJOR    1
 #define FL2_VERSION_MINOR    2
-#define FL2_VERSION_RELEASE  0
+#define FL2_VERSION_RELEASE  1
 
 #define FL2_VERSION_NUMBER  (FL2_VERSION_MAJOR *100*100 + FL2_VERSION_MINOR *100 + FL2_VERSION_RELEASE)
 FL2LIB_API unsigned FL2LIB_CALL FL2_versionNumber(void);   /**< useful to check dll version */
@@ -337,7 +337,9 @@ FL2LIB_API size_t FL2LIB_CALL FL2_waitCStream(FL2_CStream * fcs);
 
 /*! FL2_cancelCStream() :
  *  Cancels any compression operation underway. Useful only when dual buffering and/or timeouts
- *  are enabled. The stream will be returned to an uninitialized state. */
+ *  are enabled. The stream will be returned to an uninitialized state.
+ *  Call it from the thread that owns the stream, after the current call has returned: it must not
+ *  run while another thread is inside a function of the same stream. */
 FL2LIB_API void FL2LIB_CALL FL2_cancelCStream(FL2_CStream *fcs);
 
 /*! FL2_remainingOutputSize() :
@@ -413,7 +415,10 @@ FL2LIB_API size_t FL2LIB_CALL FL2_waitDStream(FL2_DStream * fds);
 
 /*! FL2_cancelDStream() :
  *  Frees memory allocated for MT decoding. If a timeout is set and the caller is waiting
- *  for completion of MT decoding, decompression in progress will be canceled. */
+ *  for completion of MT decoding, decompression in progress will be canceled.
+ *  It may be called from another thread only while a timeout is set and the caller is inside
+ *  FL2_decompressStream() or FL2_waitDStream(), and the caller must not use or free the stream
+ *  again until this call has returned. */
 FL2LIB_API void FL2LIB_CALL FL2_cancelDStream(FL2_DStream *fds);
 
 /*! FL2_getDStreamProgress() :

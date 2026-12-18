@@ -1,3 +1,12 @@
+PJA 0.9.18 (tag v0.9.18, commit b58879e), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.18-zpaqstd.tar.gz (sha256
+9e8774a09baedbb2d174f9af87e451647fb94a23b391c33b3bcc63daa08db799), copied unmodified.
+In zpaq-std 2.23.0, after 0.9.15. The 31 codecs write and read 0.9.15's streams with the same ZPAQL.
+0.9.16 changes files of this directory (the bytes out the same): extracting a JPEG with 256 KB or
+more after its EOI starts its bands once the headers are decoded, and the repair of a cut scan
+(which the plugin never does) decodes from the cut. 0.9.17 and 0.9.18 change nothing here but the
+version: their changes (libpja's 7-Zip filter, `pja preview`) are in files not vendored.
+Before: 0.9.15, in zpaq-std 2.15.2 to 2.22.3:
 PJA 0.9.15 (tag v0.9.15, commit 354981d), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.15-zpaqstd.tar.gz (sha256
 e354944d21d6c1eb108f355dfe7b39b18a761f2c07dcff8c24ed21e22c87b40a), copied unmodified.

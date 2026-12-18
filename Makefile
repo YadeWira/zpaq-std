@@ -91,8 +91,9 @@ SOURCE  := zpaq-std.cpp
 LZ5SRC  := compressors/lz5/lz5.c compressors/lz5/lz5hc.c
 LZ4SRC  := compressors/lz4/lz4.c compressors/lz4/lz4hc.c
 # lz6: lz6.c and lz6hc.c are the LZ5 v1.5 profile (-ma:lz6hc) and the match finders; entropy/ is its seq
-# engine (-ma:lz6 since 2.10.0)
-LZ6SRC  := compressors/lz6/lz6.c compressors/lz6/lz6hc.c compressors/lz6/entropy/lz6seq.c compressors/lz6/entropy/lz6fse.c compressors/lz6/entropy/lz6huf.c
+# engine (-ma:lz6 since 2.10.0); hc2/ is the hc v2 block codec (-ma:lz6hc2 since 2.23.0)
+LZ6SRC  := compressors/lz6/lz6.c compressors/lz6/lz6hc.c compressors/lz6/entropy/lz6seq.c compressors/lz6/entropy/lz6fse.c compressors/lz6/entropy/lz6huf.c \
+           $(addprefix compressors/lz6/hc2/lz6hc2_,$(addsuffix .c,dec enc fast dfast mid opt))
 # LZMA SDK (-ma:lzma): single-threaded match finder, see compressors/lzmasdk/LEEME.md
 LZMASRC := compressors/lzmasdk/LzmaLib.c compressors/lzmasdk/LzmaEnc.c compressors/lzmasdk/LzmaDec.c compressors/lzmasdk/LzFind.c compressors/lzmasdk/LzFindOpt.c compressors/lzmasdk/Alloc.c compressors/lzmasdk/CpuArch.c
 ZSTDSRC := compressors/zstd/zstd.c
@@ -459,7 +460,7 @@ LZHAMOBJ := $(LZHAMSRC:.cpp=.o)
 # The codecs that become plugins, and what each plugin links: its adapter
 # (compressors/plug/zs_<name>.cpp), the include flags the adapter needs, and the
 # library's objects, built by the rules below like in the full build.
-PLUGIN_CODECS := flzma2 uflzma2 lzma lz bzip2 bz2 deflate lizard lz5 lz6 lz6seq snappy hs lzfse bzip3 brotli bsc lzh ppmd kanzi zxc lz4 lzav
+PLUGIN_CODECS := flzma2 uflzma2 lzma lz bzip2 bz2 deflate lizard lz5 lz6 lz6seq lz6hc2 snappy hs lzfse bzip3 brotli bsc lzh ppmd kanzi zxc lz4 lzav
 PLUGLIB_lz4 := $(LZ4OBJ)
 PLUGINC_lz4 := -Icompressors/lz4
 PLUGINC_lzav := -Icompressors/lzav
@@ -483,6 +484,8 @@ PLUGLIB_lz6 := $(LZ6OBJ)
 PLUGINC_lz6 := $(LZ6INC)
 PLUGLIB_lz6seq := $(LZ6OBJ)
 PLUGINC_lz6seq := $(LZ6INC)
+PLUGLIB_lz6hc2 := $(LZ6OBJ)
+PLUGINC_lz6hc2 := $(LZ6INC)
 PLUGLIB_snappy := $(SNAPPYOBJ)
 PLUGINC_snappy := $(SNAPPYINC)
 PLUGLIB_zxc := $(ZXCOBJ)

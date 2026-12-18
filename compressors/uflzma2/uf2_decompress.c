@@ -51,9 +51,12 @@ static unsigned long long UF2_xzFindDecompressedSize(const BYTE *in, size_t size
         const BYTE *const f = in + end - XZ_STREAM_FOOTER_SIZE;
         if (f[10] != 'Y' || f[11] != 'Z' || MEM_readLE32(f) != XZ_crc32(0, f + 4, 6))
             return UF2_CONTENTSIZE_ERROR;
-        size_t const indexSize = ((size_t)MEM_readLE32(f + 4) + 1) * 4;
-        if (indexSize > (size_t)(f - in) - XZ_STREAM_HEADER_SIZE)
+        /* in 64 bits: on 32-bit size_t the (value + 1) * 4 overflows to 0 for a
+         * crafted Backward Size, which the 32-bit check accepted as an empty Index */
+        U64 const indexSize64 = ((U64)MEM_readLE32(f + 4) + 1) * 4;
+        if (indexSize64 > (U64)(f - in) - XZ_STREAM_HEADER_SIZE)
             return UF2_CONTENTSIZE_ERROR;
+        size_t const indexSize = (size_t)indexSize64;
         const BYTE *const idx = f - indexSize;
         if (idx[0] != 0 || MEM_readLE32(idx + indexSize - 4) != XZ_crc32(0, idx, indexSize - 4))
             return UF2_CONTENTSIZE_ERROR;
@@ -89,8 +92,14 @@ static unsigned long long UF2_xzFindDecompressedSize(const BYTE *in, size_t size
 
 UF2LIB_API unsigned long long UF2LIB_CALL UF2_findDecompressedSize(const void *src, size_t srcSize)
 {
+    /* A NULL source is only valid for an empty input */
+    if (src == NULL && srcSize != 0)
+        return UF2_CONTENTSIZE_ERROR;
     if (XZ_isXz(src, srcSize))
         return UF2_xzFindDecompressedSize((const BYTE*)src, srcSize);
+    /* LZMA2_getUnpackSize() skips the property byte, so it is checked here */
+    if (srcSize > 0 && (*(const BYTE*)src & UF2_PROP_RESERVED_MASK) != 0)
+        return UF2_CONTENTSIZE_ERROR;
     return LZMA2_getUnpackSize(src, srcSize);
 }
 
@@ -393,7 +402,7 @@ static size_t UF2_decompressDCtxMt(UF2_DCtx* const dctx,
 
 UF2LIB_API size_t UF2LIB_CALL UF2_initDCtx(UF2_DCtx * dctx, unsigned char prop)
 {
-    if((prop & UF2_LZMA_PROP_MASK) > 40)
+    if ((prop & UF2_PROP_RESERVED_MASK) || (prop & UF2_LZMA_PROP_MASK) > 40)
         return UF2_ERROR(corruption_detected);
 
     dctx->lzma2prop = prop;
@@ -963,6 +972,13 @@ UF2LIB_API size_t UF2LIB_CALL UF2_decompressDCtx(UF2_DCtx* dctx,
     BYTE prop = dctx->lzma2prop;
     const BYTE *srcBuf = src;
 
+    /* A NULL buffer is only valid with no bytes to read or to write:
+     * the pointer would be dereferenced. */
+    if (src == NULL && srcSize != 0)
+        return UF2_ERROR(srcSize_wrong);
+    if (dst == NULL && dstCapacity != 0)
+        return UF2_ERROR(dstSize_tooSmall);
+
     if (prop == LZMA2_PROP_UNINITIALIZED) {
         /* 0xFD opens every .xz file and can never be a native property byte, so the
          * format is recognised without any ambiguity. */
@@ -975,6 +991,8 @@ UF2LIB_API size_t UF2LIB_CALL UF2_decompressDCtx(UF2_DCtx* dctx,
         --srcSize;
     }
 
+    if (prop & UF2_PROP_RESERVED_MASK)
+        return UF2_ERROR(corruption_detected);
 #ifndef NO_XXHASH
     BYTE const doHash = prop >> UF2_PROP_HASH_BIT;
 #endif
@@ -1114,7 +1132,7 @@ typedef struct
     size_t memLimit;
     BYTE isFinal;
     BYTE failState;
-    BYTE canceled;
+    UF2_atomic canceled;
     BYTE prop;
 #ifndef NO_XXHASH
     XXH32_canonical_t hash;
@@ -1138,6 +1156,7 @@ struct UF2_DStream_s
     size_t asyncRes;
     U64 streamTotal;
     size_t overlapSize;
+    size_t memoryLimit;      /* UF2_setDStreamMemoryLimit(): largest dictionary allowed, 0 for no limit */
     UF2_atomic progress;
     unsigned timeout;
 #ifndef NO_XXHASH
@@ -1153,6 +1172,22 @@ struct UF2_DStream_s
     BYTE wait;
     BYTE overlap[LZMA_OVERLAP_SIZE];
 };
+
+/* The stream header states the dictionary size, and the decoder reserves it before decoding
+ * any data, so a few bytes of input can ask for gigabytes. A limit set with
+ * UF2_setDStreamMemoryLimit() is checked first: nothing is allocated for a stream that
+ * declares more than the caller allows. */
+static int UF2_dictOverLimit(UF2_DStream const* const fds, BYTE const prop)
+{
+    if (fds->memoryLimit == 0)
+        return 0;
+    /* The largest dictionary, 4 GiB - 1, is (size_t)-1, which is also the value of an error
+     * code: UF2_isError() cannot tell it from one. */
+    if (prop == 40)
+        return fds->memoryLimit != (size_t)-1;
+    size_t const dictSize = LZMA2_getDictSizeFromProp(prop);
+    return !UF2_isError(dictSize) && dictSize > fds->memoryLimit;
+}
 
 static size_t UF2_decompressInput(UF2_DStream* fds, UF2_outBuffer* output, UF2_inBuffer* input)
 {
@@ -1313,6 +1348,8 @@ static size_t UF2_decompressXzInput(UF2_DStream* const fds, UF2_outBuffer* const
             if (!UF2_xzCollect(fds, input))
                 return 0;
             CHECK_F(XZ_parseBlockHeader(xz->buf, xz->need, &xz->h));
+            if (UF2_dictOverLimit(fds, xz->h.prop))
+                return UF2_ERROR(memLimit);
             CHECK_F(LZMA2_initDecoder(&fds->dec, xz->h.prop, NULL, 0));
             xz->blockCheck = 0;
             xz->uSize = 0;
@@ -1547,7 +1584,7 @@ static void UF2_lzma2DecMt_init(UF2_decMt *const decmt)
         decmt->cur = NULL;
         decmt->failState = 0;
         decmt->isFinal = 0;
-        decmt->canceled = 0;
+        UF2_atomic_store(decmt->canceled, 0);
         decmt->memTotal = 0;
         UF2_freeOutputBuffers(decmt);
         LZMA2_freeExtraInbufNodes(decmt);
@@ -1684,7 +1721,7 @@ static size_t UF2_decompressBlockMt(UF2_DStream* const fds, size_t const thread)
     /* Flag to indicate this block ends with the terminator */
     BYTE const last = decmt->isFinal && (thread == decmt->numThreads - 1);
 
-    while (!decmt->canceled) {
+    while (!UF2_atomic_load(decmt->canceled)) {
         size_t srcSize = cur->length - inPos;
         size_t const dicPos = dec->dic_pos;
 
@@ -1711,7 +1748,7 @@ static size_t UF2_decompressBlockMt(UF2_DStream* const fds, size_t const thread)
         }
     }
 
-    if (decmt->canceled)
+    if (UF2_atomic_load(decmt->canceled))
         return UF2_ERROR(canceled);
 
     return UF2_error_no_error;
@@ -2008,11 +2045,11 @@ UF2LIB_API void UF2LIB_CALL UF2_cancelDStream(UF2_DStream *fds)
        A single-threaded stream may still have a decompressThread here (a timeout
        creates one), and it must not dereference a NULL decmt. */
     if (fds->decompressThread != NULL && fds->decmt != NULL) {
-        fds->decmt->canceled = 1;
+        UF2_atomic_store(fds->decmt->canceled, 1);
 
         UF2POOL_waitAll(fds->decompressThread, 0);
 
-        fds->decmt->canceled = 0;
+        UF2_atomic_store(fds->decmt->canceled, 0);
     }
     UF2_lzma2DecMt_cleanup(fds->decmt);
 }
@@ -2099,6 +2136,7 @@ UF2LIB_API UF2_DStream *UF2LIB_CALL UF2_createDStreamMt(unsigned nbThreads)
 
         UF2_resetDStream(fds);
         fds->timeout = 0;
+        fds->memoryLimit = 0;
 
         UF2_createDStream_threads(fds, nbThreads);
 
@@ -2147,9 +2185,16 @@ UF2LIB_API unsigned long long UF2LIB_CALL UF2_getDStreamProgress(const UF2_DStre
     return fds->streamTotal + fds->progress;
 }
 
+UF2LIB_API void UF2LIB_CALL UF2_setDStreamMemoryLimit(UF2_DStream * fds, size_t limit)
+{
+    fds->memoryLimit = limit;
+}
+
 static size_t UF2_initDStream_prop(UF2_DStream* const fds, BYTE prop)
 {
     BYTE const doHash = prop >> UF2_PROP_HASH_BIT;
+    if (prop & UF2_PROP_RESERVED_MASK)
+        return UF2_ERROR(corruption_detected);
     prop &= UF2_LZMA_PROP_MASK;
 
     /* Reject a bad property before anything depends on it. The hash flag in
@@ -2158,6 +2203,8 @@ static size_t UF2_initDStream_prop(UF2_DStream* const fds, BYTE prop)
     fds->doHash = 0;
     if (prop > 40)
         return UF2_ERROR(corruption_detected);
+    if (UF2_dictOverLimit(fds, prop))
+        return UF2_ERROR(memLimit);
 
     /* If MT decoding is enabled and the dict is not too large, decoder init will occur elsewhere */
 #ifndef UF2_SINGLETHREAD
@@ -2269,7 +2316,12 @@ static size_t UF2_decompressStream_blocking(UF2_DStream* fds, UF2_outBuffer* out
         /* No progress was made */
         ++fds->loopCount;
         if (fds->loopCount > 2) {
-            UF2_cancelDStream(fds);
+            /* Only the buffers. With a timeout this runs in decompressThread,
+             * and UF2_cancelDStream() waits for that pool to fall idle: called
+             * from its own worker, that never returns. */
+#ifndef UF2_SINGLETHREAD
+            UF2_lzma2DecMt_cleanup(decmt);
+#endif
             return UF2_ERROR(buffer);
         }
     }
@@ -2303,6 +2355,13 @@ static void UF2_decompressStream_async(void* const jobDescription, ptrdiff_t con
 
 UF2LIB_API size_t UF2LIB_CALL UF2_decompressStream(UF2_DStream* fds, UF2_outBuffer* output, UF2_inBuffer* input)
 {
+    /* A NULL buffer is only valid with no bytes left to read or to write:
+     * the pointer would be dereferenced. */
+    if (input->src == NULL && input->size != input->pos)
+        return UF2_ERROR(srcSize_wrong);
+    if (output->dst == NULL && output->size != output->pos)
+        return UF2_ERROR(dstSize_tooSmall);
+
     fds->streamTotal += fds->progress;
     fds->progress = 0;
 

@@ -1,3 +1,9 @@
+fast-lzma2 1.2.1 (tag fast-lzma2-v1.2.1, commit 99ae5d5, 2026-12-11), from the same repository (source
+archive sha256 4bc3989af63636a6d44284ed8154e75e1328d6deecdcbffcc819aefc5a515b22), copied unmodified:
+fixes of its 32-bit and streaming paths (zpaq-std calls the one-shot API) and of cancelling a stream.
+Levels 1-10 write the bytes of 1.2.0 (checked every level). In zpaq-std 2.23.0.
+What follows is the note of 1.2.0:
+
 fast-lzma2 1.2.0 (tag fast-lzma2-v1.2.0, commit 756d1c9, 2026-11-08), from the same
 repository, copied unmodified: the decoder fixes zpaq-std reported against 1.1.0, a
 crash in FL2_cancelDStream() on a single-thread stream (not used here) and fewer

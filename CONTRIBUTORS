@@ -32,8 +32,8 @@ folder under compressors/.
   zstd 1.6.0              Meta Platforms, Inc. and affiliates     BSD-3-Clause
   brotli 1.2.1            Google Inc.                             MIT
   LZMA SDK 26.06          Igor Pavlov                             Public domain
-  fast-lzma2 1.2.0        Conor McCarthy; maintained by YadeWira  BSD-3-Clause
-  ultra-fast-lzma2 1.6.5  Conor McCarthy (fast-lzma2), fork by    BSD-3-Clause
+  fast-lzma2 1.2.1        Conor McCarthy; maintained by YadeWira  BSD-3-Clause
+  ultra-fast-lzma2 1.7.0  Conor McCarthy (fast-lzma2), fork by    BSD-3-Clause
                           YadeWira
   lzlib 1.16              Antonio Diaz Diaz                       BSD-2-Clause
   bzip2 / libbzip2 1.0.8  Julian R Seward                         bzip2 licence (BSD-style)
@@ -42,15 +42,15 @@ folder under compressors/.
                           Eric Biggers (libdeflate); Yuta Mori
                           (sais-lite); Ilya Grebnov (libsais)
   libdeflate 1.27         Eric Biggers                            MIT
-  lizard-ex (Lizard) 2.3.3
+  lizard-ex (Lizard) 2.4.0
                           Yann Collet, Przemyslaw Skibinski       BSD-2-Clause (library)
                           (Lizard); YadeWira (lizard-ex)
-  lz5-ex 1.5.5            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause
+  lz5-ex 1.5.6            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause
                           (LZ5), YadeWira (lz5-ex)
   LZ4 1.11.1              Yann Collet                             BSD-2-Clause (library)
   LZAV 7.2                Aleksey Vaneev                          MIT
-  lz6                     Yann Collet (LZ4), Przemyslaw           BSD-2-Clause
-                          Skibinski (LZ5), YadeWira
+  lz6 2.3.0               Yann Collet (LZ4), Przemyslaw           BSD-2-Clause;
+                          Skibinski (LZ5), YadeWira               seq and hc v2: MIT
   Snappy 1.3.1            Google Inc.                             BSD-3-Clause
   lzfse-ex (LZFSE) 1.0.4  Apple Inc.; maintained by YadeWira      BSD-3-Clause
   heatshrink-ex 0.7.2     Scott Vokes (heatshrink); YadeWira      ISC
@@ -65,11 +65,11 @@ folder under compressors/.
   kanzi 2.6.0             Frederic Langlet                        Apache-2.0
   libdivsufsort 2.0 (stripped)
                           Yuta Mori                               MIT
-  zxc 1.0.3               Bertrand Lebonnois and contributors;    BSD-3-Clause
+  zxc 1.1.0               Bertrand Lebonnois and contributors;    BSD-3-Clause
                           Nicolas De Carli (rapidhash)
   sylz and sylzec syc v1.0.0
                           Yade Bravo (YadeWira)                   MIT
-  PJA 0.9.15              Yade Bravo (YadeWira)                   MIT
+  PJA 0.9.18              Yade Bravo (YadeWira)                   MIT
   PPA 0.7.3               Yade Bravo (YadeWira)                   MIT
 
 sylz (syc), PJA and PPA (Yade Bravo, MIT) are in Free Pascal and, by rule, never linked

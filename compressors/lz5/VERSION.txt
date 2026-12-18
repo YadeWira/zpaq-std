@@ -1,3 +1,9 @@
+lz5-ex v1.5.6 (tag v1.5.6, commit 6216977), from its source archive (sha256
+ff64abcb35b8d2446b0807590492549c931c0f4210a9c3780f60e42d4b9895d9): of the files here, only lz5.h changes
+(the version); 1.5.6's changes are in its command line. -ma:lz5, lz5hc and lz5f write the bytes of 1.5.5
+(checked 1-15 each). In zpaq-std 2.23.0.
+What follows is the note of 1.5.5:
+
 lz5-ex v1.5.5 (tag v1.5.5, commit 21a18bf, 2026-11-10), copied unmodified; levels 1, 9,
 15 and lz5f write the bytes of 1.5.4. What follows is the note of 1.5.4:
 

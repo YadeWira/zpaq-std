@@ -1,3 +1,9 @@
+ultra-fast-lzma2 v1.7.0 (tag v1.7.0, commit 99ae5d5, 2026-12-11; source archive sha256
+ff6d1d8c08c7108d42a2ca1b77b4c06909c5408a98437c211f38401807e0144f), copied unmodified: a crash on 32 bits
+when reading an .xz index, a hang when cancelling, and two streaming cases (not used here). Levels 1-11
+write the bytes of 1.6.5 (checked every level). In zpaq-std 2.23.0.
+What follows is the note of 1.6.5:
+
 ultra-fast-lzma2 v1.6.5 (tag v1.6.5, commit 01dd658, 2026-11-08), copied unmodified:
 the fixes of fast-lzma2 1.2.0, the x86-64 assembly decoder on LZMA SDK 26.06's body,
 and its .xz part (not used here). Levels 1, 5 and 11 write the bytes of 1.6.4.

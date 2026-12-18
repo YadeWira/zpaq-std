@@ -98,13 +98,13 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9       # strong LZMA2
 | `-ma:zstd:N` | [zstd](https://github.com/facebook/zstd) 1.6.0 | 1–22 | 3 |
 | `-ma:brotli:N` | [brotli](https://github.com/google/brotli) 1.2.1 | 0–11 | 11 |
 | `-ma:lzma:N` | [LZMA SDK](https://www.7-zip.org/sdk.html) 26.06 | 0–9 | 6 |
-| `-ma:flzma2:N` | [fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2) 1.2.0 | 1–10 | 5 |
-| `-ma:uflzma2:N` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.6.5 | 1–11 | 5 |
+| `-ma:flzma2:N` | [fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2) 1.2.1 | 1–10 | 5 |
+| `-ma:uflzma2:N` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.7.0 | 1–11 | 5 |
 | `-ma:lz:N` | [lzlib](https://www.nongnu.org/lzip/lzlib.html) 1.16 | 0–9 | 6 |
 | `-ma:bzip2:N` | [bzip2](https://sourceware.org/bzip2/) 1.0.8 | 1–9 | 9 |
 | `-ma:deflate:N` | [libdeflate](https://github.com/ebiggers/libdeflate) 1.27 | 0–12 | 6 |
-| `-ma:lizard:N` | [lizard-ex](https://github.com/YadeWira/lizard-ex) 2.3.3 (Lizard 2.1's format) | 10–49 | 17 |
-| `-ma:lz5:N` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.5 | 1–15 | 9 |
+| `-ma:lizard:N` | [lizard-ex](https://github.com/YadeWira/lizard-ex) 2.4.0 (Lizard 2.1's format) | 10–49 | 17 |
+| `-ma:lz5:N` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.6 | 1–15 | 9 |
 | `-ma:snappy:N` | [Snappy](https://github.com/google/snappy) 1.3.1 | 1–2 | 2 |
 | `-ma:lzfse` | [lzfse-ex](https://github.com/YadeWira/lzfse-ex) 1.0.4 | 0–1 | 1 |
 | `-ma:hs:N` | [heatshrink-ex](https://github.com/YadeWira/heatshrink-ex) 0.7.2 | 0–2 | 1 |
@@ -113,8 +113,9 @@ zpaq-std a media.zpaq /photos -ma:flzma2:9       # strong LZMA2
 | `-ma:lzh:N` | [lzham-ex](https://github.com/YadeWira/lzham-ex) 1.1.1 (LZHAM 1.0) | 1–4 | 4 |
 | `-ma:ppmd:N` / `ppmd:N:M` | PPMd var.H ([7-Zip SDK](https://www.7-zip.org/sdk.html)); N is the model order, M its memory in MB (1–1024, 64 unless told) | 2–32 | 6 |
 | `-ma:kanzi:N` | [kanzi](https://github.com/flanglet/kanzi-cpp) 2.6.0 | 1–9 | 2 |
-| `-ma:zxc:N` | [zxc](https://github.com/hellobertrand/zxc) 1.0.3 | 1–7 | 3 |
-| `-ma:lz6:N` / `lz6hc` | [lz6](https://github.com/YadeWira/lz6) 2.1.0: `lz6` is its seq engine (since 2.10.0; other zpaqs need 64 MiB a block to extract), `lz6hc` its LZ5 v1.5 profile (0 fast, 1–15 HC: what `-ma:lz6` was up to 2.9.0) | 1–13 / 0–15 | 7 / 0 |
+| `-ma:zxc:N` | [zxc](https://github.com/hellobertrand/zxc) 1.1.0 | 1–7 | 3 |
+| `-ma:lz6:N` / `lz6hc` | [lz6](https://github.com/YadeWira/lz6) 2.3.0: `lz6` is its seq engine (since 2.10.0; other zpaqs need 64 MiB a block to extract), `lz6hc` its LZ5 v1.5 profile (0 fast, 1–15 HC: what `-ma:lz6` was up to 2.9.0) | 1–13 / 0–15 | 7 / 0 |
+| `-ma:lz6hc2:N` | [lz6](https://github.com/YadeWira/lz6) 2.3.0: its hc v2 format (since 2.23.0), a byte-aligned LZ made for decoding speed; other zpaqs need 64 MiB a block to extract | 1–15 | 9 |
 | `-ma:lz4:N` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.11.1 | 1–12 | 9 |
 | `-ma:lzav:N` | [LZAV](https://github.com/avaneev/lzav) 7.2 | 0–1 | 1 |
 | `-ma:sylz:N` / `sylzec` | [sylz](https://github.com/YadeWira/syc) (syc v1.0.0), plugin only: `sylz` is format v4, `sylzec` its Huffman-coded literals (format v5; both in sylz.dll) | 0–10 | 1 |
@@ -150,7 +151,7 @@ Since 2.6.0 (PJA 0.9.6, whose codecs are frozen: names, streams and ZPAQL decode
 
 | Switch | Library | Takes | Levels | Default |
 |---|---|---|---|---|
-| `-sa:pja` / `pjax78` / `pja78` / `pjall8` / `pjals8` / `pjalsx8` / `pja2k` | [PJA](https://github.com/YadeWira/PJA) 0.9.15, plugin only (`pja.dll` or `.so`) | JPEG, lossless JPEG, JPEG-LS, JPEG 2000 | 2 | 2 |
+| `-sa:pja` / `pjax78` / `pja78` / `pjall8` / `pjals8` / `pjalsx8` / `pja2k` | [PJA](https://github.com/YadeWira/PJA) 0.9.18, plugin only (`pja.dll` or `.so`) | JPEG, lossless JPEG, JPEG-LS, JPEG 2000 | 2 | 2 |
 
 `pja` is the family: its six codecs, tried in this order. Each name alone is that codec:
 

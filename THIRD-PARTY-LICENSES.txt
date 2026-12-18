@@ -12,17 +12,17 @@ PART 1 - BUNDLED COMPRESSORS
   zstd                 1.6.0                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
   brotli               1.2.1                        MIT
   LZMA SDK             26.06                        Public domain
-  fast-lzma2           1.2.0                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
-  ultra-fast-lzma2     1.6.5                        BSD-3-Clause
+  fast-lzma2           1.2.1                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
+  ultra-fast-lzma2     1.7.0                        BSD-3-Clause
   lzlib                1.16                         BSD-2-Clause
   bzip2 / libbzip2     1.0.8                        bzip2 licence (BSD-style)
   bz2-ng               commit 517948e (no release yet) MIT; parts BSD-style (bzip2), MIT (libdeflate), MIT (sais-lite), Apache-2.0 WITH LLVM-exception (libsais)
   libdeflate           1.27                         MIT
-  lizard-ex (Lizard)   2.3.3                        BSD-2-Clause (library)
-  lz5-ex               1.5.5                        BSD-2-Clause
+  lizard-ex (Lizard)   2.4.0                        BSD-2-Clause (library)
+  lz5-ex               1.5.6                        BSD-2-Clause
   LZ4                  1.11.1                       BSD-2-Clause (library)
   LZAV                 7.2                          MIT
-  lz6                  see compressors/lz6/VERSION.txt BSD-2-Clause; its seq engine (entropy/) MIT
+  lz6                  see compressors/lz6/VERSION.txt BSD-2-Clause; its seq engine (entropy/) and hc v2 codec (hc2/) MIT
   Snappy               1.3.1                        BSD-3-Clause
   lzfse-ex (LZFSE)     1.0.4                        BSD-3-Clause
   heatshrink-ex        0.7.2                        ISC
@@ -33,9 +33,9 @@ PART 1 - BUNDLED COMPRESSORS
   kanzi                2.6.0                        Apache-2.0
   libdivsufsort        2.0 (stripped)               MIT
   BLAKE3 (SIMD implementations) 1.8.9                        CC0-1.0 OR Apache-2.0 (with LLVM exceptions)
-  zxc                  1.0.3                        BSD-3-Clause; rapidhash MIT
+  zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
-  PJA                  0.9.15                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
+  PJA                  0.9.18                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
   PPA                  0.7.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
@@ -111,7 +111,7 @@ The LZMA SDK is placed in the public domain. Every source file used here
 carries the notice "Igor Pavlov : Public domain".
 
 ===============================================================================
-fast-lzma2 1.2.0
+fast-lzma2 1.2.1
 Licence: BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
 Copyright: Conor McCarthy; maintained by YadeWira
 Parts based on zstd, copyright Yann Collet. Version 1.2.0 is maintained in
@@ -130,7 +130,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-ultra-fast-lzma2 1.6.5
+ultra-fast-lzma2 1.7.0
 Licence: BSD-3-Clause
 Copyright: Conor McCarthy (fast-lzma2), fork by YadeWira
 
@@ -591,7 +591,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-lizard-ex (Lizard) 2.3.3
+lizard-ex (Lizard) 2.4.0
 Licence: BSD-2-Clause (library)
 Copyright: Yann Collet, Przemyslaw Skibinski (Lizard); YadeWira (lizard-ex)
 The maintained successor of Lizard 2.1, same format: see compressors/lizard/VERSION.txt.
@@ -623,7 +623,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-lz5-ex 1.5.5
+lz5-ex 1.5.6
 Licence: BSD-2-Clause
 Copyright: Yann Collet, Przemyslaw Skibinski (LZ5), YadeWira (lz5-ex)
 A fork of LZ5 1.5 with the same block format.
@@ -714,10 +714,10 @@ SOFTWARE.
 
 ===============================================================================
 lz6 see compressors/lz6/VERSION.txt
-Licence: BSD-2-Clause; its seq engine (entropy/) MIT
+Licence: BSD-2-Clause; its seq engine (entropy/) and hc v2 codec (hc2/) MIT
 Copyright: Yann Collet (LZ4), Przemyslaw Skibinski (LZ5), Yade Bravo (YadeWira)
 lz6.c and lz6hc.c (BSD-2-Clause) are the LZ5 v1.5 profile of -ma:lz6hc and the match finders;
-entropy/ (MIT) is the seq engine of -ma:lz6.
+entropy/ (MIT) is the seq engine of -ma:lz6; hc2/ (MIT) the hc v2 codec of -ma:lz6hc2.
 
 --- LICENSE ---
 LZ4 Library
@@ -745,6 +745,29 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--- LICENSE ---
+MIT License
+
+Copyright (c) 2026 Yade Bravo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 --- LICENSE ---
 MIT License
@@ -2805,14 +2828,14 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 
 ===============================================================================
-zxc 1.0.3
+zxc 1.1.0
 Licence: BSD-3-Clause; rapidhash MIT
 Copyright: Bertrand Lebonnois and contributors; Nicolas De Carli (rapidhash)
 
 --- LICENSE ---
 BSD 3-Clause License
 
-Copyright (c) 2025, Bertrand Lebonnois and contributors
+Copyright (c) 2025 Bertrand Lebonnois and contributors.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
@@ -2900,7 +2923,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-PJA 0.9.15
+PJA 0.9.18
 Licence: MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),
