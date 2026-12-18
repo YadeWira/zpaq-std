@@ -41,7 +41,7 @@ static const char *METHODS[][4]= {
 	{"-m10", NULL}, {"-m22", "-t2", NULL}, {"-m31", NULL}, {"-m40", NULL}, {"-m00", NULL},
 	{"-m10", "-ma:zstd:3", NULL}, {"-m10", "-ma:lzma:5", NULL}, {"-m10", "-ma:bsc:3", NULL},
 	{"-m10", "-ma:kanzi:3", NULL}, {"-m10", "-ma:ppmd:6", NULL}, {"-m10", "-ma:brotli:5", "-t2", NULL},
-	{"-m10", "-ma:zxc:3", NULL}, {"-m10", "-ma:flzma2:5", NULL}, {"-m10", "-ma:lz6:7", NULL},
+	{"-m10", "-ma:zxc:3", NULL}, {"-m10", "-ma:flzma2:5", NULL}, {"-m10", "-ma:lz6:7", NULL}, {"-m10", "-ma:lz6hc2:9", NULL},
 	{"-m10", "-ma:lz5:5", NULL}, {"-m10", "-ma:lzh:2", NULL}, {"-m10", "-ma:deflate:6", NULL},
 	{"-m10", "-ma:lizard:12", NULL}, {"-m10", "-ma:bzip2:9", NULL}, {"-m10", "-ma:hs:8", NULL},
 	{"-m10", "-ma:lzfse:1", NULL}, {"-m10", "-ma:snappy:1", NULL}, {"-m10", "-ma:uflzma2:4", NULL},

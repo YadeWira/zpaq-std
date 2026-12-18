@@ -404,7 +404,7 @@ struct nativo
 };
 static const nativo NATIVI[]= {
 	{"zstd", "zstd", 0}, {"bzip3", "bzip3", 0}, {"bsc", "bsc", libzpaq::ZPAQBSC_PREFIJO}, {"lzh10", "lzh", 0},
-	{"brotli", "brotli", libzpaq::ZPAQBROTLI_PREFIJO}, {"lz6seq", "lz6seq", 0}, {"lzfse", "lzfse", 0},
+	{"brotli", "brotli", libzpaq::ZPAQBROTLI_PREFIJO}, {"lz6seq", "lz6seq", 0}, {"lz6hc2", "lz6hc2", 0}, {"lzfse", "lzfse", 0},
 	{"bzip2", "bzip2", 0}, {"bz2", "bz2", 0}, {"zxc9", "zxc", 4}, {"lizard", "lizard", 4}, {"hs", "hs", 0},
 	{"deflate", "deflate", 4}, {"snappy", "snappy", 0}, {"flzma2", "flzma2", 4}, {"uflzma2", "uflzma2", 4},
 	{"lzma", "lzma", 0}, {"lz6", "lz6", 0}, {"lz5-lz6", "lz6", 0}, {"lz5", "lz5", 0}, {"lz5hc", "lz5", 0},
