@@ -109958,6 +109958,27 @@ struct sa_lz_bits
 			nb-=8;
 		}
 	}
+	/// i_n whole bytes, 8 bits each, as put(b, 8) one by one would write them
+	void bytes(const unsigned char* i_p, size_t i_n)
+	{
+		if (nb==0)
+		{
+			o.append((const char*)i_p, i_n);
+			return;
+		}
+		const size_t at=o.size();
+		o.resize(at+i_n);
+		char* d=&o[at];
+		const int r=8-nb;
+		uint32_t carry=(uint32_t)bits;	/// nb bits, under 8
+		for (size_t j=0; j<i_n; j++)
+		{
+			const uint32_t b=i_p[j];
+			d[j]=(char)((carry|(b<<nb))&255);
+			carry=b>>r;
+		}
+		bits=carry;
+	}
 	void flush()
 	{
 		if (nb)
@@ -109982,16 +110003,29 @@ struct sa_lz_bits
 /// The segments of a group, one after the other in i_all (segment k from i_from[k]),
 /// as the LZ77 above; o_sz: the bytes of each. Greedy, a hash of 8 bytes, chains of
 /// 64, matches of 8 or more (pja's test encoder, pjaz-lzenc.c): a distance stays
-/// below 2^i_wb minus the size of its segment, so the ring never overwrites it
+/// below 2^i_wb minus the size of its segment, so the ring never overwrites it.
+/// 2.23.1, about 4 times faster, the same bytes out but where a chain of 64 ran out
+/// on strangers: the hash rolls, is computed 32 bytes ahead and its head prefetched
+/// (a chain walk is a cache miss each step: the table grows to 2^24 with the group),
+/// a candidate that cannot beat the best so far is dropped on its byte at best, and
+/// matches and literals go 8 bytes at a time
 static void sa_lz_encode(const char* i_all, size_t i_n, const std::vector<size_t>& i_from, int i_wb, std::string& o_out, std::vector<int64_t>& o_sz)
 {
-	const int HB=22;
+	/// the hash: 22 bits, 23 from 4 MiB, 24 from 8 MiB (fewer strangers in a chain of 64)
+	int HB=22;
+	while (HB<24 && ((size_t)1<<(HB+1))<i_n)
+		HB++;
+	const uint32_t K=0x9E3779B1u;
+	uint32_t K7=1;	/// K^7: what a byte weighs when it leaves the hash
+	for (int t=0; t<7; t++)
+		K7*=K;
 	const unsigned char* a=(const unsigned char*)i_all;
 	const size_t win=(size_t)1<<i_wb;
 	/// prev: a ring of the window (a chain never goes back further), not one per byte
 	const size_t pmask=win-1;
 	std::vector<int32_t> head((size_t)1<<HB, -1), prev((std::min)(i_n, win), -1);
 	o_out.clear();
+	o_out.reserve(i_n+i_n/64+64);
 	o_sz.clear();
 	sa_lz_bits w(o_out);
 	size_t i=0;
@@ -110007,17 +110041,33 @@ static void sa_lz_encode(const char* i_all, size_t i_n, const std::vector<size_t
 				const size_t k=std::min(l, (size_t)1<<23);
 				w.put(0, 2);
 				w.gamma((uint32_t)k);
-				for (size_t j=0; j<k; j++)
-					w.put(a[i_at-l+j], 8);
+				w.bytes(a+i_at-l, k);
 				l-=k;
 			}
 		};
+		/// h of q: sum of a[q+t]*K^(7-t), t 0..7 (mod 2^32), its top HB bits. Every q of the
+		/// segment is asked for once, in order: computed 32 ahead, its head prefetched
+		uint32_t ring[32];
+		uint32_t rv=0;
+		size_t nq=beg;
 		auto hash=[&](size_t q)
 		{
-			uint32_t h=0;
-			for (int t=0; t<8; t++)
-				h=h*0x9E3779B1u+a[q+t];
-			return h>>(32-HB);
+			while (nq<=q+32-1 && nq+8<=end)
+			{
+				if (nq==beg)
+				{
+					rv=0;
+					for (int t=0; t<8; t++)
+						rv=rv*K+a[nq+t];
+				}
+				else
+					rv=(rv-a[nq-1]*K7)*K+a[nq+7];
+				const uint32_t hh=rv>>(32-HB);
+				ring[(nq&31)]=hh;
+				__builtin_prefetch(&head[hh]);
+				nq++;
+			}
+			return ring[(q&31)];
 		};
 		while (i<end)
 		{
@@ -110025,18 +110075,35 @@ static void sa_lz_encode(const char* i_all, size_t i_n, const std::vector<size_t
 			if (i+8<=end)
 			{
 				const uint32_t h=hash(i);
+				const size_t lim=(std::min)(end-i, (size_t)1<<20);
 				int tries=64;
 				for (int32_t p=head[h]; p>=0 && tries--; p=prev[(size_t)p&pmask])
 				{
 					const size_t off=i-(size_t)p;
 					if (off+(end-beg)>=win || off>=((size_t)1<<24))
 						break;
-					uint32_t m=0;
-					while (i+m<end && a[p+m]==a[i+m] && m<(1u<<20))
+					/// longer than best only if equal up to its byte at best
+					if (best>=lim || a[p+best]!=a[i+best])
+						continue;
+					size_t m=0;
+					while (m+8<=lim)
+					{
+						uint64_t x, y;
+						memcpy(&x, a+p+m, 8);
+						memcpy(&y, a+i+m, 8);
+						if (x!=y)
+						{
+							m+=(size_t)(__builtin_ctzll(x^y)>>3);
+							goto done;
+						}
+						m+=8;
+					}
+					while (m<lim && a[p+m]==a[i+m])
 						m++;
+				done:
 					if (m>best)
 					{
-						best=m;
+						best=(uint32_t)m;
 						boff=(uint32_t)off;
 					}
 				}
