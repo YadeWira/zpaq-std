@@ -1,0 +1,14 @@
+POA 0.4.0 (tag v0.4.0, commit a36dfe4), https://github.com/YadeWira/POA,
+from the vendor tarball poa-v0.4.0-zpaqstd.tar.gz of its release (sha256
+e9e6db6a24eaccd07c78151d7f456fdf0fb972facd0940ab6b141c85b19ef85a), copied unmodified
+(SHA256SUMS lists each file). One codec, poa1: Ogg files with Vorbis audio (every stream
+Vorbis or one POA keeps as bytes: Skeleton, Kate, unknown; no Opus, FLAC, Speex or Theora),
+each Vorbis packet coded with POA's model; its ZPAQL decoder (pas/plugin/poa1zpaql.inc,
+33,114 bytes, comp 0 0 $3 $4 0 from the query) lets any zpaq extract its blocks without the
+plugin, slowly (about 66 KB/s with zpaq 7.15's JIT), so a group of its files is kept to 4 MiB.
+poa1 is frozen from this release: its stream, what it takes and its ZPAQL.
+Free Pascal and C: by the project's rule, built only as a plugin (codecs/poa.dll or poa.so,
+in the extra-codecs download), never linked into zpaq-std itself. vendor/ carries POA's own
+copies of PJA and PPA (for cover art), which poa1 never calls.
+In zpaq-std since 2.25.0, experimental.
+Do not patch these files here: send changes to the POA repository.

@@ -84,6 +84,12 @@ BUNDLED = [
      'the full program. NOTICE has the third-party notes (zlib; its own copies of PJA in vendor/pja, for\n'
      'ppa2\'s JPEG, and of libdeflate\'s, zlib-ng\'s and zopfli\'s deflate in vendor/libdeflate,\n'
      'vendor/zlib-ng and vendor/zopfli, which ppa1 and ppa2 never call).'),
+    ('POA', '0.4.0', 'MIT; libopus\'s range coder and CELT/SILK tables, libtheora\'s and libspeex\'s stream layouts and libvorbis\'s setup headers (BSD); copies of PJA and PPA (MIT)', 'Yade Bravo (YadeWira)',
+     ['compressors/poa/LICENSE', 'compressors/poa/NOTICE'] + sorted('compressors/poa/doc/' + f for f in __import__('os').listdir('compressors/poa/doc') if f.endswith('COPYING')),
+     'The -sa codec poa1 (Ogg with Vorbis audio), experimental. Free Pascal and C, built only as a plugin\n'
+     '(codecs/poa.dll or poa.so): it is in the extra-codecs and plugins downloads, not in\n'
+     'the full program. NOTICE has the third-party notes (BSD licences in doc/; its own copies of PJA and PPA in\n'
+     'vendor/, for cover art, which poa1 never calls).'),
     ('ZPAQLZMA decoder', '-', 'see text', 'kaitz', ['compressors/zpaqlzma/LICENSE'],
      'The ZPAQL program that decodes -ma:lzma blocks in any zpaq.'),
 ]

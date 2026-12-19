@@ -603,7 +603,7 @@ plugins:
 #   Linux AArch64 FPC=.../ppca64 FPCUNITS=-Fu.../aarch64-linux (CROSS_COMPILE=aarch64-linux-gnu-)
 FPC ?= fpc
 FPCUNITS ?=
-FPC_PLUGIN_CODECS := sylz pja ppa
+FPC_PLUGIN_CODECS := sylz pja ppa poa
 FPC_PLUGIN_FILES := $(addprefix plugins/codecs/,$(addsuffix $(PLUGEXT),$(FPC_PLUGIN_CODECS)))
 ifneq (,$(findstring x86_64-w64-mingw32,$(CROSS_COMPILE)))
   FPCTARGET := -Twin64
@@ -665,6 +665,23 @@ plugins/codecs/ppa$(PLUGEXT): $(PPASRC)
 	  -Fucompressors/ppa/vendor/pja/pas/plugin -Ficompressors/ppa/vendor/pja/pas/plugin \
 	  -FUplugins/fpc-ppa -Foplugins/fpc-ppa -oplugins/fpc-ppa/ppa$(PLUGEXT) compressors/ppa/pas/plugin/ppa_zpaqstd.pas
 	mv -f plugins/fpc-ppa/ppa$(PLUGEXT) $@
+
+# POA (-sa: poa1, Ogg Vorbis), as its compressors/poa/VENDOR.md builds it (pas/plugin/build.sh): the C parts of
+# its own vendor/ppa and vendor/pja (their build_c.sh), then fpc. POA_COMMIT is what its card shows (the commit of
+# POA's tag: change it with each version). Always named poa$(PLUGEXT) here (POA's build.sh calls Windows x86's poa32.dll)
+POASRC := $(wildcard compressors/poa/pas/*.pas compressors/poa/pas/*.inc compressors/poa/pas/*.c compressors/poa/pas/plugin/*.pas \
+  compressors/poa/pas/plugin/*.inc compressors/poa/vendor/pja/pas/*.pas compressors/poa/vendor/pja/pas/*.inc compressors/poa/vendor/pja/pas/*.c \
+  compressors/poa/vendor/pja/pas/*.h compressors/poa/vendor/ppa/pas/*.pas compressors/poa/vendor/ppa/pas/*.inc compressors/poa/vendor/ppa/pas/*.c \
+  compressors/poa/vendor/ppa/pas/*.h)
+plugins/codecs/poa$(PLUGEXT): $(POASRC)
+	@mkdir -p plugins/codecs plugins/fpc-poa
+	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/ppa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
+	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/pja/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
+	POA_COMMIT=a36dfe4 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
+	  -Fucompressors/poa/pas/plugin -Ficompressors/poa/pas/plugin -Fucompressors/poa/vendor/pja/pas -Ficompressors/poa/vendor/pja/pas \
+	  -Fucompressors/poa/vendor/ppa/pas -Ficompressors/poa/vendor/ppa/pas \
+	  -FUplugins/fpc-poa -Foplugins/fpc-poa -oplugins/fpc-poa/poa$(PLUGEXT) compressors/poa/pas/plugin/poa_zpaqstd.pas
+	mv -f plugins/fpc-poa/poa$(PLUGEXT) $@
 
 compressors/plug/zs_%.o: compressors/plug/zs_%.cpp compressors/plug/zs_codec.h compressors/plug/zs_plugin.h
 	$(CXX) $(ZPAQ_CXXFLAGS) $(PLUGINC_$*) -c $< -o $@
