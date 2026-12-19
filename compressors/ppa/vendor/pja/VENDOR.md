@@ -1,8 +1,73 @@
-# PJA 0.9.13: the zpaq-std plugin, vendored
+# PJA 0.9.18: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.13`, commit `978faeb`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.18`, commit `b58879e`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+And `pas/plugin/zpaql/`, PJA's JPEG decoder in ZPAQL, from PJA commit
+`19335a9` (after 0.9.18: `huff.zl`'s `NOARITH`, the decoder without its
+arithmetic coder; the other files as in 0.9.18): `pjadec.zl`, `model.zl`,
+`model7.zl`, `huff.zl` and `consts.zl` unmodified, and `consts7.zl`,
+what PJA's `tools/zpaql/gen_pjadec.py` (`make_consts7`) makes from
+`TCoefModel.InitV7` at that commit. PPA's `tools/zpaql/gen_ppadec.py`
+compiles them inside the zpaq-std codec `ppa2`'s decoder (pja78's, with
+`NOARITH = 1`), with PJA's OK (19/12/2026).
+
+## What is new in 0.9.18
+
+Nothing in the plugin but its version: the 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.17's took. 0.9.18 adds
+`pja preview` to the command (pjapreview.pas, not vendored here).
+
+## What is new in 0.9.17
+
+Nothing in the plugin but its version: the 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.16's took. 0.9.17
+changes libpja's 7-Zip filter (pjafilter.c, not vendored here).
+
+## What is new in 0.9.16
+
+The 31 codecs write and read the same streams with the same ZPAQL, and
+take what 0.9.15's took. Changed in files of this directory, the bytes
+out the same:
+
+- extracting with threads (`zpaqstd_threads_v1`), a JPEG with 256 KB or
+  more after its EOI (a camera's trailer, a motion photo's video): its
+  bands start once the headers are decoded, and the rest of its raw bytes
+  is decoded meanwhile (`pjav7c.c`'s `pjav7_raw_d_part`, `pjamodel`,
+  `pjacodec`). A 7.7 MB photo with 2.7 MB after its EOI, extracted by
+  pja7 with 16 threads: 2.44 to 1.48 s, the same stream;
+- the repair of a cut scan decodes from the cut, in fewer tries and with a
+  cap (`pjajpeg`, `pjasysc.c`, `pjacodec`). The plugin never repairs (it
+  compresses without parts); the command and libpja do.
+
+Checked: built from this directory alone, the plugin lists the thirty-one
+codecs, pja2k at 30, and PJA's plugin probe passes on `tests/j2k`,
+`tests/jpg` and `tests/jls`.
+
+## What is new in 0.9.15
+
+Nothing in the plugin but its version: the 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.14's took. 0.9.15 adds
+a static linux-armv7 build of the `pja` command (32-bit ARM, musl; Android
+too), `pjaembed`, libpja's calls as a unit for FreePascal programs, and a
+fix in the command: an output that is its own input is refused, even with
+`-f`. None of those files is in this directory.
+
+Checked: built from this directory alone, the plugin lists the thirty-one
+codecs, pja2k at 30, and PJA's plugin probe passes on `tests/j2k`,
+`tests/jpg` and `tests/jls`.
+
+## What is new in 0.9.14
+
+Nothing in the plugin but its version: the 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.13's took. 0.9.14 adds
+a static linux-arm64 build of the `pja` command (musl, which also runs on
+Android in Termux); NOTICE now carries musl's license for that build.
+
+Checked: built from this directory alone, the plugin lists the thirty-one
+codecs, pja2k at 30, and PJA's plugin probe passes on `tests/j2k`,
+`tests/jpg` and `tests/jls`.
 
 ## What is new in 0.9.13
 
@@ -283,7 +348,7 @@ target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=9b4f04a
+export PJA_COMMIT=7699959
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):
