@@ -140,7 +140,7 @@ shows its card (author, repository, version, hashes).
 `-sa` stands for *specific algorithms*: zpaq-std's codecs for specific formats.
 
 ```bash
-zpaq-std a photos.zpaq /photos -sa                   # every codec: PJA's family (JPEG...) and PPA's ppa1 (PNG)
+zpaq-std a photos.zpaq /photos -sa                   # every codec: PJA's family (JPEG...) and PPA's (PNG, JNG)
 zpaq-std a photos.zpaq /photos -sa:pja               # PJA's family: pjax78, pja78, pjall8, pjals8, pjalsx8, pja2k
 zpaq-std a photos.zpaq /photos -sa:pjals8 -ma:zstd   # only JPEG-LS; the rest with zstd
 ```
@@ -162,15 +162,16 @@ Since 2.6.0 (PJA 0.9.6, whose codecs are frozen: names, streams and ZPAQL decode
 - `pjalsx8`: JPEG-LS with subsampled components;
 - `pja2k`: JPEG 2000: JP2, JPX, JPM, Motion JPEG 2000 and codestreams (HTJ2K stays as bytes).
 
-#### Experimental
+Since 2.24.0, PPA too (0.9.0; `ppa1` and `ppa2` frozen).
 
 | Switch | Library | Takes | Levels | Default |
 |---|---|---|---|---|
-| `-sa:ppa` / `ppa1` | [PPA](https://github.com/YadeWira/PPA) 0.7.3, plugin only (`ppa.dll` or `.so`), since 2.9.0 | PNG, APNG and MNG whose images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file | 1 | 1 |
+| `-sa:ppa` / `ppa1` / `ppa2` | [PPA](https://github.com/YadeWira/PPA) 0.9.0, plugin only (`ppa.dll` or `.so`), since 2.9.0 (`ppa2` since 2.24.0) | `ppa1`: PNG, APNG and MNG whose images are 8-bit gray, gray+alpha, RGB or RGBA (Adam7 too), up to 7 MiB of image a file; `ppa2`: JNG, and MNG with JNG | 1 | 1 |
 
 `ppa1` rebuilds the file's deflate streams, so the PNG comes back byte for byte
 (20 photos as PNG: 65.6% of their size, against 100% with `-m1` and 96.3% with
-`-m5`). Its format and ZPAQL decoder are frozen. Without the plugin any zpaq runs
+`-m5`). `ppa2` takes a JNG's JPEG with PJA's model and the rest with `ppa1`'s.
+Their formats and ZPAQL decoders are frozen. Without the plugin any zpaq runs
 its ZPAQL decoder, slowly, so a group of its files is kept to 7 MiB of image.
 `-sa` alone uses every codec whose plugin is in `codecs/`, and says which plugin
 is not there; a codec that is written (`-sa:ppa`) needs its plugin.
