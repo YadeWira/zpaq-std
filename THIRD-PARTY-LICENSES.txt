@@ -36,7 +36,7 @@ PART 1 - BUNDLED COMPRESSORS
   zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
   PJA                  0.9.18                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
-  PPA                  0.7.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
+  PPA                  0.9.0                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
 ===============================================================================
@@ -3073,14 +3073,14 @@ The second prediction in the JPEG-LS symbol model (pas/pjamodel.pas) is
 CALIC's gradient-adjusted prediction with its error feedback (Wu and Memon).
 
 ===============================================================================
-PPA 0.7.3
-Licence: MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT) and of zopfli 1.0.3's deflate (Apache-2.0)
+PPA 0.9.0
+Licence: MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
-The -sa codec ppa1 (PNG, APNG, MNG). Free Pascal and C, built only as a plugin
+The -sa codecs ppa1 (PNG, APNG, MNG) and ppa2 (JNG, MNG with JNG). Free Pascal and C, built only as a plugin
 (codecs/ppa.dll or ppa.so): it is in the extra-codecs and plugins downloads, not in
-the full program. NOTICE has the third-party notes (zlib; its own copies of PJA in vendor/pja and of
-libdeflate's compressor in vendor/libdeflate and of zopfli's deflate in vendor/zopfli, which
-ppa1 never calls).
+the full program. NOTICE has the third-party notes (zlib; its own copies of PJA in vendor/pja, for
+ppa2's JPEG, and of libdeflate's, zlib-ng's and zopfli's deflate in vendor/libdeflate,
+vendor/zlib-ng and vendor/zopfli, which ppa1 and ppa2 never call).
 
 --- LICENSE ---
 MIT License
@@ -3113,7 +3113,7 @@ Licensed under the MIT License (see LICENSE).
 Third-party work
 ----------------
 
-vendor/pja is PJA 0.9.13 (https://github.com/YadeWira/PJA, MIT, the same
+vendor/pja is PJA 0.9.18 (https://github.com/YadeWira/PJA, MIT, the same
 author), unmodified, for the JPEG inside a JNG; vendor/pja/NOTICE has its own
 third-party notes (IJG for arithmetic-coded JPEG, CharLS for JPEG-LS).
 BLAKE3 is pBLAKE3's (https://github.com/YadeWira/pBLAKE3, MIT, the same
@@ -3124,6 +3124,12 @@ vendor/libdeflate is libdeflate 1.26 (https://github.com/ebiggers/libdeflate,
 Copyright 2016 Eric Biggers, 2024 Google LLC, MIT: vendor/libdeflate/COPYING),
 its compressor's files unmodified, for the deflate recipes of kind 2's
 encoder 2 (doc/PREFLATE.md); pas/ppaldfc.c builds it.
+
+vendor/zlib-ng is zlib-ng 2.3.3 (https://github.com/zlib-ng/zlib-ng, (C)
+1995-2024 Jean-loup Gailly and Mark Adler and the zlib-ng contributors, zlib
+license: vendor/zlib-ng/LICENSE.md), its deflate's files unmodified, for the
+deflate recipes of kind 2's encoder 4 (doc/PREFLATE.md); pas/ppazngc.c builds
+it.
 
 vendor/zopfli is zopfli 1.0.3 (https://github.com/google/zopfli, Copyright
 2011 Google Inc., Apache License 2.0: vendor/zopfli/COPYING; its authors
@@ -3248,6 +3254,27 @@ BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
 ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--- LICENSE.md ---
+(C) 1995-2024 Jean-loup Gailly and Mark Adler
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
 
 --- COPYING ---
                                  Apache License

@@ -1,3 +1,17 @@
+### [2.24.0] - 2026-12-19
+
+**`-sa`: JNG with PPA's `ppa2`, PPA stable, a faster LZ77**
+
+- **`-sa:ppa2`** (new, in PPA 0.9.0): JNG (PNG outside, JPEG inside) and MNG files holding a JNG. The JPEG goes with PJA's model, the rest with `ppa1`'s, in one ZPAQL decoder (51,009 bytes of PCOMP), so any zpaq extracts them. `-sa` and `-sa:ppa` use it; `ppa1` hands those files to it. 13 JNG made from photos (792 KB): 74.9 %. Small JNG (a few KB) do not pay for the decoder and go as `-m` says.
+- **PPA is no longer experimental:** `ppa1` and `ppa2` are frozen (stream, what they take, ZPAQL), and `-sa` no longer warns about them (`00737`).
+- **PPA 0.9.0** (from 0.7.3): `ppa1` writes the same bytes, with the same ZPAQL; it now answers 2 ("mine, not mine to take") for JNG. Its tarball adds zlib-ng 2.3.3's deflate (zlib license), which neither codec calls.
+- **`-sa`'s LZ77 over a group's segments** (the "z" codecs) about 4 times faster, writing the same bytes: the hash table grows with the group, the hash rolls and its head is prefetched ahead, and matches compare 8 bytes at a time. 78 photos (33 MB), `-sa -t8`: compressed in 11.5 s instead of 16.2 s; the LZ77 alone 7.5 s to 1.7 s.
+- **`scanfiles`** knows `.jng` and its signature, and shows an MNG holding a JNG as `ppa2`'s.
+
+#### Checked
+
+- **Same bytes as 2.23.0** with `-sa` on PJA's five test sets (arith, corpus, gen, mpo, photos) and 78 photos, and on 3,054 synthetic cases of the LZ77 alone (also under ASan and UBSan).
+
 ### [2.23.0] - 2026-12-17
 
 **`-ma:lz6hc2`: lz6's hc v2 format; codecs up to date**
