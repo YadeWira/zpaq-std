@@ -11,6 +11,10 @@
 #### Checked
 
 - **Same bytes as 2.23.0** with `-sa` on PJA's five test sets (arith, corpus, gen, mpo, photos) and 78 photos, and on 3,054 synthetic cases of the LZ77 alone (also under ASan and UBSan).
+- **`ppa2`:** a mix of 36 files (JNG, MNG with JNG, JPEG, PNG) comes back with the plugin, without it (its ZPAQL) and with zpaq 7.15; the same bytes on Linux x64, x86 and arm64; on Windows 7 x64 and x86 it extracts the same everywhere and Linux and zpaq 7.15 read Windows 7's archive. `ppa1` writes the same bytes as with PPA 0.7.3's plugin.
+- **The battery** on the release's binary, plugins and libraries gives what 2.23.0's gave (`suite_sa` 25/25, `suite_peso` 7/7, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong); the platforms (306 cross extractions right), `-jpg` and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.23.0 gave.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins come from it.
 
 ### [2.23.0] - 2026-12-17
 
