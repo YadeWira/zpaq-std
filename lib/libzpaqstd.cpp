@@ -940,6 +940,8 @@ static int zpaqstd_corri(int argc, char **argv, intptr_t i_in, intptr_t i_out, i
 				const size_t p= a.find(':', 4);
 				const std::string lv= (p == std::string::npos) ? "" : a.substr(p + 1);
 				ma= a.substr(4, (p == std::string::npos) ? std::string::npos : p - 4);
+				if (ma == "lz6hc2") /// its name up to 2.24.0: lz6's hc v2 is -ma:lz6hc since 2.25.0 (the LZ5 v1.5 profile, -ma:lz6hc1)
+					ma= "lz6hc";
 				const std::string plug= zs_plugin_name(ma);
 				const zs_codec *zc= (plug == "") ? NULL : zs_get(plug.c_str());
 				if (lv.empty() || (lv.size() > 4) || (lv.find_first_not_of("0123456789") != std::string::npos) || (zc == NULL) || (ma == "sylz") || (ma == "sylzec") || ((ma.compare(0, 3, "lz4") == 0) && (!ma_lz4lzav(ma))))

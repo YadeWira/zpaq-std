@@ -28,7 +28,7 @@ Windows; pipes, files and sockets all work. **`zpaqstd_run` closes the three of 
   64 MiB). Without it: 16 MiB for `-m0` and `-m1`, 64 MiB for the others. Each block is compressed by
   itself, so smaller blocks use more threads and compress a little less.
 - **`-ma:<codec>:<level>`**: one of zpaq-std's `-ma` codecs written in C or C++ (zstd, lzma, flzma2,
-  uflzma2, lz, bzip2, bz2, deflate, brotli, bsc, bzip3, ppmd, kanzi, lzh, lzfse, lizard, lz5, lz6, lz6hc,
+  uflzma2, lz, bzip2, bz2, deflate, brotli, bsc, bzip3, ppmd, kanzi, lzh, lzfse, lizard, lz5, lz6, lz6hc, lz6hc1,
   snappy, hs, zxc, lz4, lz4hc, lz4f, lzav). The level is always given. A block the codec does not make
   smaller is written with the `-m` level; with lz4, lz4hc, lz4f and lzav it is stored, as zpaq-std does
   with them (lz4 1-4 fast with that acceleration, 5-12 HC; lz4hc always HC, lz4f always fast; lzav 0
