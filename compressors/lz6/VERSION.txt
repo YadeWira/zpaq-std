@@ -1,3 +1,13 @@
+lz6 v2.4.0 (tag v2.4.0, commit 271f992, 2026-12-20), https://github.com/YadeWira/lz6, from its source
+archive (sha256 9e272d65dee1b8256c1cbe0cfc0dd9e0f1bb994b18ac7efe75ab92f8ed0fbbde), in zpaq-std 2.25.0: the
+same files as 2.3.0 below; four changed (lib/lz6.h, the version; lib/lz6hc2.h, a comment; lib/entropy/lz6seq.c,
+its level 14; lib/hc2/lz6hc2_enc.c, the table of levels 11-14), copied unmodified. No format changed.
+- -ma:lz6hc (hc v2, -ma:lz6hc2 in 2.23.0 and 2.24.0): levels 11-14 write other, smaller bytes (still hc v2
+  format version 1, decoded by ZPAQLZ6HC2); levels 1-10 and 15 the bytes of 2.3.0.
+- -ma:lz6 (seq, levels 1-13) and -ma:lz6hc1 (the LZ5 v1.5 profile): the bytes of 2.3.0. lz6's level 14
+  changed, which -ma:lz6 does not use.
+What follows is the note of 2.3.0:
+
 lz6 v2.3.0 (tag v2.3.0, commit c8cc92b, 2026-12-17), https://github.com/YadeWira/lz6, from its source
 archive (sha256 350189cde1090d8bcd612bbf6c8f445e06ff6b0c3a98f4a82d13a09d7a63f043), copied unmodified, in
 zpaq-std 2.23.0 (after 2.1.0): lib/lz6.c, lz6.h, lz6hc.c, lz6hc.h, lz6common.h, mem.h, LICENSE, lz6hc2.h,

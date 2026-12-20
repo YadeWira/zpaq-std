@@ -62,7 +62,7 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 | `-ma:lz4` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.11.1 | 1–12 | 9 |
 | `-ma:lzav` | [LZAV](https://github.com/avaneev/lzav) 7.2 | 0–1 | 1 |
 | `-ma:lz5` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.6 | 1–15 | 9 |
-| `-ma:lz6` / `lz6hc` / `lz6hc1` | [lz6](https://github.com/YadeWira/lz6) 2.3.0 | 1–13 / 1–15 / 0–15 | 7 / 9 / 0 |
+| `-ma:lz6` / `lz6hc` / `lz6hc1` | [lz6](https://github.com/YadeWira/lz6) 2.4.0 | 1–13 / 1–15 / 0–15 | 7 / 9 / 0 |
 | `-ma:lizard` | [lizard-ex](https://github.com/YadeWira/lizard-ex) 2.4.0 | 10–49 | 17 |
 | `-ma:snappy` | [Snappy](https://github.com/google/snappy) 1.3.1 | 1–2 | 2 |
 | `-ma:lzfse` | [lzfse-ex](https://github.com/YadeWira/lzfse-ex) 1.0.4 | 0–1 | 1 |
