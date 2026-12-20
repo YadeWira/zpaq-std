@@ -97,7 +97,12 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 |---|---|---|
 | `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.18 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
 | `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.0 | PNG, APNG, MNG, JNG |
-| `-sa:poa` (experimental) | [POA](https://github.com/YadeWira/POA) 0.4.0 | Ogg Vorbis |
+
+#### Experimental
+
+| Switch | Plugin | Takes |
+|---|---|---|
+| `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.4.0 | Ogg Vorbis |
 
 For JPEG, `-sa` is about as small as zpaqfranz's `-jpg` (Komla, also in zpaq-std) and
 extracts faster. `scanfiles <folder>` shows which codec would take what. More:
