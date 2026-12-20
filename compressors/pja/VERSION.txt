@@ -1,3 +1,13 @@
+PJA 0.9.19 (tag v0.9.19, commit bb89f05), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.19-zpaqstd.tar.gz (sha256
+d98ea2f838b646d0b213638d86270b3d4d0ee5622cd7bbe2f5ac0fb075aef4ab), copied unmodified.
+In zpaq-std 2.25.0. The same 31 codecs, streams and ZPAQL as 0.9.18 (the same archives); less memory:
+extracting 35 photos 1.14 GB -> 853 MB and faster, compressing a 13 MP photo 372 -> 216 MB (PJA's figures).
+Six files change (pjaarith, pjacodec, pjajpeg, pjamodel, pjasysc.c, pjav7c.c); none added or removed.
+The PJA_COMMIT of 2.23.0 and 2.24.0 (978faeb) was not v0.9.18's commit (b58879e); fixed here.
+
+What follows is the note of 0.9.18:
+
 PJA 0.9.18 (tag v0.9.18, commit b58879e), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.18-zpaqstd.tar.gz (sha256
 9e8774a09baedbb2d174f9af87e451647fb94a23b391c33b3bcc63daa08db799), copied unmodified.
