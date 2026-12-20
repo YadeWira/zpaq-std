@@ -68,13 +68,19 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 | `-ma:lzfse` | [lzfse-ex](https://github.com/YadeWira/lzfse-ex) 1.0.4 | 0–1 | 1 |
 | `-ma:hs` | [heatshrink-ex](https://github.com/YadeWira/heatshrink-ex) 0.7.2 | 0–2 | 1 |
 | `-ma:sylz` / `sylzec` | [sylz](https://github.com/YadeWira/syc) (syc v1.0.0), plugin only | 0–10 | 1 |
-| `-ma:bz2` (experimental) | [bz2-ng](https://github.com/tfenne/bz2-ng) 517948e | 1–9 | 9 |
+
+#### Experimental
+
+Their encoder may still change between releases; what is already written stays readable
+([issue #3](https://github.com/YadeWira/zpaq-std/issues/3)).
+
+| Switch | Library | Levels | Default |
+|---|---|---|---|
+| `-ma:bz2` | [bz2-ng](https://github.com/tfenne/bz2-ng) 517948e | 1–9 | 9 |
 
 `codecinfo` lists them; `codecinfo <codec>` shows its card. What each level means:
 [wiki: Usage](https://github.com/YadeWira/zpaq-std/wiki/Usage#codec-notes) and
 [wiki: Portable codecs](https://github.com/YadeWira/zpaq-std/wiki/Portable-codecs).
-Experimental means its encoder may still change; what is written stays readable
-([issue #3](https://github.com/YadeWira/zpaq-std/issues/3)).
 
 ## Specific algorithms: `-sa`
 
