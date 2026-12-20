@@ -79,7 +79,7 @@ BUNDLED = [
      ['compressors/ppa/LICENSE', 'compressors/ppa/NOTICE', 'compressors/ppa/vendor/libdeflate/COPYING',
       'compressors/ppa/vendor/zlib-ng/LICENSE.md',
       'compressors/ppa/vendor/zopfli/COPYING', 'compressors/ppa/vendor/zopfli/CONTRIBUTORS'],
-     'The -sa codecs ppa1 (PNG, APNG, MNG) and ppa2 (JNG, MNG with JNG). Free Pascal and C, built only as a plugin\n'
+     'The -sa codecs ppa3 and ppa1 (PNG, APNG, MNG) and ppa2 (JNG, MNG with JNG). Free Pascal and C, built only as a plugin\n'
      '(codecs/ppa.dll or ppa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (zlib; its own copies of PJA in vendor/pja, for\n'
      'ppa2\'s JPEG, and of libdeflate\'s, zlib-ng\'s and zopfli\'s deflate in vendor/libdeflate,\n'
