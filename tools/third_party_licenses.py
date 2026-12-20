@@ -75,7 +75,7 @@ BUNDLED = [
      'pja2k (JPEG 2000). Free Pascal and C, built only as a plugin\n'
      '(codecs/pja.dll or pja.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (IJG, CharLS, OpenJPH).'),
-    ('PPA', '0.9.0', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT), of zlib-ng 2.3.3\'s deflate (zlib license) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
+    ('PPA', '0.9.2', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT), of zlib-ng 2.3.3\'s deflate (zlib license) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
      ['compressors/ppa/LICENSE', 'compressors/ppa/NOTICE', 'compressors/ppa/vendor/libdeflate/COPYING',
       'compressors/ppa/vendor/zlib-ng/LICENSE.md',
       'compressors/ppa/vendor/zopfli/COPYING', 'compressors/ppa/vendor/zopfli/CONTRIBUTORS'],

@@ -96,7 +96,7 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 | Switch | Plugin | Takes |
 |---|---|---|
 | `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.19 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
-| `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.0 | PNG, APNG, MNG, JNG |
+| `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.2 | PNG, APNG, MNG, JNG |
 
 #### Experimental
 

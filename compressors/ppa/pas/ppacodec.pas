@@ -45,10 +45,18 @@ const
     zopfli (encoder 3); 6, and zopfli's variant 1 (the Rust port: oxipng's
     --zopfli); 7, and the Adam7 model (MODE_ADAM), the slow model's second
     form (SLOW7_VERSION) and kind 2's zlib-ng (encoder 4), written when an
-    image takes the slow or the Adam7 model or its recipe is zlib-ng's. }
-  STREAM_VERSION = 7;
+    image takes the slow or the Adam7 model or its recipe is zlib-ng's;
+    8, an interlaced image of 8- or 16-bit samples coded as the same image
+    not interlaced (FLAT_VERSION), its passes' filters in the structure,
+    and the slow model's 16-bit model of RGB and RGBA taking blue by green
+    and red (SLOW8_VERSION), written when an image is so or takes it. }
+  STREAM_VERSION = 8;
   { the first version with the Adam7 model }
   ADAM_VERSION = 7;
+  { the first version whose interlaced images may be coded flat: each
+    image stream's parameters in the structure end with a byte, 1 for such
+    an image (then its passes' filters: their count and the bytes), else 0 }
+  FLAT_VERSION = 8;
   { the oldest version Compress writes: what every file needs (version 1's
     static model is not written any more). A file writes the oldest
     version that holds everything in it, so a file the zlib parameters
@@ -108,6 +116,11 @@ const
   { the Adam7 model (ppamodel.CodeImageAdam): an interlaced image of 8- or
     16-bit samples, from stream version 7 }
   MODE_ADAM = 5;
+  { Compress's model for the zpaq-std plugin's ppa3: each image the static
+    model or the fast one, whichever codes ChooseModel's sample smaller
+    (never the slow one; an image neither takes goes as the slow one would,
+    which ppa3 refuses) }
+  MODEL_SMALLER = -2;
   MODE_NAMES: array[MODE_BYTES..MODE_ADAM] of string = ('bytes', 'slow model', 'JPEG (PJA)', 'fast model',
     'static model', 'Adam7 model');
 
@@ -386,6 +399,8 @@ type
     z: TZStream;          { encoder: the decoded stream }
     px: TPixels;          { encoder: the image }
     jpeg: TBytes;         { encoder: PJA's stream of a JNG's JPEG }
+    flat: Boolean;        { an interlaced image coded flat (px: Flatten's) }
+    ilFilters: TBytes;    { then the passes' filters }
   end;
 
 { Whether stream s is a JNG's JPEG that PJA's codec takes and makes smaller
@@ -430,13 +445,14 @@ end;
   more than STATIC_LOSS percent larger than the fast one (drawings); then
   the slow one if it is SLOW_GAIN percent smaller than the fast one, else
   the fast one. Photographs take the static model. }
-function ChooseModel(var px: TPixels; level: Integer; adam: Boolean; maxVersion: Integer): Integer;
+function ChooseModel(var px: TPixels; level: Integer; adam: Boolean; maxVersion: Integer;
+  smaller: Boolean = False): Integer;
 var y0, rows, rb, h: SizeInt; e: TArithEncoder; sStatic, sFast, sSlow: SizeInt; slow: Boolean;
 begin
   Result := MODE_FAST;
   rb := px.passes[0].rowBytes; h := px.passes[0].height;
   if (rb = 0) or (h = 0) then Exit;
-  slow := level >= LEVEL_DEFAULT;
+  slow := (level >= LEVEL_DEFAULT) and not smaller;
   if Length(px.passes) <> 1 then begin
     { interlaced: no band to take, the whole image or nothing }
     if FilteredSize(px) > INTERLACED_TRY_BYTES then Exit(MODE_STATIC);
@@ -448,6 +464,11 @@ begin
   end;
   e.Init; CodeImageFast(px, y0, rows, @e, nil); sFast := Length(e.Finish);
   { a small image: its tables would weigh, and its time does not matter }
+  if smaller then begin
+    { MODEL_SMALLER: whichever is smaller, whatever the image's size }
+    if Length(EncodeImageStatic(px, y0, rows)) <= sFast then Result := MODE_STATIC;
+    Exit;
+  end;
   if FilteredSize(px) >= STATIC_MIN_BYTES then begin
     sStatic := Length(EncodeImageStatic(px, y0, rows));
     if Int64(sStatic) * 100 <= Int64(sFast) * (100 + STATIC_LOSS[level]) then Exit(MODE_STATIC);
@@ -507,9 +528,9 @@ begin
 end;
 
 function PlanImage(const p: TPng; s: SizeInt; model, maxVersion, threads, level: Integer; out plan: TStreamPlan): Boolean;
-var info: TImageInfo; a: TBytes; adam: Boolean;
+var info: TImageInfo; a: TBytes; adam: Boolean; flatPx: TPixels;
 begin
-  if model < 0 then model := TestModel;
+  if model = -1 then model := TestModel;
   Result := False;
   plan := Default(TStreamPlan);
   plan.mode := MODE_BYTES;
@@ -525,9 +546,23 @@ begin
   if FindRecipe(a, plan.z, plan.recipe, MaxRecipeKind(maxVersion), threads, MaxRecipeEncoder(maxVersion),
     ZOP_MAX_BY_LEVEL[level], MaxZopVariant(maxVersion), RowRuns(plan.px)) <> dsOk then Exit;
   if RecipeVersion(plan.recipe) > maxVersion then Exit;
+  { an interlaced image of whole bytes a pixel: its pixels coded in raster
+    order, as the same image not interlaced (neighbours of the image, not of
+    the pass, for every model), the passes' filters kept apart; unless the
+    Adam7 model is asked for (the tests') }
+  if (maxVersion >= FLAT_VERSION) and (model <> MODE_ADAM) and (info.interlace = 1) and (info.depth >= 8) then begin
+    plan.ilFilters := plan.px.filters;
+    if not Flatten(plan.px, flatPx) then Exit;
+    plan.px := flatPx;
+    plan.flat := True;
+    info.interlace := 0;
+  end;
   { a model given takes every image it can (ChooseModel's trials skipped) }
   adam := (maxVersion >= ADAM_VERSION) and AdamFits(plan.px);
-  if (model = MODE_IMAGE) or ((model in [MODE_FAST, MODE_STATIC]) and FastEligible(info)) or
+  if model = MODEL_SMALLER then begin
+    if FastEligible(info) then plan.mode := ChooseModel(plan.px, LEVEL_FASTEST, False, maxVersion, True)
+    else plan.mode := MODE_IMAGE;
+  end else if (model = MODE_IMAGE) or ((model in [MODE_FAST, MODE_STATIC]) and FastEligible(info)) or
      ((model = MODE_ADAM) and adam) then
     plan.mode := model
   else if (level <> LEVEL_MAX) and FastEligible(info) then plan.mode := ChooseModel(plan.px, level, adam, maxVersion)
@@ -598,10 +633,15 @@ var
       if plans[s].mode in IMAGE_MODES then begin
         Result := Max(Result, RecipeVersion(plans[s].recipe));
         if plans[s].mode = MODE_ADAM then Result := Max(Result, ADAM_VERSION);
+        if plans[s].flat then Result := Max(Result, FLAT_VERSION);
         { an image with the slow model: coded with the slow model of the
           newest version allowed (CodeBand) }
         if (plans[s].mode = MODE_IMAGE) and (maxVersion >= SLOW7_VERSION) then
           Result := Max(Result, SLOW7_VERSION);
+        { and its 16-bit model of RGB and RGBA, version 8's }
+        if (plans[s].mode = MODE_IMAGE) and (maxVersion >= SLOW8_VERSION) and (plans[s].px.info.depth = 16) and
+           (plans[s].px.info.colorType in [2, 6]) then
+          Result := Max(Result, SLOW8_VERSION);
       end;
   end;
 
@@ -646,6 +686,10 @@ var
             rb := RecipeBytesV2(recipe);
           w.PutBytes(rb, 0, Length(rb));
           w.PutVar(Length(px.tail)); w.PutBytes(px.tail, 0, Length(px.tail));
+          if ver >= FLAT_VERSION then begin
+            w.Put(Ord(flat));
+            if flat then begin w.PutVar(Length(ilFilters)); w.PutBytes(ilFilters, 0, Length(ilFilters)); end;
+          end;
         end;
     end;
     Result := w.Bytes;
@@ -733,6 +777,8 @@ begin
   for s := 0 to High(p.streams) do
     if plans[s].mode in IMAGE_MODES then begin
       Inc(total, FilteredSize(plans[s].px) + Int64(Length(plans[s].px.tail)));
+      { a flat image: the interlaced one's size, as the decompressor counts }
+      if plans[s].flat then Inc(total, Length(plans[s].ilFilters) - Length(plans[s].px.filters));
       if total > MAX_TOTAL_IMAGE_BYTES then begin
         plans[s].mode := MODE_BYTES;
         plans[s].px := Default(TPixels);
@@ -796,7 +842,8 @@ begin
       plans[s].z := Default(TZStream);
       grew := True;
     end;
-  if model >= 0 then begin
+  { MODEL_SMALLER (ppa3) is a model given as well }
+  if (model >= 0) or (model = MODEL_SMALLER) then begin
     for s := 0 to High(p.streams) do
       if (plans[s].mode in IMAGE_MODES) and ((coded[s] > Int64(Length(p.streams[s].data)) * 5 div 4 + 4096) or
           ((Length(p.streams[s].data) >= 65536) and (coded[s] >= Length(p.streams[s].data)))) then begin
@@ -824,11 +871,12 @@ begin
       SetLength(jpegLens, Length(jpegLens) + 1);
       jpegLens[High(jpegLens)] := Length(plans[s].jpeg);
     end;
-  if (model >= 0) and not KeepGivenModel then begin
+  if ((model >= 0) or (model = MODEL_SMALLER)) and not KeepGivenModel then begin
     drop := nil; SetLength(drop, Length(p.streams));
     anyDrop := False;
     for s := 0 to High(p.streams) do
-      if (plans[s].mode = model) and (coded[s] >= Length(p.streams[s].data)) then begin
+      if ((plans[s].mode = model) or ((model = MODEL_SMALLER) and (plans[s].mode in [MODE_STATIC, MODE_FAST]))) and
+         (coded[s] >= Length(p.streams[s].data)) then begin
         drop[s] := True; anyDrop := True;
       end;
     if anyDrop then begin
@@ -963,6 +1011,14 @@ begin
   Result := True;
 end;
 
+{ the image a flat image's model sees: info not interlaced; False for one
+  that may not be flat (not interlaced, fewer than 8 bits a sample) }
+function FlatInfo(var info: TImageInfo): Boolean;
+begin
+  Result := (info.interlace = 1) and (info.depth >= 8);
+  info.interlace := 0;
+end;
+
 function DecompressRaw(const stream: TBytes; maxOut: Int64; out data: TBytes; out why: string;
   threads: Integer; stages: Boolean; known: PKnownStreams; out future: Boolean; est: Pointer): Boolean;
 var
@@ -974,6 +1030,7 @@ var
   modes: array of Integer; recipes: array of TDeflRecipe; pxTails: array of TBytes;
   recipeRaw: array of TBytes; rpos: SizeInt;
   streamLen: array of Int64;
+  flats: array of Boolean; ilFilters: array of TBytes; il: TPixels;
   info: TImageInfo; pxs: array of TPixels; plains: array of TBytes;
   maxSmall: Int64;
   nSubs: Int64; subLen, subPos: array of Int64;
@@ -1123,6 +1180,8 @@ begin
   recipeRaw := nil; SetLength(recipeRaw, nStreams);
   pxTails := nil; SetLength(pxTails, nStreams);
   streamLen := nil; SetLength(streamLen, nStreams);
+  flats := nil; SetLength(flats, nStreams);
+  ilFilters := nil; SetLength(ilFilters, nStreams);
   for i := 0 to nChunks - 1 do
     with p.chunks[i] do
       if stream >= 0 then begin
@@ -1156,6 +1215,19 @@ begin
       len := r.GetVar(MAX_IMAGE_BYTES);
       pxTails[s] := r.GetBytes(len);
       if not r.ok then Exit(Bad('bad structure'));
+      if stream[0] >= FLAT_VERSION then begin
+        i := r.Get;
+        if not r.ok or (i > 1) then Exit(Bad('bad structure'));
+        flats[s] := i = 1;
+        if flats[s] then begin
+          { the passes' filters, as many as the image's lines (checked
+            against its layout), each up to 4 (Reinterlace) }
+          if modes[s] = MODE_ADAM then Exit(Bad('bad structure'));
+          len := r.GetVar(Length(meta));
+          ilFilters[s] := r.GetBytes(len);
+          if not r.ok then Exit(Bad('bad structure'));
+        end;
+      end;
     end;
   end;
   if r.pos <> Length(meta) then Exit(Bad('bad structure'));
@@ -1167,6 +1239,9 @@ begin
     for s := 0 to nStreams - 1 do
       if modes[s] in IMAGE_MODES then begin
         if not StreamImage(p, s, info) or not LayoutSize(info, imgSize) then Exit(Bad('bad image header'));
+        if flats[s] then begin
+          if not FlatInfo(info) or not LayoutSize(info, imgSize) then Exit(Bad('bad structure'));
+        end;
         nBands := 1; bandLen := imgSize;
         if info.interlace = 0 then begin
           nb := imgSize div BandBytes;
@@ -1226,6 +1301,8 @@ begin
         if RecipeVersion(recipes[s]) > stream[0] then Exit(Bad('bad deflate recipe'));
         recipeRaw[s] := nil;
       end;
+      { a flat image: the model's layout, that of the image not interlaced }
+      if flats[s] and not FlatInfo(info) then Exit(Bad('bad structure'));
       if not InitLayout(info, pxs[s]) then Exit(Bad('bad image header'));
       Inc(nJobs, BandCount(pxs[s]));
     end;
@@ -1254,8 +1331,15 @@ begin
   if stages then StageEnter(stRebuild);
   for s := 0 to nStreams - 1 do
     if modes[s] in IMAGE_MODES then begin
+      if flats[s] then begin
+        { the flat image's pixels back into the passes, with their filters }
+        if not StreamImage(p, s, info) or not InitLayout(info, il) then Exit(Bad('bad image header'));
+        if not Reinterlace(pxs[s], ilFilters[s], il) then Exit(Bad('bad structure'));
+        pxs[s] := il; il := Default(TPixels);
+        ilFilters[s] := nil;
+      end;
       pxs[s].tail := pxTails[s];
-      plains[s] := Refilter(pxs[s]);
+      plains[s] := Refilter(pxs[s], threads);
       pxs[s] := Default(TPixels);
     end;
   { then each image's deflate stream, zlib's choices written: independent,
