@@ -1,3 +1,10 @@
+lz6 v2.5.0 (tag v2.5.0, commit fff97bf, 2026-12-20), https://github.com/YadeWira/lz6, from its source
+archive (sha256 4fb7b94cd9e4a6bbd52a6241a5e528ae5fa3308d482e897e86fa852999482d57), in zpaq-std 2.25.0: the
+files of 2.4.0 below; three changed (lib/lz6.h, the version; lib/entropy/lz6seq.c and lz6rcopt.h, the speed
+of the seq engine's levels 14 and 15, which -ma:lz6 does not use), copied unmodified. No format changed;
+-ma:lz6, -ma:lz6hc1 and -ma:lz6hc write the bytes of 2.4.0 (checked).
+What follows is the note of 2.4.0:
+
 lz6 v2.4.0 (tag v2.4.0, commit 271f992, 2026-12-20), https://github.com/YadeWira/lz6, from its source
 archive (sha256 9e272d65dee1b8256c1cbe0cfc0dd9e0f1bb994b18ac7efe75ab92f8ed0fbbde), in zpaq-std 2.25.0: the
 same files as 2.3.0 below; four changed (lib/lz6.h, the version; lib/lz6hc2.h, a comment; lib/entropy/lz6seq.c,

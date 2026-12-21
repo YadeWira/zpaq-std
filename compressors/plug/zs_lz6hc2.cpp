@@ -92,4 +92,4 @@ static long long zs_decompress(const void* src, size_t n, void* dst, size_t cap,
 	return (long long)o;
 }
 
-ZS_DEFINE_CODEC(lz6hc2, "lz6 v2.4.0 (hc v2)", 1, 15, zs_bound, zs_compress, zs_decompress, nullptr, nullptr)
+ZS_DEFINE_CODEC(lz6hc2, "lz6 v2.5.0 (hc v2)", 1, 15, zs_bound, zs_compress, zs_decompress, nullptr, nullptr)
