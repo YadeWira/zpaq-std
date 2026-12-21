@@ -20,7 +20,10 @@
 - **The fusion:** 25 methods (`-m0` to `-m8`, `-ma`, `-sa` with pja, poa1, ppa3 and `+rcmd`, `-compress`) write the same bytes as before it; `password` on a multipart, a `-chunk` multipart and a backup with Franzen, and `makebackup -verify`, extract the originals; `t` on a good, damaged and truncated archive gives 0, 2 and 2 on Linux x64, x86, arm64 and Windows x64, x86. ZF checked hard links, `password`, `makebackup`, `-tar` and 30 old bug cases: no difference but the banner.
 - **lz6's names** write the bytes of their old names, in the full build, the plugins and the library; zpaq 7.15 reads them.
 - **`ppa3`:** extracts with the plugin, without it (its ZPAQL) and with zpaq 7.15; the same bytes on Linux x64, x86, arm64 and Windows 7 x64, x86.
-- **`poa1`:** 18 Ogg files from a corpus (10 taken, 8.94 to 7.58 MB) extract with the plugin and with zpaq 7.15.
+- **`poa1`:** 18 Ogg files from a corpus (10 taken, 8.94 to 7.58 MB) come back with the plugin, without it (its ZPAQL) and with zpaq 7.15; the same bytes on Linux x64, x86 and arm64, and on Windows 7 x64 and x86 every cross extraction is right and Linux and zpaq 7.15 read Windows 7's archive.
+- **The battery** on the release's binary, plugins and libraries gives what 2.24.0's gave (`suite_sa` 25/25, `suite_peso` 7/7, `suite_robust` and `suite_cmds` with the new report, `suite_lib` and `lib_par` normal and without bzip3: 0 wrong; plzo's model 5/5); the platforms (306 cross extractions right), `-jpg` and the hard link cases too. PNG with `-sa`: 1,282,681 bytes with 2.24.0, 1,158,062 with `ppa3`.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.24.0 gave.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins (POA's too) come from it.
 
 ### [2.24.0] - 2026-12-19
 
