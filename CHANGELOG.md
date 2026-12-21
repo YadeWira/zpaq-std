@@ -1,3 +1,27 @@
+### [2.25.0] - 2026-12-21
+
+**zpaqfranz 66.6; `-sa:ppa3` and `-sa:poa1`; lz6's new names**
+
+- **zpaqfranz 66.6** (from 66.2), its open source merged:
+  - `password` adds, changes or removes the AES and Franzen passwords of any archive: single, multipart (`-chunk` too) or backup. The output is `-to`, of the same kind; the source is not touched.
+  - **`makebackup`** (new): any archive becomes a backup (parts, index, `_backup.txt`), or the index and the `_backup.txt` of a backup are made again in place (`-force`).
+  - **One report for every test** (`t`, `pp`, `p`, `tw`, `v`, `c`, `sync`, `testbackup`), the verdict on its last line. It replaces our `VERDICT: WITH ERRORS` line; the exit codes are the same (0 good, 2 damaged).
+  - `-wim` reads only the last version of the index; `pp` and `tw` with little memory on Linux; the 32 bit Windows build shows local time; `-fastadd` with `-image` fixes; `mount` reviewed; `-ramsize`; the help's Manager category.
+  - Spanish and Portuguese help for the new and changed lines.
+- **`-sa:ppa3`** (new, in PPA 0.9.2, stable): the same PNG, APNG and MNG files as `ppa1`, each image with PPA's static or fast model, whichever is smaller (up to 6 MiB of image a file; bigger ones go to `ppa1`). `-sa` and `-sa:ppa` try it before `ppa1`. `ppa1` and `ppa2` write the same bytes as 2.24.0.
+- **`-sa:poa1`** (new, experimental, POA 0.4.0): Ogg files with Vorbis audio, with a ZPAQL decoder of 33,114 bytes (slow without the plugin, about 66 KB/s in zpaq 7.15, so a group is kept to 4 MiB). Other Ogg (Opus, FLAC, Speex, Theora) is left to `-m`. Built only as a plugin (extra-codecs).
+- **lz6's names:** `-ma:lz6hc` is now the hc v2 format (until now `-ma:lz6hc2`, still accepted), and the LZ5 v1.5 profile is `-ma:lz6hc1` (until now `-ma:lz6hc`). Only the switch names change: the same bytes, and every archive reads as before. In a plugin's `+rcmd` list the names keep their old meaning.
+- **lz6 2.5.0** (from 2.3.0): `-ma:lz6hc` levels 11 to 14 write smaller blocks; everything else the same bytes.
+- **PJA 0.9.19** (from 0.9.18): the same codecs, streams and ZPAQL; less memory to extract.
+- **`scanfiles`** knows Ogg with Vorbis (`poa1`) and names `ppa3` for PNG and MNG.
+
+#### Checked
+
+- **The fusion:** 25 methods (`-m0` to `-m8`, `-ma`, `-sa` with pja, poa1, ppa3 and `+rcmd`, `-compress`) write the same bytes as before it; `password` on a multipart, a `-chunk` multipart and a backup with Franzen, and `makebackup -verify`, extract the originals; `t` on a good, damaged and truncated archive gives 0, 2 and 2 on Linux x64, x86, arm64 and Windows x64, x86. ZF checked hard links, `password`, `makebackup`, `-tar` and 30 old bug cases: no difference but the banner.
+- **lz6's names** write the bytes of their old names, in the full build, the plugins and the library; zpaq 7.15 reads them.
+- **`ppa3`:** extracts with the plugin, without it (its ZPAQL) and with zpaq 7.15; the same bytes on Linux x64, x86, arm64 and Windows 7 x64, x86.
+- **`poa1`:** 18 Ogg files from a corpus (10 taken, 8.94 to 7.58 MB) extract with the plugin and with zpaq 7.15.
+
 ### [2.24.0] - 2026-12-19
 
 **`-sa`: JNG with PPA's `ppa2`, PPA stable, a faster LZ77**
