@@ -43,7 +43,7 @@ T $Z sum "$d/src";             ok sum "hash+dupes+SHA256 global" $? "global=$(G 
 T $Z count "$d/src/*.md" 0;    ok count "contar cadenas" $? "lineas=$(wc -l<$O)" OK
 
 ########## verificacion profunda del archivo ##########
-T $Z t "$d/a.zpaq";            ok t "test normal" $? "veredicto=$(G 'VERDICT')" OK
+T $Z t "$d/a.zpaq";            ok t "test normal" $? "veredicto=$(G 'VERDICT|^GOOD: ')" OK
 T $Z p "$d/a.zpaq";            ok p "test PARANOICO (decompresor de referencia)" $? "lineas=$(wc -l<$O)" OK
 T $Z pp "$d/a.zpaq";           ok pp "test paranoico de hashes" $? "lineas=$(wc -l<$O)" OK
 T $Z collision "$d/a.zpaq";    ok collision "buscar colisiones SHA-1" $? "lineas=$(wc -l<$O)" OK

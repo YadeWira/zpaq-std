@@ -22,7 +22,7 @@ for off in 100 500 2000 $((SZ/4)) $((SZ/2)) $((SZ*3/4)) $((SZ-300)) $((SZ-50)); 
   python3 -c "
 d=bytearray(open('$d/c.zpaq','rb').read()); d[$off]^=0xFF; open('$d/c.zpaq','wb').write(d)"
   T $Z t "$d/c.zpaq"; r=$?
-  v=$(grep -oE 'VERDICT[^(]*' $O | head -1 | tr -s ' ')
+  v=$(grep -oE 'VERDICT[^(]*|(GOOD|ERROR|WARNING): [^(]*' $O | tail -1 | tr -s ' ')  # 66.6: the report of the test ends with its verdict
   det=$(grep -cE 'corrupted|error|ERROR' $O)
   ok corrupcion "byte $off invertido" "$r" "lineas_error=$det" "$([ $r -ne 0 ] && echo DETECTADO || echo NO-DETECTADO) | $v"
 done
