@@ -603,7 +603,7 @@ plugins:
 #   Linux AArch64 FPC=.../ppca64 FPCUNITS=-Fu.../aarch64-linux (CROSS_COMPILE=aarch64-linux-gnu-)
 FPC ?= fpc
 FPCUNITS ?=
-FPC_PLUGIN_CODECS := sylz pja ppa poa
+FPC_PLUGIN_CODECS := sylz pja ppa poa pmpa
 FPC_PLUGIN_FILES := $(addprefix plugins/codecs/,$(addsuffix $(PLUGEXT),$(FPC_PLUGIN_CODECS)))
 ifneq (,$(findstring x86_64-w64-mingw32,$(CROSS_COMPILE)))
   FPCTARGET := -Twin64
@@ -682,6 +682,22 @@ plugins/codecs/poa$(PLUGEXT): $(POASRC)
 	  -Fucompressors/poa/vendor/ppa/pas -Ficompressors/poa/vendor/ppa/pas \
 	  -FUplugins/fpc-poa -Foplugins/fpc-poa -oplugins/fpc-poa/poa$(PLUGEXT) compressors/poa/pas/plugin/poa_zpaqstd.pas
 	mv -f plugins/fpc-poa/poa$(PLUGEXT) $@
+
+# PMPA (-sa: pmpa1, MPEG audio), as its compressors/pmpa/pas/plugin/build.sh builds it: its build_c.sh makes the C
+# parts of the three (its own, vendor/ppa's and vendor/ppa/vendor/pja's), then fpc. PMPA_COMMIT is what its card shows
+# (the commit of PMPA's tag: change it with each version). Always named pmpa$(PLUGEXT) here, as poa's
+PMPAPJA := compressors/pmpa/vendor/ppa/vendor/pja/pas
+PMPASRC := $(wildcard compressors/pmpa/pas/*.pas compressors/pmpa/pas/*.inc compressors/pmpa/pas/*.c compressors/pmpa/pas/*.sh compressors/pmpa/pas/plugin/*.pas \
+  compressors/pmpa/pas/plugin/*.inc compressors/pmpa/vendor/ppa/pas/*.pas compressors/pmpa/vendor/ppa/pas/*.inc compressors/pmpa/vendor/ppa/pas/*.c \
+  compressors/pmpa/vendor/ppa/pas/*.h $(PMPAPJA)/*.pas $(PMPAPJA)/*.inc $(PMPAPJA)/*.c $(PMPAPJA)/*.h)
+plugins/codecs/pmpa$(PLUGEXT): $(PMPASRC)
+	@mkdir -p plugins/codecs plugins/fpc-pmpa
+	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pmpa/pas/build_c.sh plugins/fpc-pmpa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
+	PMPA_COMMIT=0da38bf $(FPC) -O3 -dPMPA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pmpa/pas -Ficompressors/pmpa/pas \
+	  -Fucompressors/pmpa/pas/plugin -Ficompressors/pmpa/pas/plugin -Fu$(PMPAPJA) -Fi$(PMPAPJA) \
+	  -Fucompressors/pmpa/vendor/ppa/pas -Ficompressors/pmpa/vendor/ppa/pas \
+	  -FUplugins/fpc-pmpa -Foplugins/fpc-pmpa -oplugins/fpc-pmpa/pmpa$(PLUGEXT) compressors/pmpa/pas/plugin/pmpa_zpaqstd.pas
+	mv -f plugins/fpc-pmpa/pmpa$(PLUGEXT) $@
 
 compressors/plug/zs_%.o: compressors/plug/zs_%.cpp compressors/plug/zs_codec.h compressors/plug/zs_plugin.h
 	$(CXX) $(ZPAQ_CXXFLAGS) $(PLUGINC_$*) -c $< -o $@

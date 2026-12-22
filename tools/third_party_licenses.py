@@ -90,6 +90,12 @@ BUNDLED = [
      '(codecs/poa.dll or poa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (BSD licences in doc/; its own copies of PJA and PPA in\n'
      'vendor/, for cover art, which poa1 never calls).'),
+    ('PMPA', '0.9.2', 'MIT; copies of PPA and PJA (MIT), with PPA\'s libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
+     ['compressors/pmpa/LICENSE', 'compressors/pmpa/NOTICE'] + ['compressors/pmpa/vendor/ppa/' + f for f in (
+      'NOTICE', 'vendor/pja/NOTICE', 'vendor/libdeflate/COPYING', 'vendor/zlib-ng/LICENSE.md', 'vendor/zopfli/COPYING', 'vendor/zopfli/CONTRIBUTORS')],
+     'The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3), experimental. Free Pascal and C, built only as a plugin\n'
+     '(codecs/pmpa.dll or pmpa.so): it is in the extra-codecs and plugins downloads, not in\n'
+     'the full program. Its copies of PPA and PJA in vendor/ are for cover art, which pmpa1 never calls.'),
     ('ZPAQLZMA decoder', '-', 'see text', 'kaitz', ['compressors/zpaqlzma/LICENSE'],
      'The ZPAQL program that decodes -ma:lzma blocks in any zpaq.'),
 ]

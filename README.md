@@ -2,7 +2,7 @@
 
 **A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 66.2.**
 
-A deduplicated, multi-version archiver (originally [zpaq](http://mattmahoney.net/dc/zpaq.html) by Matt Mahoney, most of the code via Franco Corbelli's `zpaqfranz`), with **23 bundled compression libraries** you pick per archive (`-ma`), lossless recompression of **JPEG, JPEG 2000, PNG and Ogg Vorbis** (`-sa`), and **no system dependencies**.
+A deduplicated, multi-version archiver (originally [zpaq](http://mattmahoney.net/dc/zpaq.html) by Matt Mahoney, most of the code via Franco Corbelli's `zpaqfranz`), with **23 bundled compression libraries** you pick per archive (`-ma`), lossless recompression of **JPEG, JPEG 2000, PNG, Ogg Vorbis and MP3** (`-sa`), and **no system dependencies**.
 
 Think of it as a single-file "Time Machine": every run adds only what changed, so 5 daily backups of the same data cost about **the same space as 1**. The archive is **append-only**, so `rsync --append` sends only what was added.
 
@@ -103,6 +103,7 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 | Switch | Plugin | Takes |
 |---|---|---|
 | `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.4.0 | Ogg Vorbis |
+| `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.2 | MP1, MP2, MP3 |
 
 For JPEG, `-sa` is about as small as zpaqfranz's `-jpg` (Komla, also in zpaq-std) and
 extracts faster. `scanfiles <folder>` shows which codec would take what. More:

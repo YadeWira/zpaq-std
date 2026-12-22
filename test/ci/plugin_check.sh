@@ -1,5 +1,5 @@
 #!/bin/bash
-# CI: the Free Pascal plugins (sylz with sylzec, pja, ppa and poa), built with make fpc-plugins,
+# CI: the Free Pascal plugins (sylz with sylzec, pja, ppa, poa and pmpa), built with make fpc-plugins,
 # load in the full program, and sylz and sylzec compress and extract a fixed tree at
 # several levels. The archives' SHA-256 go to plughashes-<platform>.txt, for
 # same_bytes.sh. pja: its ten codecs (five and their z variants) must be listed by codecinfo.
@@ -9,7 +9,7 @@ set -u
 Z=$1; C=$2; PLAT=$3
 W=ci-plug; rm -rf "$W"; mkdir -p "$W/codecs" "$W/data/sub"
 cp "$Z" "$W/zpaq-std"; cp "$C"/sylz.* "$W/codecs/"; [ -n "${NOPJA:-}" ] || cp "$C"/pja.* "$W/codecs/"
-cp "$C"/ppa.* "$W/codecs/"; cp "$C"/poa.* "$W/codecs/"
+cp "$C"/ppa.* "$W/codecs/"; cp "$C"/poa.* "$C"/pmpa.* "$W/codecs/"
 cp README.md CHANGELOG.md LICENSE "$W/data/"; cp compressors/bsc/PATCHES "$W/data/sub/"
 head -c 300000 THIRD-PARTY-LICENSES.txt > "$W/data/sub/tpl.txt"
 find "$W/data" -exec touch -d '2026-01-01T12:00:00Z' {} +
@@ -23,7 +23,7 @@ done
 [ -n "${NOPJA:-}" ] || for c in pja pjax pjall pjals pjalsx pjaz pjaxz pjallz pjalsz pjalsxz; do
   echo "$info" | grep -qE "^ +pja:$c +pja stream" || { echo "FAIL pja:$c not loaded"; bad=$((bad+1)); }
 done
-for c in ppa:ppa1 ppa:ppa2 ppa:ppa3 poa:poa1; do   # 2.25.0: PPA's three codecs and POA's
+for c in ppa:ppa1 ppa:ppa2 ppa:ppa3 poa:poa1 pmpa:pmpa1; do   # 2.25.0: PPA's three codecs and POA's; 2.26.0: PMPA's
   echo "$info" | grep -qE "^ +$c " || { echo "FAIL $c not loaded"; bad=$((bad+1)); }
 done
 if [ $bad != 0 ]; then   # why: the exported names, and what dlopen says

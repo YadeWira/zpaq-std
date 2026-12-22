@@ -61,7 +61,7 @@ jobs:
         with:
           name: zpaq-std-${{ matrix.name }}
           path: zpaq-std
-      # the Free Pascal plugins (sylz with sylzec, pja, ppa, poa), with the platform's own fpc
+      # the Free Pascal plugins (sylz with sylzec, pja, ppa, poa, pmpa), with the platform's own fpc
       - name: Free Pascal
         if: matrix.fpc
         run: |
@@ -81,6 +81,7 @@ jobs:
             plugins/codecs/pja.so
             plugins/codecs/ppa.so
             plugins/codecs/poa.so
+            plugins/codecs/pmpa.so
             plughashes-${{ matrix.name }}.txt
       # last, because it builds zpaq-std again: the test of the JIT on a real CPU, the ARM64 one
       # and libzpaq's x86 one (programs and whole blocks at random, interpreter against JIT)
