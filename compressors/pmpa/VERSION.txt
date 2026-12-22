@@ -1,0 +1,8 @@
+PMPA 0.9.3 (tag v0.9.3, commit d0ad592), https://github.com/YadeWira/PMPA, from the vendor tarball
+pmpa-v0.9.3-zpaqstd.tar.gz of its release (sha256
+650aaeb305ec6583636654092870d1d6b5a74dd287ec38f847130abb735ef716), copied unmodified (SHA256SUMS).
+One codec, pmpa1: MP1, MP2 and MP3, frozen, with its ZPAQL decoder. 0.9.3 adds to its card the methods
+that +rcmd uses (fallback_ma, fallback_m); the stream is 0.9.2's.
+In zpaq-std since 2.26.0, experimental. Built only as a plugin (codecs/pmpa.dll or pmpa.so), never linked
+into zpaq-std itself.
+Do not patch these files here: send changes to the PMPA repository.

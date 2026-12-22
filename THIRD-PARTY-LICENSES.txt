@@ -35,10 +35,10 @@ PART 1 - BUNDLED COMPRESSORS
   BLAKE3 (SIMD implementations) 1.8.9                        CC0-1.0 OR Apache-2.0 (with LLVM exceptions)
   zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
-  PJA                  0.9.19                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
-  PPA                  0.9.2                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
-  POA                  0.4.0                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
-  PMPA                 0.9.2                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
+  PJA                  0.9.21                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
+  PPA                  0.9.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
+  POA                  0.6.0                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
+  PMPA                 0.9.3                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
 ===============================================================================
@@ -2925,7 +2925,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-PJA 0.9.19
+PJA 0.9.21
 Licence: MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),
@@ -3075,7 +3075,7 @@ The second prediction in the JPEG-LS symbol model (pas/pjamodel.pas) is
 CALIC's gradient-adjusted prediction with its error feedback (Wu and Memon).
 
 ===============================================================================
-PPA 0.9.2
+PPA 0.9.3
 Licence: MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs ppa3 and ppa1 (PNG, APNG, MNG) and ppa2 (JNG, MNG with JNG). Free Pascal and C, built only as a plugin
@@ -3115,7 +3115,7 @@ Licensed under the MIT License (see LICENSE).
 Third-party work
 ----------------
 
-vendor/pja is PJA 0.9.18 (https://github.com/YadeWira/PJA, MIT, the same
+vendor/pja is PJA 0.9.19 (https://github.com/YadeWira/PJA, MIT, the same
 author), unmodified, for the JPEG inside a JNG; vendor/pja/NOTICE has its own
 third-party notes (IJG for arithmetic-coded JPEG, CharLS for JPEG-LS).
 BLAKE3 is pBLAKE3's (https://github.com/YadeWira/pBLAKE3, MIT, the same
@@ -3493,7 +3493,7 @@ Lode Vandevenne
 Derek Buitenhuis
 
 ===============================================================================
-POA 0.4.0
+POA 0.6.0
 Licence: MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec poa1 (Ogg with Vorbis audio), experimental. Free Pascal and C, built only as a plugin
@@ -3723,7 +3723,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-PMPA 0.9.2
+PMPA 0.9.3
 Licence: MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3), experimental. Free Pascal and C, built only as a plugin

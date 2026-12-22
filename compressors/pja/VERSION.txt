@@ -1,3 +1,11 @@
+PJA 0.9.21 (tag v0.9.21, commit 2f9232b), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.21-zpaqstd.tar.gz (sha256
+55861afafb297af50dad5ebc6484b8c6b5633a0ca577fc406f3e1ff9ff03a320), copied unmodified.
+In zpaq-std 2.26.0. The same 31 codecs, streams and ZPAQL as 0.9.19; about 18 MB that each finished thread
+left behind are freed now, so -sa takes much less memory to compress photos.
+
+What follows is the note of 0.9.19:
+
 PJA 0.9.19 (tag v0.9.19, commit bb89f05), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.19-zpaqstd.tar.gz (sha256
 d98ea2f838b646d0b213638d86270b3d4d0ee5622cd7bbe2f5ac0fb075aef4ab), copied unmodified.

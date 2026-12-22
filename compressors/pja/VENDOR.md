@@ -1,8 +1,35 @@
-# PJA 0.9.19: the zpaq-std plugin, vendored
+# PJA 0.9.21: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.19`, commit `bb89f05`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.21`, commit `2f9232b`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+## What is new in 0.9.21
+
+Worth updating: `-sa` in about half the memory. The 31 codecs write and
+read the same streams with the same ZPAQL, and take what 0.9.20's took.
+Changed in files of this directory: `pja_zpaqstd.pas`, `pjacodec`.
+
+- the models' tables (about 18 MB a thread) live in threadvars, which
+  nothing frees when a thread the plugin did not start ends: every thread
+  zpaq-std ended left a set behind. compress, decompress, query and
+  detect now take them from a shared store and put them back;
+- compressing, a sequential Huffman JPEG that detect() has verified goes
+  a band at a time (`CompressVerifiedBands`), not its whole coefficients.
+
+zpaq-std 2.25.0, 28 photos (106 MB), `-sa`, the same archive byte for
+byte: add `-t16` 2.24 to 1.18 GB, `-t8` 2.00 to 1.17 GB; extract `-t16`
+1.06 to 1.07 GB, `-t8` 0.78 to 0.68 GB. No slower.
+
+## What is new in 0.9.20
+
+Nothing to gain in the plugin: the 31 codecs write and read the same
+streams with the same ZPAQL, take what 0.9.19's took, and use the same
+memory. 0.9.20 compresses a photo a band at a time (`pjacodec`,
+`pjajpeg`, `pjasysc.c`), but on a road zpaq-std's calls do not take: a
+file detect() has verified goes through `CompressVerified`, which still
+holds the whole photo's coefficients. Measured with zpaq-std 2.25.0, 28
+photos, `-sa -t16`: 2.15 GB before, 2.13 GB after. Updating is optional.
 
 ## What is new in 0.9.19
 
@@ -353,7 +380,7 @@ target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=bb89f05
+export PJA_COMMIT=2f9232b
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):

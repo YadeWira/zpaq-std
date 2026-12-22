@@ -84,8 +84,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 /// ZPAQSTD_VERSION "X.Y.Z-rcN" ("zpaq-std v1.1.0-rc1 | zf ...").
 /// Update ZPAQSTD_DATE by hand at each release (a __DATE__ would make every
 /// build differ, and the release binaries are reproducible).
-#define ZPAQSTD_VERSION "2.25.0"
-#define ZPAQSTD_DATE "(2026-12-21)"
+#define ZPAQSTD_VERSION "2.26.0"
+#define ZPAQSTD_DATE "(2026-12-22)"
 extern bool g_timestampfijo;
 /// zpaqfranz's version this code is based on, and its date.
 /// 65.18e: Franzen encrypts with franzsodium (built in, every platform: see LICENSE 31). libsodium, the
@@ -98130,7 +98130,7 @@ static const zs_sa_official ZS_SA_OFFICIAL[]={
 	{"ppa", "ppa2", 1, "JNG, and MNG with JNG (the JPEG with PJA's model, the rest with ppa1's)", false},
 	/// 2.25.0: POA 0.4.0, a third plugin (codecs/poa): poa1, Ogg with Vorbis audio, after PPA's. Experimental in its first release
 	{"poa", "poa1", 1, "Ogg with Vorbis audio (every stream Vorbis, or one kept as bytes: Skeleton, Kate; no Opus, FLAC, Speex or Theora)", true},
-	/// 2.26.0: PMPA 0.9.2, a fourth plugin (codecs/pmpa): pmpa1, MPEG audio, after POA's. Experimental in its first release
+	/// 2.26.0: PMPA 0.9.3, a fourth plugin (codecs/pmpa): pmpa1, MPEG audio, after POA's. Experimental in its first release
 	{"pmpa", "pmpa1", 1, "MP1, MP2 and MP3 (MPEG audio, up to 63 MB a file; cover pictures and other tags as bytes)", true},
 };
 /// 2.9.0: -sa with no codec written: the codecs of a plugin that is not there are left out (00788),

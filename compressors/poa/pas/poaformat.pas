@@ -23,7 +23,11 @@
        bytes), and so does a Speex packet (poaspeex reads its fields with
        the mode of its stream's header, poasxmodel codes them) and a FLAC
        frame (poaflac reads its fields and residuals, poaflmodel codes
-       them; its CRCs are worked out, not coded). An Opus
+       them; its CRCs are worked out, not coded). From format 4 a FLAC
+       residual is coded less what the residuals before it predict
+       (poaflpred). In format 5 the pictures of FLAC's metadata packets are
+       taken apart as those of Vorbis and Opus comments are (poacover). An
+       Opus
        packet equal to an earlier one of its stream is coded as how far
        back that one is. Everything
        else is coded as bytes, with its length;
@@ -33,7 +37,12 @@
        each against a prediction.
 
   Lacing is never stored: a page's lacing follows from the lengths of the
-  packets it carries and its segment count. }
+  packets it carries and its segment count.
+
+  A native FLAC file (.flac, from format 5; header flag bit 1) is one FLAC
+  stream whose packets are the file's parts in order (poaflnat): its frames
+  and pictures go the way those of FLAC in Ogg do, there are no pages, and
+  part 3 is left out. }
 unit poaformat;
 
 {$I poa.inc}
@@ -42,23 +51,29 @@ unit poaformat;
 
 interface
 
-uses SysUtils, poaogg, poabits, poacm, poaside, poavorbis, poavbmodel, poaopus, poasilk, poaopmodel, poatheora, poathmodel, poaspeex, poasxmodel, poaflac, poaflmodel, poablake3, poacover, pjacodec, pjav7, ppacodec;
+uses SysUtils, poaogg, poabits, poacm, poaside, poavorbis, poavbmodel, poaopus, poasilk, poaopmodel, poatheora, poathmodel, poaspeex, poasxmodel, poaflac, poaflnat, poaflmodel, poaflpred, poablake3, poacover, pjacodec, pjav7, ppacodec;
 
 const
   { the format written, and the oldest one read: format 1 (0.1.0) kept
     SILK and hybrid Opus frames as bytes, format 2 models them, format 3
-    models Theora frames }
-  POA_FORMAT = 3;
+    models Theora and Speex packets and FLAC frames, format 4 codes a FLAC
+    residual less what the residuals before it predict (poaflpred), format
+    5 takes the pictures out of FLAC metadata (poacover) and holds native
+    FLAC files (poaflnat) }
+  POA_FORMAT = 5;
   POA_FORMAT_MIN = 1;
   POA_HEADER = 4 + 1 + 1 + 8 + 16;
   POA_MAGIC: array[0..3] of Byte = (Ord('P'), Ord('O'), Ord('A'), $1A);
   { header flags: bit 0, the original stored as it is }
   POA_FLAG_STORED = 1;
+  { bit 1 (format 5), the original is a native FLAC file, not an Ogg one }
+  POA_FLAG_NATIVE = 2;
 
 type
   EPoaFormat = poaside.EPoaFormat;
 
   TPoaStats = record
+    Native: Boolean;              { a native FLAC file: no pages }
     Streams, Pages, Gaps: SizeInt;
     VorbisEvents, VorbisRaw, OtherPackets: SizeInt;
     OpusFrames, OpusRawFrames: SizeInt;   { CELT frames through the model, and kept as bytes }
@@ -118,6 +133,7 @@ implementation
 const
   MAGIC: array[0..3] of Byte = (Ord('P'), Ord('O'), Ord('A'), $1A);
   FLAG_STORED = POA_FLAG_STORED;
+  FLAG_NATIVE = POA_FLAG_NATIVE;
 
 type
   TPacket = TBytes;
@@ -142,6 +158,7 @@ type
     SxReady: Boolean;           { Speex: the header read }
     Fl: TFlInfo;                { FLAC: what its STREAMINFO says }
     FlReady: Boolean;           { FLAC: the STREAMINFO read }
+    FlPred: TFlPred;            { FLAC, format 4: the residuals' prediction }
   end;
 
   TCoder = class
@@ -170,9 +187,12 @@ type
     Format: Integer;
     { encoding: the oldest format that holds the stream. A SILK or hybrid
       packet went to CodeOpus (format 2), a Theora frame's or Speex
-      packet's or FLAC frame's flag was coded (format 3); without them the stream is format 1's, byte for byte, and
-      is written as format 1 (a release that reads only 1 opens it) }
+      packet's or FLAC frame's flag was coded (format 3), a FLAC stream
+      was there (format 5: its model, its covers); without them the stream is
+      format 1's, byte for byte, and is written as format 1 (a release
+      that reads only 1 opens it) }
     NeedFormat: Integer;
+    Native: Boolean;              { a native FLAC file }
     { the zpaq-std plugin's stream (poa1): no setup dictionary, no covers,
       what its ZPAQL decoder reads; RawAudio (tests only) codes every
       Vorbis packet as bytes }
@@ -183,7 +203,7 @@ type
     procedure CodePacket(k: Integer; var pk: TPacket; idx: SizeInt);
     procedure CodePacketBody(k: Integer; var pk: TPacket; idx: SizeInt);
     procedure NoteVorbisPacket(k: Integer; const pk: TPacket; idx: SizeInt);
-    procedure CodeCovers(const pk: TPacket; var c: TCovers);
+    procedure CodeCovers(const pk: TPacket; var c: TCovers; flac: Boolean);
     procedure CodeOpus(var pk: TPacket);
     procedure CodeSome(var pk: TPacket; off, n, salt: SizeInt);
     procedure CodeTheora(k: Integer; var pk: TPacket);
@@ -192,10 +212,19 @@ type
     procedure CodeSpeex(k: Integer; var pk: TPacket);
     function SpeexCoder(k: Integer): TSxCoder;
     procedure CodeFlac(k: Integer; var pk: TPacket);
+    function Num(v: QWord; ctx: Integer; hi: QWord): QWord;
     function FlacCoder(k: Integer): TFlCoder;
   end;
 
 { ---- the coder ---- }
+
+{ A number through the side models; decoding, one past hi (what the
+  variable it goes to holds) is a damaged stream, not a range error. }
+function TCoder.Num(v: QWord; ctx: Integer; hi: QWord): QWord;
+begin
+  Result := Side.CodeNum(Ac, v, ctx);
+  if Result > hi then raise EPoaFormat.Create('damaged stream (a number out of range)');
+end;
 
 constructor TCoder.Create(size: QWord; aPlugin: Boolean);
 begin
@@ -220,7 +249,11 @@ begin
   SpxM.Free;
   FlC.Free;
   FlM.Free;
-  for k := 0 to High(States) do States[k].Th.Free;
+  for k := 0 to High(States) do
+  begin
+    States[k].Th.Free;
+    States[k].FlPred.Free;
+  end;
   Tm.Free;
   Side.Free;
   Vm.Free;
@@ -242,6 +275,9 @@ begin
     if Length(pk) = 0 then Exit;
     if (pk[0] and 1) = 1 then
     begin
+      { a header in the middle of a stream (damage): the model lets go of
+        the floors of the setup it frees }
+      if (Vm <> nil) and Vm.UsesSetup(Vs) and (pk[0] in [1, 5]) then Vm.EndPacket;
       case pk[0] of
         1: begin
              Vs := Default(TVorbisSetup);
@@ -267,21 +303,23 @@ end;
 { The pictures of a comment header: how many; for each, where its base64
   starts (after the end of the one before), the PICTURE block's fields as
   bytes, and its image: a JPEG through PJA (version 7's model, verified),
-  or anything else as bytes. Decoding fills c (Pos, Len, Block). }
-procedure TCoder.CodeCovers(const pk: TPacket; var c: TCovers);
+  or anything else as bytes. In FLAC metadata, also whether the block is in
+  base64 or as it is. Decoding fills c (Raw, Pos, Len, Block). }
+procedure TCoder.CodeCovers(const pk: TPacket; var c: TCovers; flac: Boolean);
 const
   IMG_BYTES = 0;
   IMG_PJA = 1;
   IMG_PPA = 2;
 var
-  i, m, mode, prevEnd, hl, il: SizeInt;
+  i, m, mode, prevEnd, gap, hl, il: SizeInt;
   hdr, img, st, back: TBytes;
   r: TCodecResult;
   why: string;
   pst: TCodecStats;
 begin
-  if Ac.Encoding then c := CoverFind(pk);
-  m := Side.CodeNum(Ac, Length(c), 60);
+  if Ac.Encoding then
+    if flac then c := CoverFindFlac(pk) else c := CoverFind(pk);
+  m := Num(Length(c), 60, QWord(High(m)));
   if not Ac.Encoding then
   begin
     if QWord(m) > Budget div 4 then raise EPoaFormat.Create('damaged stream (covers)');
@@ -290,11 +328,15 @@ begin
   prevEnd := 0;
   for i := 0 to m - 1 do
   begin
-    c[i].Pos := prevEnd + SizeInt(Side.CodeNum(Ac, c[i].Pos - prevEnd, 61));
+    { decoding, c[i].Pos is not known yet: less prevEnd it would be negative }
+    gap := 0;
+    if Ac.Encoding then gap := c[i].Pos - prevEnd;
+    c[i].Pos := prevEnd + SizeInt(Num(gap, 61, QWord(High(SizeInt) - prevEnd)));
+    if flac then c[i].Raw := Side.CodeFlag(Ac, Ord(c[i].Raw), 213) <> 0;
     { the block's fields }
     hdr := nil;
     if Ac.Encoding then hdr := Copy(c[i].Block, 0, c[i].DataPos);
-    hl := Side.CodeNum(Ac, Length(hdr), 62);
+    hl := Num(Length(hdr), 62, QWord(High(hl)));
     if not Ac.Encoding and (QWord(hl) > Budget) then raise EPoaFormat.Create('damaged stream (cover)');
     Side.CodeBytes(Ac, hdr, hl, 1200);
     { the image }
@@ -319,11 +361,11 @@ begin
       end;
     end;
     { the image's way: JPEG through PJA, PNG through PPA, or bytes }
-    mode := Side.CodeNum(Ac, mode, 64);
+    mode := Num(mode, 64, QWord(High(mode)));
     if mode > IMG_PPA then raise EPoaFormat.Create('damaged stream (cover kind)');
     if mode = IMG_PJA then
     begin
-      il := Side.CodeNum(Ac, Length(st), 63);
+      il := Num(Length(st), 63, QWord(High(il)));
       if not Ac.Encoding and (QWord(il) > Budget) then raise EPoaFormat.Create('damaged stream (cover)');
       Side.CodeBytes(Ac, st, il, 1201);
       if not Ac.Encoding then
@@ -335,7 +377,7 @@ begin
     end
     else if mode = IMG_PPA then
     begin
-      il := Side.CodeNum(Ac, Length(st), 66);
+      il := Num(Length(st), 66, QWord(High(il)));
       if not Ac.Encoding and (QWord(il) > Budget) then raise EPoaFormat.Create('damaged stream (cover)');
       Side.CodeBytes(Ac, st, il, 1203);
       if not Ac.Encoding then
@@ -345,7 +387,7 @@ begin
     end
     else
     begin
-      il := Side.CodeNum(Ac, Length(img), 65);
+      il := Num(Length(img), 65, QWord(High(il)));
       if not Ac.Encoding and (QWord(il) > Budget) then raise EPoaFormat.Create('damaged stream (cover)');
       Side.CodeBytes(Ac, img, il, 1202);
     end;
@@ -359,7 +401,7 @@ begin
       if Length(img) > 0 then Move(img[0], back[Length(hdr)], Length(img));
       c[i].Block := back;
       c[i].DataPos := Length(hdr);
-      c[i].Len := ((Length(back) + 2) div 3) * 4;
+      if c[i].Raw then c[i].Len := Length(back) else c[i].Len := ((Length(back) + 2) div 3) * 4;
     end;
     prevEnd := c[i].Pos + c[i].Len;
   end;
@@ -411,7 +453,7 @@ var
 begin
   fr := Default(TOpFrames);
   red := 0;
-  n := Side.CodeNum(Ac, Length(pk), 201);
+  n := Num(Length(pk), 201, QWord(High(n)));
   if not Ac.Encoding then
   begin
     if (n < 1) or (n > OPUS_MAX_PACKET) or (QWord(n) > Budget) then
@@ -423,7 +465,7 @@ begin
   end
   else if not OpusFrames(pk, n, fr) then
     raise EPoaFormat.Create('Opus framing');
-  head := Side.CodeNum(Ac, fr.HeadLen, 202);
+  head := Num(fr.HeadLen, 202, QWord(High(head)));
   if not Ac.Encoding and ((head < 1) or (head > n)) then
     raise EPoaFormat.Create('damaged stream (Opus framing)');
   CodeSome(pk, 0, head, 1100);
@@ -539,7 +581,7 @@ var
   n, used: SizeInt;
   c: TThCoder;
 begin
-  n := Side.CodeNum(Ac, Length(pk), 207);
+  n := Num(Length(pk), 207, QWord(High(n)));
   if not Ac.Encoding then
   begin
     if (n < 1) or (n > THEORA_MAX_PACKET) or (QWord(n) > Budget) then
@@ -591,7 +633,7 @@ var
   n, used: SizeInt;
   c: TSxCoder;
 begin
-  n := Side.CodeNum(Ac, Length(pk), 208);
+  n := Num(Length(pk), 208, QWord(High(n)));
   if not Ac.Encoding then
   begin
     if (n < 1) or (n > SPEEX_MAX_PACKET) or (QWord(n) > Budget) then
@@ -652,7 +694,7 @@ var
   n, used: SizeInt;
   c: TFlCoder;
 begin
-  n := Side.CodeNum(Ac, Length(pk), 210);
+  n := Num(Length(pk), 210, QWord(High(n)));
   if not Ac.Encoding then
   begin
     if (n < 6) or (n > FLAC_MAX_PACKET) or (QWord(n) > Budget) then
@@ -664,9 +706,15 @@ begin
   end;
   if FlM = nil then
   begin
-    if TabBits < 20 then FlM := TFlModel.Create(TabBits) else FlM := TFlModel.Create(20);
+    if TabBits < 20 then FlM := TFlModel.Create(TabBits, Format >= 5) else FlM := TFlModel.Create(20, Format >= 5);
     FlM.Ac := @Ac;
   end;
+  if Format >= 4 then
+  begin
+    if States[k].FlPred = nil then States[k].FlPred := TFlPred.Create;
+    FlM.Pred := States[k].FlPred;
+  end
+  else FlM.Pred := nil;
   c := FlacCoder(k);
   c.Hook := FlM;
   try
@@ -724,7 +772,7 @@ begin
   end;
   if Side.CodeFlag(Ac, Ord(back > 0), 204) <> 0 then
   begin
-    back := Side.CodeNum(Ac, back, 205);
+    back := Num(back, 205, QWord(High(back)));
     if not Ac.Encoding then
     begin
       if (back < 1) or (back > idx - 2) then raise EPoaFormat.Create('damaged stream (Opus repeat)');
@@ -742,7 +790,7 @@ procedure TCoder.CodePacketBody(k: Integer; var pk: TPacket; idx: SizeInt);
 var
   kind, salt: Integer;
   covers: TCovers;
-  withCovers: Boolean;
+  withCovers, flacCovers: Boolean;
   vp: TVbPacket;
   i, n, tailBits: SizeInt;
   tail: TBytes;
@@ -773,7 +821,7 @@ begin
   begin
     if Ac.Encoding and (Length(pk) > 0) and (pk[0] and $80 = 0) then
       if TheoraRoundTrip(TheoraCoder(k), @pk[0], Length(pk)) then kind := KIND_THEORA;
-    NeedFormat := 3;
+    if NeedFormat < 3 then NeedFormat := 3;
     if Side.CodeFlag(Ac, Ord(kind = KIND_THEORA), 206) <> 0 then
     begin
       CodeTheora(k, pk);
@@ -787,7 +835,7 @@ begin
   begin
     if Ac.Encoding and (Length(pk) > 0) and (Length(pk) <= SPEEX_MAX_PACKET) then
       if SpeexRoundTrip(SpeexCoder(k), @pk[0], Length(pk)) then kind := KIND_SPEEX;
-    NeedFormat := 3;
+    if NeedFormat < 3 then NeedFormat := 3;
     if Side.CodeFlag(Ac, Ord(kind = KIND_SPEEX), 209) <> 0 then
     begin
       CodeSpeex(k, pk);
@@ -800,7 +848,9 @@ begin
   begin
     if Ac.Encoding and (Length(pk) >= 6) and (Length(pk) <= FLAC_MAX_PACKET) and FlacIsFrame(@pk[0], Length(pk)) then
       if FlacRoundTrip(FlacCoder(k), @pk[0], Length(pk)) then kind := KIND_FLAC;
-    NeedFormat := 3;
+    if NeedFormat < 3 then NeedFormat := 3;
+    { a frame through the model: format 5's (4 and 3 have their own) }
+    if (kind = KIND_FLAC) and (Format >= 4) and (NeedFormat < Format) then NeedFormat := Format;
     if Side.CodeFlag(Ac, Ord(kind = KIND_FLAC), 211) <> 0 then
     begin
       CodeFlac(k, pk);
@@ -840,7 +890,7 @@ begin
         raise EPoaFormat.Create('damaged stream (Vorbis packet)');
       tailBits := 0;
     end;
-    tailBits := Side.CodeNum(Ac, tailBits, 2);
+    tailBits := Num(tailBits, 2, QWord(High(tailBits)));
     if not Ac.Encoding and (QWord(tailBits) div 8 > Budget) then
       raise EPoaFormat.Create('damaged stream (Vorbis tail)');
     if Ac.Encoding then
@@ -875,13 +925,16 @@ begin
   begin
     { a comment header: its pictures apart (poacover), the rest as bytes }
     covers := nil;
-    withCovers := (Streams[k].Codec in [ocVorbis, ocOpus]) and (idx = 1) and not Plugin;
+    flacCovers := (Streams[k].Codec = ocFlac) and (idx >= 1) and (Format >= 5);
+    withCovers := flacCovers or
+                  ((Streams[k].Codec in [ocVorbis, ocOpus]) and (idx = 1) and not Plugin);
     if withCovers then
     begin
-      CodeCovers(pk, covers);
+      if flacCovers then NeedFormat := 5;
+      CodeCovers(pk, covers, flacCovers);
       if Ac.Encoding and (Length(covers) > 0) then pk := CoverStrip(pk, covers);
     end;
-    n := Side.CodeNum(Ac, Length(pk), 3 + Ord(Streams[k].Codec) * 4);
+    n := Num(Length(pk), 3 + Ord(Streams[k].Codec) * 4, QWord(High(n)));
     if not Ac.Encoding then
     begin
       if (n > 1 shl 30) or (QWord(n) > Budget) then raise EPoaFormat.Create('damaged stream (length)');
@@ -910,7 +963,8 @@ begin
   else if (Streams[k].Codec = ocSpeex) and (idx = 0) and (Length(pk) > 0) then
     States[k].SxReady := SpeexReadHeader(@pk[0], Length(pk), States[k].Sx)
   else if (Streams[k].Codec = ocFlac) and (idx = 0) and (Length(pk) > 0) then
-    States[k].FlReady := FlacReadInfo(@pk[0], Length(pk), States[k].Fl);
+    if Native then States[k].FlReady := FlacNativeInfo(@pk[0], Length(pk), States[k].Fl)
+    else States[k].FlReady := FlacReadInfo(@pk[0], Length(pk), States[k].Fl);
 end;
 
 procedure TCoder.CodeStreams;
@@ -921,7 +975,7 @@ var
   cv, pkSum: QWord;
 begin
   pkSum := 0;
-  total := Side.CodeNum(Ac, Length(Streams), 4);
+  total := Num(Length(Streams), 4, QWord(High(total)));
   if not Ac.Encoding then
   begin
     if (total > 1 shl 20) or (QWord(total) > OutCap) then raise EPoaFormat.Create('damaged stream (streams)');
@@ -931,11 +985,11 @@ begin
   for k := 0 to High(Streams) do
     with Streams[k] do
     begin
-      Serial := Side.CodeNum(Ac, Serial, 5);
-      cv := Side.CodeNum(Ac, Ord(Codec), 6);
+      Serial := Num(Serial, 5, QWord(High(Serial)));
+      cv := Num(Ord(Codec), 6, QWord(High(cv)));
       if cv > Ord(High(TOggCodec)) then raise EPoaFormat.Create('damaged stream (codec)');
       Codec := TOggCodec(cv);
-      NPk := Side.CodeNum(Ac, NPk, 7);
+      NPk := Num(NPk, 7, QWord(High(NPk)));
       if not Ac.Encoding then
       begin
         { a packet takes a lacing byte of the output at least }
@@ -1095,6 +1149,7 @@ procedure CodePages(cd: TCoder; const a: TBytes; const sc: TOggScan; const pageS
   var outb: TBytes; var outLen: SizeInt);
 var
   nItems, it, k, prevK, prevKind, nseg, i, j: SizeInt;
+  kq: QWord;
   cur: array of TCursor;
   pg: TOggPage;
   isPage: Integer;
@@ -1129,7 +1184,7 @@ begin
       cur[k] := Default(TCursor);
       cur[k].LastGran := 0;
     end;
-    nItems := Side.CodeNum(Ac, Length(sc.Items), 20);
+    nItems := Num(Length(sc.Items), 20, QWord(High(nItems)));
     { an item gives a byte of the output at least }
     if not enc and ((nItems > 1 shl 30) or (QWord(nItems) > cd.OutCap)) then
       raise EPoaFormat.Create('damaged stream (items)');
@@ -1148,7 +1203,7 @@ begin
           with sc.Gaps[sc.Items[it].Index] do
             gap := Copy(a, Pos, Len);
         end;
-        i := Side.CodeNum(Ac, Length(gap), 21);
+        i := Num(Length(gap), 21, QWord(High(i)));
         Side.CodeBytes(Ac, gap, i, 900);
         Emit(gap, 0, Length(gap));
         Inc(Stats.Gaps);
@@ -1165,18 +1220,19 @@ begin
         pg := Default(TOggPage);
         k := 0;
       end;
-      k := Side.CodeNum(Ac, LongWord(k xor prevK), 22) xor QWord(prevK);
-      if k >= Length(Streams) then raise EPoaFormat.Create('damaged stream (page stream)');
+      kq := Num(LongWord(k xor prevK), 22, High(LongWord)) xor QWord(LongWord(prevK));
+      if kq >= QWord(Length(Streams)) then raise EPoaFormat.Create('damaged stream (page stream)');
+      k := kq;
       prevK := k;
       { segment count }
-      nseg := Side.CodeNum(Ac, pg.NSeg, 23 + 8 * Ord(Streams[k].Codec));
+      nseg := Num(pg.NSeg, 23 + 8 * Ord(Streams[k].Codec), QWord(High(nseg)));
       if nseg > 255 then raise EPoaFormat.Create('damaged stream (segments)');
       pg.NSeg := nseg;
       { flags }
       predH := 0;
       if cur[k].Off > 0 then predH := predH or OGG_FLAG_CONT;
       if cur[k].Pages = 0 then predH := predH or OGG_FLAG_BOS;
-      v := Side.CodeNum(Ac, pg.HType xor predH, 24);
+      v := Num(pg.HType xor predH, 24, QWord(High(v)));
       if v > 255 then raise EPoaFormat.Create('damaged stream (flags)');
       pg.HType := v xor predH;
       { lacing from the packets }
@@ -1212,7 +1268,7 @@ begin
       if i <> 0 then
         pg.SeqNo := v
       else
-        pg.SeqNo := Side.CodeNum(Ac, pg.SeqNo, 26);
+        pg.SeqNo := Num(pg.SeqNo, 26, QWord(High(pg.SeqNo)));
       cur[k].Seq := pg.SeqNo;
       Inc(cur[k].Pages);
       pg.Serial := Streams[k].Serial;
@@ -1220,7 +1276,7 @@ begin
       i := Side.CodeFlag(Ac, Ord(pg.CrcOk), 71);
       pg.CrcOk := i <> 0;
       if not pg.CrcOk then
-        pg.Crc := Side.CodeNum(Ac, pg.Crc, 27);
+        pg.Crc := Num(pg.Crc, 27, QWord(High(pg.Crc)));
       { the page itself (decoding) }
       if not enc then
       begin
@@ -1302,6 +1358,29 @@ begin
             (c[2] = MAGIC[2]) and (c[3] = MAGIC[3]);
 end;
 
+{ A native FLAC file as one stream of packets; False when a is not one. }
+function SplitNative(const a: TBytes; out st: TStreamArray): Boolean;
+var
+  cuts: TFlnCuts;
+  metaEnd, frames, i, p: SizeInt;
+begin
+  st := nil;
+  cuts := FlacNativeSplit(a, metaEnd, frames);
+  Result := Length(cuts) > 0;
+  if not Result then Exit;
+  SetLength(st, 1);
+  st[0] := Default(TStreamInfo);
+  st[0].Codec := ocFlac;
+  st[0].NPk := Length(cuts);
+  SetLength(st[0].Pk, Length(cuts));
+  p := 0;
+  for i := 0 to High(cuts) do
+  begin
+    st[0].Pk[i] := Copy(a, p, cuts[i] - p);
+    p := cuts[i];
+  end;
+end;
+
 function PoaEncode(const a: TBytes; out st: TPoaStats): TBytes;
 var
   cd: TCoder;
@@ -1312,17 +1391,23 @@ var
   h: THash16;
   fmt: Byte;
 begin
-  OggScan(a, sc);
   cd := TCoder.Create(Length(a));
   try
-    cd.Streams := Split(a, sc, ps);
+    cd.Native := SplitNative(a, cd.Streams);
+    if cd.Native then cd.NeedFormat := 5
+    else
+    begin
+      OggScan(a, sc);
+      cd.Streams := Split(a, sc, ps);
+    end;
     cd.Ac.InitEncode;
     cd.CodeStreams;
     dummy := nil;
     dl := 0;
-    CodePages(cd, a, sc, ps, dummy, dl);
+    if not cd.Native then CodePages(cd, a, sc, ps, dummy, dl);
     body := cd.Ac.Finish;
     st := cd.Stats;
+    st.Native := cd.Native;
     fmt := cd.NeedFormat;
     st.Streams := Length(cd.Streams);
   finally
@@ -1334,6 +1419,7 @@ begin
   Move(MAGIC[0], Result[0], 4);
   Result[4] := fmt;
   Result[5] := 0;
+  if st.Native then Result[5] := FLAG_NATIVE;
   if Length(body) >= Length(a) then
   begin
     body := a;
@@ -1353,12 +1439,14 @@ var
   sc: TOggScan;
   ps: TIntArray;
   size, pre: QWord;
-  outLen: SizeInt;
+  outLen, i, n: SizeInt;
+  k: Integer;
 begin
   if not PoaIsPoa(c) then raise EPoaFormat.Create('not a .poa file');
   if (c[4] < POA_FORMAT_MIN) or (c[4] > POA_FORMAT) then
     raise EPoaFormat.CreateFmt('.poa format %d is not known to this version', [c[4]]);
-  if (c[5] and not FLAG_STORED) <> 0 then raise EPoaFormat.Create('damaged header (flags)');
+  if not (c[5] in [0, FLAG_STORED]) and not ((c[5] = FLAG_NATIVE) and (c[4] >= 5)) then
+    raise EPoaFormat.Create('damaged header (flags)');
   size := Rd64(c, 6);
   if size > QWord(High(SizeInt)) then raise EPoaFormat.Create('damaged header (size)');
   Result := nil;
@@ -1382,8 +1470,23 @@ begin
     cd.Budget := cap;
     cd.Side.MaxBytes := cap;
     cd.Ac.InitDecode(c, POA_HEADER);
+    cd.Native := c[5] = FLAG_NATIVE;
     cd.CodeStreams;
-    CodePages(cd, nil, sc, ps, Result, outLen);
+    if cd.Native then
+    begin
+      { the packets, one after the other }
+      for k := 0 to High(cd.Streams) do
+        for i := 0 to cd.Streams[k].NPk - 1 do
+        begin
+          n := Length(cd.Streams[k].Pk[i]);
+          if n > Length(Result) - outLen then raise EPoaFormat.Create('damaged: longer than its declared size');
+          if n > 0 then Move(cd.Streams[k].Pk[i][0], Result[outLen], n);
+          Inc(outLen, n);
+          cd.Streams[k].Pk[i] := nil;
+        end;
+    end
+    else
+      CodePages(cd, nil, sc, ps, Result, outLen);
   finally
     cd.Free;
   end;
@@ -1499,4 +1602,11 @@ begin
     if h[i] <> c[14 + i] then raise EPoaFormat.Create('damaged: BLAKE3 differs');
 end;
 
+initialization
+  { PPA (PNG covers) reads test settings from the environment when it
+    starts (PPA_TEST_BAND_BYTES, PPA_TEST_MODEL...): they change the bytes
+    it writes, and PPA_TEST_BAND_BYTES makes streams others cannot read.
+    POA's covers are always PPA's defaults, whatever the environment of
+    poa, or of the program that loads libpoa or the plugin. }
+  ppacodec.ResetTestSettings;
 end.

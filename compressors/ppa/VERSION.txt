@@ -1,3 +1,11 @@
+PPA 0.9.3 (tag v0.9.3, commit c75474a), https://github.com/YadeWira/PPA, from the vendor tarball
+ppa-v0.9.3-zpaqstd.tar.gz of its release (sha256
+acb05ee1142eaa8a043e611f5b7e184919b872c42bae4fa15ada6b7593af2bef), copied unmodified (SHA256SUMS).
+In zpaq-std 2.26.0. The same codecs, streams and ZPAQL as 0.9.2; about 26 MB that each thread that decoded a JNG
+(ppa2) left behind are freed now.
+
+What follows is the note of 0.9.2:
+
 PPA 0.9.2 (tag v0.9.2, commit 4ba05dc), https://github.com/YadeWira/PPA, from the vendor tarball
 ppa-v0.9.2-zpaqstd.tar.gz of its release (sha256
 4ff42c9868466c6ac05e57f630be68922f1f499d6071cf418bb4dbcf2d824aa6), copied unmodified (SHA256SUMS).

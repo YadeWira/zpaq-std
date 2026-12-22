@@ -19,6 +19,8 @@ uses SysUtils;
 
 type
   EFlac = class(Exception);
+  { the frame goes on past the bytes there are }
+  EFlacOverrun = class(EFlac);
 
   { What a field is, for the model. }
   TFlElem = (feSync, feBlocking, feBsCode, feSrCode, feChan, feSsCode,
@@ -80,6 +82,9 @@ type
   False when it is not one. }
 function FlacReadInfo(P: PByte; Len: LongInt; out I: TFlInfo): Boolean;
 
+{ The same from STREAMINFO's 34 bytes. }
+function FlacStreamInfo(q: PByte; out I: TFlInfo): Boolean;
+
 { Whether P[0..Len-1] starts like a FLAC frame (an audio packet). }
 function FlacIsFrame(P: PByte; Len: LongInt): Boolean;
 
@@ -126,8 +131,15 @@ begin
   Result := c;
 end;
 
+function FlacStreamInfo(q: PByte; out I: TFlInfo): Boolean;
+begin
+  I.Rate := (LongInt(q[10]) shl 12) or (LongInt(q[11]) shl 4) or (q[12] shr 4);
+  I.Channels := ((q[12] shr 1) and 7) + 1;
+  I.Bps := (((q[12] and 1) shl 4) or (q[13] shr 4)) + 1;
+  Result := I.Bps >= 4;
+end;
+
 function FlacReadInfo(P: PByte; Len: LongInt; out I: TFlInfo): Boolean;
-var q: PByte;
 begin
   Result := False;
   I.Rate := 0; I.Channels := 0; I.Bps := 0;
@@ -135,11 +147,7 @@ begin
   if (Len < 51) or (P[0] <> $7F) or (CompareByte(P[1], PChar('FLAC')^, 4) <> 0) then Exit;
   if CompareByte(P[9], PChar('fLaC')^, 4) <> 0 then Exit;
   if P[13] and $7F <> 0 then Exit;
-  q := P + 17;
-  I.Rate := (LongInt(q[10]) shl 12) or (LongInt(q[11]) shl 4) or (q[12] shr 4);
-  I.Channels := ((q[12] shr 1) and 7) + 1;
-  I.Bps := (((q[12] and 1) shl 4) or (q[13] shr 4)) + 1;
-  Result := I.Bps >= 4;
+  Result := FlacStreamInfo(P + 17, I);
 end;
 
 function FlacIsFrame(P: PByte; Len: LongInt): Boolean;
@@ -179,30 +187,37 @@ end;
 
 procedure TFlCoder.Need(N: Int64);
 begin
-  if (N < 0) or (Pos + N > Int64(Len) * 8) then raise EFlac.Create('frame overrun');
+  if (N < 0) or (Pos + N > Int64(Len) * 8) then raise EFlacOverrun.Create('frame overrun');
 end;
 
 function TFlCoder.RawRead(N: Integer): QWord;
-var i: Integer;
+var i, room: Integer;
 begin
   Need(N);
   Result := 0;
-  for i := 1 to N do
+  while N > 0 do
   begin
-    Result := (Result shl 1) or ((Data[Pos shr 3] shr (7 - (Pos and 7))) and 1);
-    Inc(Pos);
+    room := 8 - (Pos and 7);                    { bits left in this byte }
+    i := N;
+    if i > room then i := room;
+    Result := (Result shl i) or ((Data[Pos shr 3] shr (room - i)) and ((1 shl i) - 1));
+    Inc(Pos, i);
+    Dec(N, i);
   end;
 end;
 
 procedure TFlCoder.RawWrite(V: QWord; N: Integer);
-var i: Integer;
+var i, room: Integer;
 begin
   Need(N);
-  for i := N - 1 downto 0 do
+  while N > 0 do
   begin
-    if (V shr i) and 1 <> 0 then
-      Out[Pos shr 3] := Out[Pos shr 3] or (1 shl (7 - (Pos and 7)));
-    Inc(Pos);
+    room := 8 - (Pos and 7);
+    i := N;
+    if i > room then i := room;
+    Out[Pos shr 3] := Out[Pos shr 3] or (Byte((V shr (N - i)) and ((1 shl i) - 1)) shl (room - i));
+    Inc(Pos, i);
+    Dec(N, i);
   end;
 end;
 
@@ -365,7 +380,7 @@ begin
         begin
           q := 0;
           repeat
-            Need(1);
+            if Pos >= Int64(Len) * 8 then raise EFlacOverrun.Create('frame overrun');
             if (Data[Pos shr 3] shr (7 - (Pos and 7))) and 1 <> 0 then Break;
             Inc(q);
             Inc(Pos);

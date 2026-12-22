@@ -1,6 +1,6 @@
 # PPA: the zpaq-std plugin, codecs `ppa1`, `ppa2` and `ppa3`
 
-PPA (https://github.com/YadeWira/PPA), commit `4ba05dc` (tag `v0.9.2`). Only the
+PPA (https://github.com/YadeWira/PPA), commit `c75474a` (tag `v0.9.3`). Only the
 sources the plugin is built from, made by `tools/zpaqstd_tarball.sh`; the
 same sources vendor PPA's codec into another program (`pas/ppacodec.pas`:
 `Compress` and `DecompressEx`, in memory, `Compress` verifying what it

@@ -1,3 +1,12 @@
+POA 0.6.0 (tag v0.6.0, commit 186d70c), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.6.0-zpaqstd.tar.gz of its release (sha256
+c670532034bd4f6c24d30d0e5399de874134dbeaed3207db7e7aba8f6718c616), copied unmodified (SHA256SUMS).
+In zpaq-std 2.26.0. poa1's stream and ZPAQL are 0.4.0's. 0.5.0 compresses faster and refuses a Speex or damaged
+stream without an internal error; 0.6.0's FLAC is in POA's command and library, not in the plugin. It has a C part
+of its own now (pas/poacore.c, built by pas/build_c.sh).
+
+What follows is the note of 0.4.0:
+
 POA 0.4.0 (tag v0.4.0, commit a36dfe4), https://github.com/YadeWira/POA,
 from the vendor tarball poa-v0.4.0-zpaqstd.tar.gz of its release (sha256
 e9e6db6a24eaccd07c78151d7f456fdf0fb972facd0940ab6b141c85b19ef85a), copied unmodified

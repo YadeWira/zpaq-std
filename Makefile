@@ -646,7 +646,7 @@ PJASRC := $(wildcard compressors/pja/pas/*.pas compressors/pja/pas/*.inc compres
 plugins/codecs/pja$(PLUGEXT): $(PJASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pja
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pja/pas/build_c.sh plugins/fpc-pja $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PJA_COMMIT=bb89f05 $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
+	PJA_COMMIT=2f9232b $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
 	  -Fucompressors/pja/pas/plugin -Ficompressors/pja/pas/plugin -FUplugins/fpc-pja -Foplugins/fpc-pja -oplugins/fpc-pja/pja$(PLUGEXT) compressors/pja/pas/plugin/pja_zpaqstd.pas
 	mv -f plugins/fpc-pja/pja$(PLUGEXT) $@
 
@@ -660,13 +660,13 @@ PPASRC := $(wildcard compressors/ppa/pas/*.pas compressors/ppa/pas/*.inc compres
 plugins/codecs/ppa$(PLUGEXT): $(PPASRC)
 	@mkdir -p plugins/codecs plugins/fpc-ppa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/ppa/pas/build_c.sh plugins/fpc-ppa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PPA_COMMIT=4ba05dc $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
+	PPA_COMMIT=c75474a $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
 	  -Fucompressors/ppa/pas/plugin -Ficompressors/ppa/pas/plugin -Fucompressors/ppa/vendor/pja/pas -Ficompressors/ppa/vendor/pja/pas \
 	  -Fucompressors/ppa/vendor/pja/pas/plugin -Ficompressors/ppa/vendor/pja/pas/plugin \
 	  -FUplugins/fpc-ppa -Foplugins/fpc-ppa -oplugins/fpc-ppa/ppa$(PLUGEXT) compressors/ppa/pas/plugin/ppa_zpaqstd.pas
 	mv -f plugins/fpc-ppa/ppa$(PLUGEXT) $@
 
-# POA (-sa: poa1, Ogg Vorbis), as its compressors/poa/VENDOR.md builds it (pas/plugin/build.sh): the C parts of
+# POA (-sa: poa1, Ogg Vorbis), as its compressors/poa/VENDOR.md builds it (pas/plugin/build.sh): its own C part and those of
 # its own vendor/ppa and vendor/pja (their build_c.sh), then fpc. POA_COMMIT is what its card shows (the commit of
 # POA's tag: change it with each version). Always named poa$(PLUGEXT) here (POA's build.sh calls Windows x86's poa32.dll)
 POASRC := $(wildcard compressors/poa/pas/*.pas compressors/poa/pas/*.inc compressors/poa/pas/*.c compressors/poa/pas/plugin/*.pas \
@@ -677,7 +677,8 @@ plugins/codecs/poa$(PLUGEXT): $(POASRC)
 	@mkdir -p plugins/codecs plugins/fpc-poa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/ppa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/pja/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	POA_COMMIT=a36dfe4 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
+	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
+	POA_COMMIT=186d70c $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
 	  -Fucompressors/poa/pas/plugin -Ficompressors/poa/pas/plugin -Fucompressors/poa/vendor/pja/pas -Ficompressors/poa/vendor/pja/pas \
 	  -Fucompressors/poa/vendor/ppa/pas -Ficompressors/poa/vendor/ppa/pas \
 	  -FUplugins/fpc-poa -Foplugins/fpc-poa -oplugins/fpc-poa/poa$(PLUGEXT) compressors/poa/pas/plugin/poa_zpaqstd.pas
@@ -693,7 +694,7 @@ PMPASRC := $(wildcard compressors/pmpa/pas/*.pas compressors/pmpa/pas/*.inc comp
 plugins/codecs/pmpa$(PLUGEXT): $(PMPASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pmpa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pmpa/pas/build_c.sh plugins/fpc-pmpa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PMPA_COMMIT=0da38bf $(FPC) -O3 -dPMPA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pmpa/pas -Ficompressors/pmpa/pas \
+	PMPA_COMMIT=d0ad592 $(FPC) -O3 -dPMPA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pmpa/pas -Ficompressors/pmpa/pas \
 	  -Fucompressors/pmpa/pas/plugin -Ficompressors/pmpa/pas/plugin -Fu$(PMPAPJA) -Fi$(PMPAPJA) \
 	  -Fucompressors/pmpa/vendor/ppa/pas -Ficompressors/pmpa/vendor/ppa/pas \
 	  -FUplugins/fpc-pmpa -Foplugins/fpc-pmpa -oplugins/fpc-pmpa/pmpa$(PLUGEXT) compressors/pmpa/pas/plugin/pmpa_zpaqstd.pas

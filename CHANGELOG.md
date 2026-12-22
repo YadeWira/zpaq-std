@@ -1,3 +1,20 @@
+### [2.26.0] - 2026-12-22
+
+**zpaqfranz 66.7: `-jit2` and the new `-jpg`; `-sa:pmpa1` for MP3; less memory with `-sa`**
+
+- **zpaqfranz 66.7** (from 66.6), its open source merged:
+  - **`-jit2`** (new): `-m3`, `-m4` and `-m5` compress faster on x86-64 with SSE4.1 or AVX2, and write the same archive (12 MB of text with `-m5`: 35 to 23 s). Elsewhere it says so and goes on with the usual JIT.
+  - **`-jpg` has a new format:** the photo is stored as `x.jpg` (no more `x.jpg.komla`), in blocks that carry their own ZPAQL decoder. Any zpaq extracts them, slowly; zpaq-std and zpaqfranz 66.7 with native code, with or without `-jpg` at `x`. 28 photos made by zpaqfranz 66.7 extract in 10 s instead of 192 s with 2.25.0.
+  - Spanish and Portuguese help for the new and changed lines.
+- **The old `x.jpg.komla`** (zpaq-std 2.22.0 to 2.25.0, zpaqfranz 66.2 to 66.6) are still given back, by `x -jpg` and by `work komla2jpg`; zpaqfranz 66.7 dropped them. `work jpg2komla`, which made them, is gone, as in zpaqfranz.
+- **`-jpg` with `-sa`:** `-sa` takes the JPEG and `-jpg` is ignored, with a warning (`00746`); until now `-jpg` won. With `-ma`, a block of JPEG that `-jpg` does not make smaller goes to the `-ma` codec.
+- **`-sa:pmpa1`** (new, experimental, PMPA 0.9.3): MP1, MP2 and MP3, with a ZPAQL decoder of 33,771 bytes, so any zpaq extracts them. Files up to 63 MB; the cover art is not recompressed. `-sa` alone uses it too. 157 files of a corpus (68.5 MB): 66.3 MB with `-m1`, 61.0 with `-m5` (274 s), 52.7 with `pmpa1` (24 s). Built only as a plugin (extra-codecs).
+- **PJA 0.9.21** (from 0.9.19): about 18 MB that each finished thread left behind are freed. 28 photos (106 MB) with `-sa -t8` take 1.05 GB of RAM instead of 1.99, for the same archive.
+- **PPA 0.9.3** (from 0.9.2): the same for the 26 MB of each thread that extracted a JNG (`ppa2`).
+- **POA 0.6.0** (from 0.4.0): `poa1` compresses faster, and refuses a Speex or damaged Ogg without an internal error. All three write the same bytes as before.
+- **`scanfiles`** knows MP1, MP2 and MP3 (`pmpa1`); MP1 and MP2 also by their content.
+- **Windows x86** also finds a plugin named `<name>32.dll` in `codecs`, the name of PJA's, PPA's, POA's and PMPA's own 32 bit downloads.
+
 ### [2.25.0] - 2026-12-21
 
 **zpaqfranz 66.6; `-sa:ppa3` and `-sa:poa1`; lz6's new names**

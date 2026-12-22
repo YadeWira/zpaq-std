@@ -13,7 +13,10 @@
   residuals before it, a running average of their magnitudes, the
   predictor, the other channel's residual at the same sample), then the
   two bits below the top one with a small adaptive model, the rest at even
-  odds, and its sign. }
+  odds, and its sign.
+
+  Format 5 (New): the residuals through poacore.c's poa_fl5_res instead,
+  a model with fewer decisions, described there. }
 unit poaflmodel;
 
 {$I poa.inc}
@@ -23,7 +26,7 @@ unit poaflmodel;
 
 interface
 
-uses SysUtils, poacm, poaflac;
+uses SysUtils, poacm, poaflac, poaflpred;
 
 const
   FM_INPUTS = 8;
@@ -31,8 +34,37 @@ const
   FM_HIST_BITS = 22;            { the residuals kept for the match model }
   FM_HASH_BITS = 20;
   FM_MATCH_MIN = 6;             { residuals a match starts from }
+  FM5_IN = 5;                   { format 5: contexts of a residual's decisions }
+  FM5_TAB = 1 shl 18;
+  FM5_FIELD_BITS = 16;          { and the fields' tables: a few of them a frame }
 
 type
+  { poacore.c's FlCore, the same layout }
+  TFlCore = record
+    Ps: PFpState;
+    R0: PLongInt;
+    Ema, Ema2: PInt64;
+    Hn1, Hn2, Hn3, LastSign: PLongInt;
+    Other: PByte;
+    MantP, SignP, MBitP, MSignP: PWord;
+    Hist: PLongInt;
+    HashPos: PLongWord;
+    HPos, MatchPtr: LongWord;
+    MatchLen, Shift: LongInt;
+    Ch, Assign, SubKind, PredOrder, RiceK, EscBits, Pos: LongInt;
+    PCh, PNChan, PBs: LongInt;
+    Bad: LongInt;
+  end;
+
+  { poacore.c's Fl5Core, the same layout }
+  TFl5Core = record
+    Rate: PLongInt;
+    Stretch, Squash: PSmallInt;
+    T: array[0..FM5_IN - 1] of PLongWord;
+    W: PLongInt;
+    Mant: PWord;
+  end;
+
   TFlModel = class(TFlHook)
   public
     Ac: ^TArith;
@@ -40,7 +72,10 @@ type
     CostRes, CostRaw: Double;
     MatchFlags, MatchHits: Int64;
     Cost: array[TFlElem] of Double;
-    constructor Create(TabBits: Integer);
+    { format 4: the residuals less what this says they should be (the
+      stream's own, set before each frame); nil (format 3): as they are }
+    Pred: TFlPred;
+    constructor Create(TabBits: Integer; ANew: Boolean = False);
     procedure Sym(C: TFlCoder; El: TFlElem; Ctx, Bits: Integer; var V: Int64); override;
     procedure Res(C: TFlCoder; var V: Int64); override;
   private
@@ -51,6 +86,13 @@ type
     Mx, Mx2: TMixer;
     Ap1, Ap2: TApm;
     Sel2: Integer;
+    Core: TM8Core;
+    Fl: TFlCore;
+    New: Boolean;
+    F5: TFl5Core;
+    T5: array of LongWord;       { FM5_IN tables of FM5_TAB }
+    W5: array of LongInt;        { [128][FM5_IN + 1] }
+    M5: array of Word;           { [64][16] }
     StatRes: Boolean;
     StatEl: TFlElem;
     { fields: the last value per element, context (0..31) and channel }
@@ -84,6 +126,9 @@ type
 
 implementation
 
+procedure poa_fl5_res(var f: TFl5Core; var a: TArCore; var g: TFlCore; var l: TFlLong; var v: Int64); cdecl; external;
+procedure poa_fl_res(var c: TM8Core; var a: TArCore; var g: TFlCore; var v: Int64); cdecl; external;
+
 function IMin(A, B: Int64): Int64; inline;
 begin if A < B then Result := A else Result := B; end;
 
@@ -93,16 +138,25 @@ begin
   while X <> 0 do begin Inc(Result); X := X shr 1; end;
 end;
 
-constructor TFlModel.Create(TabBits: Integer);
+constructor TFlModel.Create(TabBits: Integer; ANew: Boolean);
 var i, j, k: Integer;
 begin
   inherited Create;
+  New := ANew;
+  if New and (TabBits > FM5_FIELD_BITS) then TabBits := FM5_FIELD_BITS;
   for i := 0 to FM_INPUTS - 1 do T[i].Init(TabBits);
   TabMask := (SizeInt(1) shl TabBits) - 1;
   Mx.Init(FM_INPUTS + 1, 4096);
   Mx2.Init(FM_INPUTS + 1, 4096);
   Ap1.Init(4096);
   Ap2.Init(65536);
+  for i := 0 to FM_INPUTS - 1 do Core.Tab[i] := @T[i].S[0];
+  Core.Mask := TabMask;
+  Core.Rate := @RateTab[0];
+  Core.Stretch := @StretchTab[0];
+  Core.Squash := @SquashTab[-2047];
+  Core.W1 := @Mx.W[0]; Core.W2 := @Mx2.W[0];
+  Core.Ap1 := @Ap1.T[0]; Core.Ap2 := @Ap2.T[0];
   FillChar(Last, SizeOf(Last), 0);
   LastEl := feSync;
   LastV := 0;
@@ -119,13 +173,37 @@ begin
   begin
     MatchBitP[i][j][0] := 32768; MatchBitP[i][j][1] := 32768; MatchSignP[i][j] := 32768;
   end;
+  Fl := Default(TFlCore);
+  Fl.Ema := @Ema[0]; Fl.Ema2 := @Ema2[0];
+  Fl.Hn1 := @Hn1[0]; Fl.Hn2 := @Hn2[0]; Fl.Hn3 := @Hn3[0]; Fl.LastSign := @LastSign[0];
+  Fl.Other := @Other[0];
+  Fl.MantP := @MantP[0][0][0]; Fl.SignP := @SignP[0][0][0];
+  Fl.MBitP := @MatchBitP[0][0][0]; Fl.MSignP := @MatchSignP[0][0];
+  Fl.Hist := @Hist[0]; Fl.HashPos := @HashPos[0];
+  Fl.Shift := 32 - TabBits;
+  if New then
+  begin
+    SetLength(T5, FM5_IN * FM5_TAB);
+    for i := 0 to High(T5) do T5[i] := 32768;
+    SetLength(W5, 128 * (FM5_IN + 1));
+    for i := 0 to High(W5) do
+      if i mod (FM5_IN + 1) < FM5_IN then W5[i] := 13107;
+    SetLength(M5, 64 * 16);
+    for i := 0 to High(M5) do M5[i] := 32768;
+    F5.Rate := @RateTab[0]; F5.Stretch := @StretchTab[0]; F5.Squash := @SquashTab[-2047];
+    for i := 0 to FM5_IN - 1 do F5.T[i] := @T5[i * FM5_TAB];
+    F5.W := @W5[0]; F5.Mant := @M5[0];
+  end;
 end;
 
 procedure TFlModel.SetSlots;
 var i: Integer;
 begin
   for i := 0 to FM_INPUTS - 1 do
+  begin
     SlotBase[i] := T[i].Slot(Hash3(Cx[i], LongWord(i), 17)) and not SizeInt(15);
+    Core.Base[i] := SlotBase[i];
+  end;
 end;
 
 function TFlModel.Direct(Bit: Integer; var Pr: Word): Integer;
@@ -152,6 +230,13 @@ var
   v: LongWord;
   c: Double;
 begin
+  if not Stat then
+  begin
+    p := poa_m8_predict(Core, Sub, MixSel, Sel2, ApCtx);
+    Bit := Ac^.Code(Bit, p shl 4);
+    poa_m8_update(Core, Bit);
+    Exit(Bit);
+  end;
   w := @Mx.W[(MixSel and 4095) * Mx.NIn];
   w2 := @Mx2.W[(Sel2 and 4095) * Mx2.NIn];
   dot := 0; dot2 := 0;
@@ -259,6 +344,7 @@ begin
   Last[El][fc][ch] := LongInt(V);
   LastEl := El;
   LastV := LongInt(V);
+  if Pred <> nil then Pred.Field(C, El, Ctx, V);
 end;
 
 { Keeps a coded residual and follows or looks for a match. }
@@ -300,10 +386,39 @@ var
   m, pm: QWord;
   nb, kq, ch, h1, h2, h3, aq, aq2, oth, i, j, b, node, sub, mix, sg, pref, pos, ml, pnb, pb: Integer;
   base: LongWord;
-  pv: LongInt;
+  pv, ex, r0: Int64;
+  ar: TArCore;
 begin
+  if New or not Stat then
+  begin
+    if New and (Pred = nil) then raise EFlac.Create('no predictor');
+    Fl.Ch := C.Chan and 7; Fl.Assign := C.Assign; Fl.SubKind := C.SubKind;
+    Fl.PredOrder := C.PredOrder; Fl.RiceK := C.RiceK; Fl.EscBits := C.EscBits; Fl.Pos := C.ResIdx;
+    if Pred <> nil then Pred.Hand(Fl.Ps, Fl.R0, Fl.PCh, Fl.PNChan, Fl.PBs) else Fl.Ps := nil;
+    { what one residual can take: at most 100 decisions, 16 bits the dearest }
+    if Ac^.Encoding and (Ac^.BufPos + 256 > Length(Ac^.Buf)) then
+      SetLength(Ac^.Buf, 2 * Length(Ac^.Buf) + 256);
+    ar.X1 := Ac^.X1; ar.X2 := Ac^.X2; ar.X := Ac^.X;
+    ar.Enc := Ord(Ac^.Encoding);
+    ar.Buf := PByte(Ac^.Buf); ar.Pos := Ac^.BufPos; ar.Len := Length(Ac^.Buf);
+    ar.Bad := 0;
+    if New then poa_fl5_res(F5, ar, Fl, Pred.LongFilter^, V)
+    else poa_fl_res(Core, ar, Fl, V);
+    if ar.Bad <> 0 then raise EPoaFormat.Create('damaged stream (read past its end)');
+    if Fl.Bad <> 0 then
+    begin
+      Fl.Bad := 0;
+      raise EFlac.Create('residual out of range');
+    end;
+    Ac^.X1 := ar.X1; Ac^.X2 := ar.X2; Ac^.X := ar.X; Ac^.BufPos := ar.Pos;
+    Exit;
+  end;
   enc := not C.Encoding;
   StatRes := True;
+  { format 4: what is coded is the residual less the prediction }
+  if Pred <> nil then ex := Pred.Expect(C) else ex := 0;
+  r0 := V;
+  if enc then V := V - ex;
   ch := C.Chan and 7;
   if C.RiceK >= 0 then kq := C.RiceK else kq := 32 + IMin(C.EscBits, 15);
   h1 := Hn1[ch]; h2 := Hn2[ch]; h3 := Hn3[ch];
@@ -315,8 +430,8 @@ begin
   mp := MatchLen > 0;
   if mp then
   begin
-    pv := Hist[MatchPtr and ((1 shl FM_HIST_BITS) - 1)];
-    pm := QWord(Abs(Int64(pv)));
+    pv := Int64(Hist[MatchPtr and ((1 shl FM_HIST_BITS) - 1)]) - ex;
+    pm := QWord(Abs(pv));
     pnb := BitLen(pm);
     ml := IMin(BitLen(MatchLen), 15);
   end
@@ -363,7 +478,7 @@ begin
     node := node * 2 + b;
     if not enc then nb := nb * 2 + b;
   end;
-  if not enc and (nb > 41) then raise EFlac.Create('residual out of range');
+  if not enc and (nb > 41 + Ord(Pred <> nil)) then raise EFlac.Create('residual out of range');
   { the bits below the top one: against the match's while they agree }
   if not enc and (nb > 0) then m := 1;
   onTrack := mp and (nb = pnb);
@@ -414,7 +529,9 @@ begin
   Ema[ch] := Ema[ch] + ((Int64(IMin(m, 1 shl 40)) * 16 - Ema[ch]) div 8);
   Ema2[ch] := Ema2[ch] + ((Int64(IMin(m, 1 shl 40)) * 16 - Ema2[ch]) div 64);
   if (ch = 0) and (pos < FM_MAXBLOCK) then Other[pos] := nb;
+  if enc then V := r0 else V := V + ex;
   Remember(V);
+  if Pred <> nil then Pred.Residual(C, V);
 end;
 
 end.

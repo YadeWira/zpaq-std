@@ -38,3 +38,6 @@ compressors/bz2ng/libsais-patched/
 compressors/bz2ng/libsais-patched.tmp/
 credenciales.md
 handoff.md
+
+# the plugins and their intermediate files (make plugins)
+/plugins/
