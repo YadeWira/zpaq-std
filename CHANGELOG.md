@@ -15,6 +15,16 @@
 - **`scanfiles`** knows MP1, MP2 and MP3 (`pmpa1`); MP1 and MP2 also by their content.
 - **Windows x86** also finds a plugin named `<name>32.dll` in `codecs`, the name of PJA's, PPA's, POA's and PMPA's own 32 bit downloads.
 
+#### Checked
+
+- **The fusion:** 31 methods (`-m0` to `-m8`, `-ma`, `-sa`, `+rcmd`, `-compress`) write the same bytes as 2.25.0. `-jit2` writes the same archive as the usual JIT.
+- **`-jpg`:** alone and with `-m5`, `-ma:zstd:3` and `-m3 -jit2`, the photos come back with zpaq-std (with and without `-jpg` at `x`), with 2.25.0 and with zpaq 7.15; archives cross with zpaqfranz 66.7 both ways; an archive of 2.25.0 with `.jpg.komla` comes back with `x -jpg` and `work komla2jpg`.
+- **The plugins:** PJA, PPA, POA and PMPA write the same bytes as the ones before them on eight sets (JPEG, PNG, JNG, Ogg, MPEG), and every set comes back with the plugin and without it (its ZPAQL).
+- **`pmpa1`:** the same bytes on Linux x64, x86 and arm64; on Windows 7 x64 and x86 every cross extraction is right, and Linux and zpaq 7.15 read Windows 7's archive.
+- **The battery** on the release's binary, plugins and libraries gives what 2.25.0's gave; the platforms (306 cross extractions right) and the hard link cases too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.25.0 gave.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins (PMPA's too) come from it.
+
 ### [2.25.0] - 2026-12-21
 
 **zpaqfranz 66.6; `-sa:ppa3` and `-sa:poa1`; lz6's new names**
