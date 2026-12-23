@@ -319592,6 +319592,10 @@ ThreadReturn add2_imgthread(void *i_arg)
 }
 int Jidac::add2()
 {
+	/// -sa: its big buffers (groups, LZ77 tables, the codec's) come and go in every thread, and glibc's arenas keep
+	/// the holes: 28 photos (106 MB) with -t16 took 1.21 GB, 1.08 with this, in the same time. Linux (glibc) only
+	if (g_sa_mode)
+		franz_mallocgrandi();
 #ifndef NOKOMLA
 	if (flagjpg) /// 66.7d
 		foto_addok();
