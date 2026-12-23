@@ -2,11 +2,19 @@
 
 **Less memory with `-sa`; the whole help in Spanish and Portuguese on Windows too**
 
-- **PJA 0.9.22** (from 0.9.21): `-sa` extracts photos in less memory, 28 photos (106 MB) with `-t16` 1.06 to 0.65 GB (PJA's figures). The same codecs, streams and ZPAQL.
+- **PJA 0.9.22** (from 0.9.21): `-sa` extracts photos in less memory, 28 photos (106 MB) with `-t16`, 1.07 to 0.65 GB. The same codecs, streams and ZPAQL.
 - **POA 0.6.1** (from 0.6.0): about speed; `poa1` writes the same stream.
 - **Help in Spanish and Portuguese, on Windows:** 43 lines that came out in English are translated (`ac` and `xc` with `-tar`, `-thunderbird`, `-firefox`, `-chrome`, `-edge`, `-dropbox`, `-frugal`, `fix`, `image`), and 3 made from an older English are up to date. Linux's help had none missing.
 - **`a -sa` takes about 10 % less RAM on Linux** (glibc), in the same time and for the same archive: 28 photos (106 MB) with `-t16`, 1.21 to 1.08 GB; MPO and a mixed set, 1.26 to 1.15 GB.
 - **CI:** `-helpcheck` runs on every platform, and a missing or old translation is a failure.
+
+#### Checked
+
+- **The archives:** `-sa` writes the same bytes as 2.26.0 on five sets (28 photos, JPEG variants, PNG, Ogg, MPEG), and every set comes back.
+- **The battery** on the release's binary, plugins and libraries gives what 2.26.0's gave; the platforms (Linux x64, x86, arm64: 306 cross extractions right) too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.26.0 gave.
+- **The help:** no line missing or old in the four languages, on Linux and Windows.
+- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins come from it.
 
 ### [2.26.0] - 2026-12-22
 
