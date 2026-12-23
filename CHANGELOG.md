@@ -1,3 +1,8 @@
+### [Unreleased]
+
+- **Help in Spanish and Portuguese, on Windows:** 43 lines that came out in English are translated (`ac` and `xc` with `-tar`, `-thunderbird`, `-firefox`, `-chrome`, `-edge`, `-dropbox`, `-frugal`, `fix`, `image`), and 3 made from an older English are up to date. Linux's help had none missing.
+- **CI:** `-helpcheck` runs on every platform, and a missing or old translation is a failure.
+
 ### [2.26.0] - 2026-12-22
 
 **zpaqfranz 66.7: `-jit2` and the new `-jpg`; `-sa:pmpa1` for MP3; less memory with `-sa`**

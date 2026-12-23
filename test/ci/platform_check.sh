@@ -23,6 +23,11 @@ esac
 cd "$W" || exit 1
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -c1-64; }
 "$Z" 2>&1 | grep -m1 "zpaq-std v" || { echo "the binary does not run"; exit 1; }
+# the help in every language: no line missing (03650) or made from an older English (03651).
+# Windows has lines of its own, so each platform checks its own help
+"$Z" -helpcheck -nomore >help.log 2>&1
+grep -aq '^zpaq-std v\|^036[0-9][0-9]' help.log || { echo "FAIL -helpcheck printed nothing"; tail -3 help.log; exit 1; }
+if grep -aE '^0365[01]' help.log; then echo "FAIL -helpcheck: translations missing or old"; exit 1; fi
 methods="-m1 -m2 -m3 -m4 -m5 -m8"
 for c in $("$Z" codecinfo 2>/dev/null | tr -d '\r' | awk '/^[a-z0-9]+ +(stable|experimental) /{print $1}'); do
   case $c in sylz|sylzec) ;; *) methods="$methods -ma:$c";; esac
