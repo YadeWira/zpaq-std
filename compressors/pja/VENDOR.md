@@ -1,8 +1,24 @@
-# PJA 0.9.21: the zpaq-std plugin, vendored
+# PJA 0.9.22: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.21`, commit `2f9232b`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.22`, commit `29a1b6a`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+## What is new in 0.9.22
+
+Worth updating: `-sa` extracts in less memory. The 31 codecs write and
+read the same streams with the same ZPAQL, and take what 0.9.21's took.
+Changed in files of this directory: `pja_zpaqstd.pas`, `pjacodec`,
+`pjamodel`, `pjaj2kcs`, `pjaj2km`, `pjazsj2k.pas`.
+
+- the bands of a photo take less memory while they are decoded. 28
+  photos (106 MB), zpaq-std 2.26.0, `-t16`: extract 1.06 to 0.65 GB; add
+  as before, 1.15 to 1.27 GB from run to run with either;
+- `pjazsj2k.pas`'s hook has one more argument, which the plugin does not
+  use: its JPEG 2000 codec is as fast as before.
+
+PJA's own releases are now built with FreePascal 3.2.4; the streams are
+the same with 3.2.2.
 
 ## What is new in 0.9.21
 
@@ -373,14 +389,15 @@ unchanged (streams, ZPAQL, what each takes):
 
 ## Building
 
-FreePascal 3.2.2 and a C compiler (clang, the faster, or gcc) for the same
+FreePascal 3.2.4 (PJA's own releases; 3.2.2 builds the same streams) and a
+C compiler (clang, the faster, or gcc) for the same
 target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 -ffp-contract=off -fno-stack-protector`, and `-fno-builtin` with clang or
 `-fno-tree-loop-distribute-patterns` with gcc), then fpc with `-Fo<dir>` so `pjav7.pas`'s `{$L pjav7c.o}` and
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=2f9232b
+export PJA_COMMIT=29a1b6a
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):

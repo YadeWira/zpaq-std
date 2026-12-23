@@ -49,7 +49,7 @@ uses SysUtils, pjajpeg, pjajls;
 
 const
   { PJA's release: the command and the zpaq-std plugin say this one }
-  PJA_VERSION = '0.9.21';
+  PJA_VERSION = '0.9.22';
   { 5 since 0.0.1: the predictions' arithmetic made 32-bit (pjamodel.W32),
     so a ZPAQL decoder can follow it exactly; 4 streams decoded with the
     64-bit one and are no longer read }
@@ -117,9 +117,11 @@ type
     plugin) writes mode 0 only and reads mode 1 as FutureVersion. Enc gives
     the codestream data[off..off + len)'s stream, decoded and compared
     already when check (else the caller decodes it: CompressJ2k checks only
-    the stream it keeps); Dec the codestream (len bytes) back. }
+    the stream it keeps), and gives up, False, once the stream is sure to
+    be longer than outMax^ (nil: never), which may come down meanwhile; Dec
+    the codestream (len bytes) back. }
   TJ2kMode1Enc = function(const data: TBytes; off, len: Int64; threads: Integer; check: Boolean;
-    out stream: TBytes): Boolean;
+    out stream: TBytes; outMax: PLongInt): Boolean;
   { mode 2's: a stream shorter than the codestream, and the least mode 1's
     could be (pjaj2kpx.J2kMode2Encode) }
   TJ2kMode2Enc = function(const data: TBytes; off, len: Int64; threads: Integer; check: Boolean;
@@ -171,6 +173,16 @@ function CompressVerified(const jpeg: TBytes; var j: TJpeg; out stream: TBytes; 
   its EOI in them. False: not such a JPEG, nothing written; the caller
   takes the other road }
 function CompressVerifiedBands(const jpeg: TBytes; size: SizeInt; out stream: TBytes; threads: Integer = 1): Boolean;
+{ VerifyRoundTrip a band at a time, for the same JPEGs: j without its
+  coefficients. False: not such a JPEG, or not its bytes: VerifyRoundTrip
+  decides }
+function VerifyBands(const jpeg: TBytes; out j: TJpeg): Boolean;
+var
+  { a host with a call for each of its threads (the zpaq-std plugin): the
+    threads one file gets change as other calls start and end, so the files
+    coded a band at a time ask again before each band, in place of the
+    number they were given. nil: that number. The bytes do not depend on it }
+  LiveThreads: function: Integer = nil;
 { What the zpaq-std plugin's pjax codec writes: version 5 or 6 for a
   Huffman JPEG (8 or 12 bits, DNL, quirks), its parts version 5 and Huffman
   too, nothing as bytes: what pjax's ZPAQL decodes. }
@@ -1016,6 +1028,7 @@ begin
   next := 0;
   try
     for e := 0 to nb - 1 do begin
+      if LiveThreads <> nil then w := Max(1, LiveThreads());
       { up to w bands decoding (or decoded, waiting their turn) at a time }
       while (next < nb) and (next - e < w) do begin
         BandView(h.j, SizeInt(h.j.mcusy) * next div nb, SizeInt(h.j.mcusy) * (next + 1) div nb, views[next]);
@@ -1375,6 +1388,7 @@ begin
   done := 0;
   try
     for b := 0 to nb - 1 do begin
+      if LiveThreads <> nil then w := Max(1, LiveThreads());
       { up to w bands read and not yet coded }
       while b - done >= w do begin
         if th[done] <> nil then begin th[done].Join; th[done].Free; th[done] := nil; end;
@@ -1400,6 +1414,21 @@ begin
       if th[b] <> nil then begin th[b].Join; th[b].Free; end;
     if not Result then jobs := nil;
   end;
+end;
+
+function VerifyBands(const jpeg: TBytes; out j: TJpeg): Boolean;
+var sr: TScanReader; view: TJpeg; nb, b: Integer;
+begin
+  Result := False;
+  if not ParseSkipping(jpeg, j).Ok or not ScanStreamable(j) then Exit;
+  nb := BandCount(j);
+  ScanReadBegin(sr);
+  for b := 0 to nb - 1 do begin
+    view := Default(TJpeg);
+    BandView(j, SizeInt(j.mcusy) * b div nb, SizeInt(j.mcusy) * (b + 1) div nb, view);
+    if not ScanReadBand(sr, jpeg, j, view, b = nb - 1) then Exit;
+  end;
+  Result := True;
 end;
 
 function CompressVerifiedBands(const jpeg: TBytes; size: SizeInt; out stream: TBytes; threads: Integer): Boolean;
@@ -2316,6 +2345,7 @@ type
     (CompressJ2k) }
   TMode1Job = class(TJoinThread)
     data: TBytes; off, len: Int64; threads: Integer;
+    max1: LongInt;           { mode 2's length, once it is known }
     ok: Boolean; s: TBytes; failed: Exception;
     procedure Execute; override;
   end;
@@ -2323,7 +2353,7 @@ type
 procedure TMode1Job.Execute;
 begin
   try
-    ok := J2kMode1Enc(data, off, len, threads, False, s);
+    ok := J2kMode1Enc(data, off, len, threads, False, s, @max1);
   except
     { raised again on the caller's thread, as if it had coded there }
     ok := False; s := nil;
@@ -2348,6 +2378,7 @@ const
   2's does not come back) for one decoding instead of two. }
 procedure J2kChoose(const data: TBytes; off, len: Int64; threads: Integer; out s: TBytes; out mode: Byte);
 var c1, c2: TBytes; floor1, t1: Int64; tried1: Boolean; job: TMode1Job; t2: Integer; failed: Exception;
+  max1: LongInt;
 
   { mode m's stream gives the codestream back (--stats: the verify) }
   function Checked(m: Integer; const st: TBytes): Boolean;
@@ -2367,11 +2398,12 @@ var c1, c2: TBytes; floor1, t1: Int64; tried1: Boolean; job: TMode1Job; t2: Inte
     StageEnter(w);
   end;
 
-  { mode 1's stream, when it is shorter than the codestream }
+  { mode 1's stream, when it is shorter than the codestream; given up
+    once it is past max1 bytes }
   procedure Try1;
   begin
     tried1 := True;
-    if not (Assigned(J2kMode1Enc) and J2kMode1Enc(data, off, len, threads, False, c1) and (Length(c1) < len)) then
+    if not (Assigned(J2kMode1Enc) and J2kMode1Enc(data, off, len, threads, False, c1, @max1) and (Length(c1) < len)) then
       c1 := nil;
   end;
 
@@ -2407,16 +2439,16 @@ var c1, c2: TBytes; floor1, t1: Int64; tried1: Boolean; job: TMode1Job; t2: Inte
 
 begin
   s := nil; mode := J2K_RAW;
-  floor1 := 0; c1 := nil; c2 := nil; tried1 := False; job := nil; t2 := threads;
+  floor1 := 0; max1 := High(LongInt); c1 := nil; c2 := nil; tried1 := False; job := nil; t2 := threads;
   if J2kIsHt(data, off, len) then begin
     { HTJ2K: mode 4 (its pixels) or mode 3 (its code-blocks' values), the
       smaller, each decoded and compared as it is made; mode 3 not coded
       when mode 4's stream is no longer than the least mode 3's could be;
       modes 1 and 2 do not take it }
     if Assigned(J2kMode4Enc) and J2kMode4Enc(data, off, len, threads, True, c2, floor1) and
-       (Length(c2) < len) then begin s := c2; mode := J2K_HTPIXELS; end;
+       (Length(c2) < len) then begin s := c2; mode := J2K_HTPIXELS; max1 := Length(c2); end;
     if Assigned(J2kMode3Enc) and ((mode = J2K_RAW) or (Length(s) > floor1)) and
-       J2kMode3Enc(data, off, len, threads, True, c1) and (Length(c1) < len) and
+       J2kMode3Enc(data, off, len, threads, True, c1, @max1) and (Length(c1) < len) and
        ((mode = J2K_RAW) or (Length(c1) < Length(s))) then begin s := c1; mode := J2K_HT; end;
     Exit;
   end;
@@ -2430,13 +2462,18 @@ begin
     if t1 < 1 then t1 := 1;
     job := TMode1Job.Create(True);
     job.data := data; job.off := off; job.len := len; job.threads := t1;
+    job.max1 := High(LongInt);
     job.FreeOnTerminate := False;
     t2 := threads - t1;
     job.Start;
   end;
   try
     if not (Assigned(J2kMode2Enc) and J2kMode2Enc(data, off, len, t2, False, c2, floor1) and
-            (Length(c2) < len)) then begin c2 := nil; floor1 := 0; end;
+            (Length(c2) < len)) then begin c2 := nil; floor1 := 0; end
+    else if Length(c2) <= floor1 then max1 := 0
+    else max1 := Length(c2);
+    { mode 1 stops there: it could only be longer }
+    if job <> nil then job.max1 := max1;
   finally
     if job <> nil then begin
       job.Join;
@@ -2457,7 +2494,9 @@ begin
   end else if c2 <> nil then begin
     if Checked(J2K_PIXELS, c2) then begin s := c2; mode := J2K_PIXELS; end
     else begin
-      if not tried1 then Try1;
+      { mode 1 may have been given up for this one }
+      max1 := High(LongInt);
+      if c1 = nil then Try1;
       if (c1 <> nil) and Checked(J2K_MODEL, c1) then begin s := c1; mode := J2K_MODEL; end;
     end;
   end;

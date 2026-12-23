@@ -1,3 +1,10 @@
+POA 0.6.1 (tag v0.6.1, commit 2f658a2), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.6.1-zpaqstd.tar.gz of its release (sha256
+869a2fe3fa48315975a94a717eb4e8967bf4f3863c0708ac7ec112be01d2e706), copied unmodified (SHA256SUMS).
+In zpaq-std 2.26.1. poa1's stream and ZPAQL are 0.6.0's; the release is about speed.
+
+What follows is the note of 0.6.0:
+
 POA 0.6.0 (tag v0.6.0, commit 186d70c), https://github.com/YadeWira/POA, from the vendor tarball
 poa-v0.6.0-zpaqstd.tar.gz of its release (sha256
 c670532034bd4f6c24d30d0e5399de874134dbeaed3207db7e7aba8f6718c616), copied unmodified (SHA256SUMS).

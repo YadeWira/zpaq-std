@@ -1,3 +1,11 @@
+PJA 0.9.22 (tag v0.9.22, commit 29a1b6a), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.22-zpaqstd.tar.gz (sha256
+796a841fcb19c48df903a1c2e52546a2ca7cc882c1be23110b511ba9f06d3df8), copied unmodified.
+In zpaq-std 2.26.1. The same 31 codecs, streams and ZPAQL as 0.9.21; the bands of a photo take less memory
+while they are decoded, so -sa extracts photos in less.
+
+What follows is the note of 0.9.21:
+
 PJA 0.9.21 (tag v0.9.21, commit 2f9232b), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.21-zpaqstd.tar.gz (sha256
 55861afafb297af50dad5ebc6484b8c6b5633a0ca577fc406f3e1ff9ff03a320), copied unmodified.

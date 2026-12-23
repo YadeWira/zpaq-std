@@ -35,9 +35,9 @@ PART 1 - BUNDLED COMPRESSORS
   BLAKE3 (SIMD implementations) 1.8.9                        CC0-1.0 OR Apache-2.0 (with LLVM exceptions)
   zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
-  PJA                  0.9.21                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
+  PJA                  0.9.22                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
   PPA                  0.9.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
-  POA                  0.6.0                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
+  POA                  0.6.1                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
   PMPA                 0.9.3                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
@@ -2925,7 +2925,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-PJA 0.9.21
+PJA 0.9.22
 Licence: MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),
@@ -3493,7 +3493,7 @@ Lode Vandevenne
 Derek Buitenhuis
 
 ===============================================================================
-POA 0.6.0
+POA 0.6.1
 Licence: MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec poa1 (Ogg with Vorbis audio), experimental. Free Pascal and C, built only as a plugin

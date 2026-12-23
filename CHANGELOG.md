@@ -1,5 +1,9 @@
-### [Unreleased]
+### [2.26.1] - 2026-12-23
 
+**Less memory with `-sa`; the whole help in Spanish and Portuguese on Windows too**
+
+- **PJA 0.9.22** (from 0.9.21): `-sa` extracts photos in less memory, 28 photos (106 MB) with `-t16` 1.06 to 0.65 GB (PJA's figures). The same codecs, streams and ZPAQL.
+- **POA 0.6.1** (from 0.6.0): about speed; `poa1` writes the same stream.
 - **Help in Spanish and Portuguese, on Windows:** 43 lines that came out in English are translated (`ac` and `xc` with `-tar`, `-thunderbird`, `-firefox`, `-chrome`, `-edge`, `-dropbox`, `-frugal`, `fix`, `image`), and 3 made from an older English are up to date. Linux's help had none missing.
 - **`a -sa` takes about 10 % less RAM on Linux** (glibc), in the same time and for the same archive: 28 photos (106 MB) with `-t16`, 1.21 to 1.08 GB; MPO and a mixed set, 1.26 to 1.15 GB.
 - **CI:** `-helpcheck` runs on every platform, and a missing or old translation is a failure.
