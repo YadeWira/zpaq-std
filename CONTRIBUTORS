@@ -45,7 +45,7 @@ folder under compressors/.
   lizard-ex (Lizard) 2.4.0
                           Yann Collet, Przemyslaw Skibinski       BSD-2-Clause (library)
                           (Lizard); YadeWira (lizard-ex)
-  lz5-ex 1.5.6            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause
+  lz5-ex 1.5.8            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause
                           (LZ5), YadeWira (lz5-ex)
   LZ4 1.11.1              Yann Collet                             BSD-2-Clause (library)
   LZAV 7.2                Aleksey Vaneev                          MIT

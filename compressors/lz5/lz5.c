@@ -128,6 +128,12 @@ static void LZ5_putPosition(const BYTE* p, void* tableBase, tableType_t tableTyp
     LZ5_putPositionOnHash(p, h, tableBase, tableType, srcBase);
 }
 
+/* byPtr (32-bit builds): an empty entry is NULL and must not be read. The window
+ * check does not reject it when the input lies below MAX_DISTANCE (4 MB), which
+ * happens on 32-bit Windows. Never true for the index tables, whose empty
+ * entries are srcBase. */
+#define LZ5_EMPTY_ENTRY(match, tableType)  (((tableType) == byPtr) && ((match) == NULL))
+
 static const BYTE* LZ5_getPositionOnHash(U32 h, void* tableBase, tableType_t tableType, const BYTE* srcBase)
 {
     if (tableType == byPtr) { const BYTE** hashTable = (const BYTE**) tableBase; return hashTable[h]; }
@@ -237,6 +243,7 @@ FORCE_INLINE int LZ5_compress_generic(
                         if (likely(MEM_read32(match) != MEM_read32(ip))) missAction; \
                         if ((tableType!=byU16) && (match + MAX_DISTANCE < ip)) missAction; \
                     } else {                                                  \
+                        if (LZ5_EMPTY_ENTRY(match, tableType)) missAction;    \
                         if ((dictIssue==dictSmall) && (match < lowRefLimit)) missAction; \
                         if ((tableType!=byU16) && (match + MAX_DISTANCE < ip)) missAction; \
                         if (likely(MEM_read32(match+refDelta) != MEM_read32(ip))) missAction; \
@@ -408,7 +415,8 @@ _next_match:
          * common case is a mismatch. byPtr is excluded there too. */
         if ( ((dict==noDict) && (tableType!=byPtr))
              ? ((MEM_read32(match)==MEM_read32(ip)) && (match+MAX_DISTANCE>=ip))
-             : ( ((dictIssue==dictSmall) ? (match>=lowRefLimit) : 1)
+             : ( !LZ5_EMPTY_ENTRY(match, tableType)
+              && ((dictIssue==dictSmall) ? (match>=lowRefLimit) : 1)
               && (match+MAX_DISTANCE>=ip)
               && (MEM_read32(match+refDelta)==MEM_read32(ip)) ) )
         {
@@ -586,7 +594,8 @@ static int LZ5_compress_destSize_generic(
                 forwardH = LZ5_hashPosition(forwardIp, tableType);
                 LZ5_putPositionOnHash(ip, h, ctx, tableType, base);
 
-            } while ( ((tableType==byU16) ? 0 : (match + MAX_DISTANCE < ip))
+            } while ( LZ5_EMPTY_ENTRY(match, tableType)
+                || ((tableType==byU16) ? 0 : (match + MAX_DISTANCE < ip))
                 || (MEM_read32(match) != MEM_read32(ip)) );
         }
 
@@ -699,7 +708,8 @@ _next_match:
         /* Test next position */
         match = LZ5_getPosition(ip, ctx, tableType, base);
         LZ5_putPosition(ip, ctx, tableType, base);
-        if ( (match+MAX_DISTANCE>=ip)
+        if ( !LZ5_EMPTY_ENTRY(match, tableType)
+            && (match+MAX_DISTANCE>=ip)
             && (MEM_read32(match)==MEM_read32(ip)) )
         { token=op++; *token=0; goto _next_match; }
 
@@ -1011,7 +1021,12 @@ FORCE_INLINE int LZ5_decompress_generic(
     const int dec64table[] = {0, 0, 0, -1, 0, 1, 2, 3};
 
     const int safeDecode = (endOnInput==endOnInputSize);
-    const int checkOffset = ((safeDecode) && (dictSize < (int)(LZ5_DICT_SIZE)));
+    /* Every safe decode validates the offset, whatever the dictionary size.
+     * Upstream skipped the check for a dictionary of LZ5_DICT_SIZE or more,
+     * which is redundant when offsets are 16-bit (they can never reach past
+     * such a dictionary) but not here: an LZ5 offset is larger, so without the
+     * check a match could read before the dictionary, or at offset 0. */
+    const int checkOffset = safeDecode;
 
     size_t last_off = 1;
 
@@ -1057,7 +1072,7 @@ FORCE_INLINE int LZ5_decompress_generic(
                 }
                 last_off = offset;
                 /* compare distances, not pointers: see the general path below */
-                if ((checkOffset) && (unlikely(offset > (size_t)(op - lowLimit)))) goto _output_error;   /* Error : offset outside buffers */
+                if ((checkOffset) && (unlikely(offset == 0 || offset > (size_t)(op - lowLimit)))) goto _output_error;   /* offset 0 is invalid: lz5_Block_format.md */   /* Error : offset outside buffers */
                 match = op - offset;
                 if (likely(offset >= 8) && likely((token & ML_MASK) != ML_MASK) && ((dict!=usingExtDict) || (match >= lowPrefix)))
                 {
@@ -1188,7 +1203,7 @@ FORCE_INLINE int LZ5_decompress_generic(
          * low address (32-bit systems; qemu-user on ARM64 showed it), wraps around
          * to a huge pointer that passed the old "match < lowLimit" test - the
          * decoder then copied from a wild address. Inherited from LZ5 1.5.0. */
-        if ((checkOffset) && (unlikely(offset > (size_t)(op - lowLimit)))) goto _output_error;   /* Error : offset outside buffers */
+        if ((checkOffset) && (unlikely(offset == 0 || offset > (size_t)(op - lowLimit)))) goto _output_error;   /* offset 0 is invalid: lz5_Block_format.md */   /* Error : offset outside buffers */
         match = op - offset;
 
         /* get matchlength */

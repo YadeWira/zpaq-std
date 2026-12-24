@@ -1,3 +1,10 @@
+lz5-ex v1.5.8 (tag v1.5.8, commit eba40cd), from its source archive (sha256
+92d6183c5c302ddac5ea7af1039fa8ca64cfeee6847ef8184bcf4ec79eab8289), copied unmodified. Of the files here,
+lz5.c and lz5.h change. 1.5.8: in 32 bit builds the fast compressor (-ma:lz5:1-4, -ma:lz5f) no longer reads
+an empty (NULL) hash entry when the input lies below address 4 MB. 1.5.7: the decoder refuses offset 0.
+The same bytes as 1.5.6. In zpaq-std 2.26.1.
+What follows is the note of 1.5.6:
+
 lz5-ex v1.5.6 (tag v1.5.6, commit 6216977), from its source archive (sha256
 ff64abcb35b8d2446b0807590492549c931c0f4210a9c3780f60e42d4b9895d9): of the files here, only lz5.h changes
 (the version); 1.5.6's changes are in its command line. -ma:lz5, lz5hc and lz5f write the bytes of 1.5.5

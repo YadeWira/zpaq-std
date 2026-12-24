@@ -31,7 +31,7 @@ BUNDLED = [
     ('libdeflate', '1.27', 'MIT', 'Eric Biggers', ['compressors/libdeflate/LICENSE'], 'its CRC-32 (lib/crc32.c) is in the core too, through compressors/crc32hw'),
     ('lizard-ex (Lizard)', '2.4.0', 'BSD-2-Clause (library)', 'Yann Collet, Przemyslaw Skibinski (Lizard); YadeWira (lizard-ex)', ['compressors/lizard/LICENSE'],
      'The maintained successor of Lizard 2.1, same format: see compressors/lizard/VERSION.txt.'),
-    ('lz5-ex', '1.5.6', 'BSD-2-Clause', 'Yann Collet, Przemyslaw Skibinski (LZ5), YadeWira (lz5-ex)',
+    ('lz5-ex', '1.5.8', 'BSD-2-Clause', 'Yann Collet, Przemyslaw Skibinski (LZ5), YadeWira (lz5-ex)',
      ['compressors/lz5/LICENSE'], 'A fork of LZ5 1.5 with the same block format.'),
     ('LZ4', '1.11.1', 'BSD-2-Clause (library)', 'Yann Collet', ['compressors/lz4/LICENSE'], 'zpaq-std\'s own again since 2.0.0 (-ma:lz4, lz4hc, lz4f).'),
     ('LZAV', '7.2', 'MIT', 'Aleksey Vaneev', ['compressors/lzav/LICENSE'], 'zpaq-std\'s own again since 2.0.0 (-ma:lzav).'),

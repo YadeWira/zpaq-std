@@ -4,6 +4,7 @@
 
 - **PJA 0.9.22** (from 0.9.21): `-sa` extracts photos in less memory, 28 photos (106 MB) with `-t16`, 1.07 to 0.65 GB. The same codecs, streams and ZPAQL.
 - **POA 0.6.1** (from 0.6.0): about speed; `poa1` writes the same stream.
+- **lz5-ex 1.5.8** (from 1.5.6): in the 32 bit programs, `-ma:lz5:1` to `:4` and `-ma:lz5f` could crash while compressing, when the block lay in the first 4 MB of memory; an old bug, never seen in zpaq-std. A damaged block with an offset of 0 is refused. The same archives.
 - **Help in Spanish and Portuguese, on Windows:** 43 lines that came out in English are translated (`ac` and `xc` with `-tar`, `-thunderbird`, `-firefox`, `-chrome`, `-edge`, `-dropbox`, `-frugal`, `fix`, `image`), and 3 made from an older English are up to date. Linux's help had none missing.
 - **`a -sa` takes about 10 % less RAM on Linux** (glibc), in the same time and for the same archive: 28 photos (106 MB) with `-t16`, 1.21 to 1.08 GB; MPO and a mixed set, 1.26 to 1.15 GB.
 - **CI:** `-helpcheck` runs on every platform, and a missing or old translation is a failure.
