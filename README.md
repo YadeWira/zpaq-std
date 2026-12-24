@@ -115,10 +115,12 @@ extracts faster. `scanfiles <folder>` shows which codec would take what. More:
 |---|---|
 | Windows 7 and later | x86-64, x86 |
 | Linux | x86-64, x86, AArch64 |
-| macOS 11 and later | AArch64 |
+| macOS 11 and later (theoretical support) | AArch64 |
 
-Every platform reads what any other writes. CI builds and tests all six on every push;
-each release is also tested on Windows 7.
+Every platform reads what any other writes. CI builds and tests Windows and Linux on every
+push; each release is also tested on Windows 7. macOS support is theoretical: we have no
+Mac, and a release does not wait for its CI job, so treat it as untested unless the
+release notes say otherwise.
 
 ## The library: `libzpaqstd` (experimental)
 

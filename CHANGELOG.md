@@ -8,14 +8,16 @@
 - **Help in Spanish and Portuguese, on Windows:** 43 lines that came out in English are translated (`ac` and `xc` with `-tar`, `-thunderbird`, `-firefox`, `-chrome`, `-edge`, `-dropbox`, `-frugal`, `fix`, `image`), and 3 made from an older English are up to date. Linux's help had none missing.
 - **`a -sa` takes about 10 % less RAM on Linux** (glibc), in the same time and for the same archive: 28 photos (106 MB) with `-t16`, 1.21 to 1.08 GB; MPO and a mixed set, 1.26 to 1.15 GB.
 - **CI:** `-helpcheck` runs on every platform, and a missing or old translation is a failure.
+- **macOS support is now theoretical:** GitHub's macOS machines are saturated and we have no Mac, so a release no longer waits for that job.
 
 #### Checked
 
+- **lz5-ex 1.5.8:** the crash was reproduced on Windows 7 with 1.5.6's compressor, called alone on a block at a low address, and is gone with 1.5.8. All 35 methods write the same bytes as 2.26.0 on Linux x64, and lz5's on x86 too.
 - **The archives:** `-sa` writes the same bytes as 2.26.0 on five sets (28 photos, JPEG variants, PNG, Ogg, MPEG), and every set comes back.
 - **The battery** on the release's binary, plugins and libraries gives what 2.26.0's gave; the platforms (Linux x64, x86, arm64: 306 cross extractions right) too.
 - **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.26.0 gave.
 - **The help:** no line missing or old in the four languages, on Linux and Windows.
-- **CI,** the six platforms and the library's four targets: every check passes; macOS's binary and plugins come from it.
+- **CI,** Windows, Linux and the library's four targets: every check passes. The macOS job passed too this time, and its binary and plugins come from it; nobody has run them on another Mac.
 
 ### [2.26.0] - 2026-12-22
 
