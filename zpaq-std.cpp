@@ -213318,7 +213318,8 @@ struct CJ
 	Semaphore	 full;		 // 1 if in is FULL of data ready to compress
 	Semaphore	 compressed; // 1 if out contains COMPRESSED data
 	double		 secondi;	 /// 65.22h: of compressBlock (-compress, the end of a)
-	CJ() : state(EMPTY), progdata(-1), secondi(0)
+	int			 unita;		 /// -sa: how many threads the block can use (see appendz)
+	CJ() : state(EMPTY), progdata(-1), secondi(0), unita(0)
 	{
 	}
 };
@@ -213346,11 +213347,14 @@ class CompressJob
 	int		  front;	   // next to remove from queue
 	Semaphore empty;	   // number of empty buffers ready to fill
 	Semaphore compressors; // number of compressors available to run
+	Semaphore finito;	   /// -sa: a block was compressed (see appendz)
+	int		  involo;	   /// -sa: the blocks queued and not compressed yet
+	int		  unitavolo;   /// -sa: the sum of their unita
   public:
 	friend ThreadReturn compressThread(void *arg);
 	friend ThreadReturn writeThread(void *arg);
 	bool vivi; /// 65.25z24: its threads are at work (see addinterrotto)
-	CompressJob(int threads, int buffers, OutputArchive *f) : out(f), job(0), q(0), qsize(buffers), front(0), vivi(false)
+	CompressJob(int threads, int buffers, OutputArchive *f) : out(f), job(0), q(0), qsize(buffers), front(0), involo(0), unitavolo(0), vivi(false)
 	{
 		if (buffers <= 0)
 		{
@@ -213365,6 +213369,7 @@ class CompressJob
 		init_mutex(mutex);
 		empty.init(buffers);
 		compressors.init(threads);
+		finito.init(0);
 		for (int i= 0; i < buffers; ++i)
 		{
 			q[i].full.init(0);
@@ -213380,6 +213385,7 @@ class CompressJob
 			q[i].compressed.destroy();
 			q[i].full.destroy();
 		}
+		finito.destroy();
 		compressors.destroy();
 		empty.destroy();
 		destroy_mutex(mutex);
@@ -213394,6 +213400,36 @@ class CompressJob
 void CompressJob::appendz(StringBuffer &s, const char *fn, const string &method,
 						  const char *comment, int64_t progdata)
 {
+	/// -sa: the queue has 2 blocks for each thread, but the files of a group are compressed by several threads
+	/// (sa_parallel): with -t16, 31 groups waited, up to 1 GB, for threads that were busy with the first ones. So a group
+	/// counts as the threads it can use (its files, one each 4 MB at most), and the reader waits while there is work
+	/// for all of them. Five blocks always: some are in their LZ77, one thread each (with three, -t8 took 17 % more time)
+	int unita= 0;
+	if (g_sa_mode && method != "")
+	{
+		unita= 1;
+		size_t k= 0;
+		int	   idx= 0, usati= 0;
+		if (sscanf(method.c_str(), "zsapend:%d:%n", &idx, &usati) == 1 && usati > 0 && method[usati] == 'k')
+			for (k= usati; k < method.size() && method[k] != ':'; ++k)
+				if (method[k] == ',' || method[k] == 'k')
+					++unita;
+		unita= (std::max)(1, (std::min)(unita, (int)(s.size() >> 22)));
+		while (true)
+		{
+			lock(mutex);
+			const bool entra= (involo < 5) || (unitavolo + unita <= (int)qsize + 1);
+			if (entra)
+			{
+				++involo;
+				unitavolo+= unita;
+			}
+			release(mutex);
+			if (entra)
+				break;
+			finito.wait();
+		}
+	}
 	for (unsigned k= (method == "") ? qsize : 1; k > 0; --k)
 	{
 		empty.wait();
@@ -213408,6 +213444,7 @@ void CompressJob::appendz(StringBuffer &s, const char *fn, const string &method,
 				//		myprintf("00644: the method |%s| fn |%s|\n",method.c_str(),fn);
 				q[j].method= method;
 				q[j].progdata= progdata;
+				q[j].unita= unita;
 				q[j].in.resize(0);
 				q[j].in.swap(s);
 				q[j].state= CJ::FULL;
@@ -213482,10 +213519,21 @@ ThreadReturn compressThread(void *arg)
 #ifndef ANCIENT
 			cj.secondi= std::chrono::duration<double>(std::chrono::steady_clock::now() - via).count();
 #endif
-			cj.in.resize(0);
+			/// -sa: a block is a group of files (32 MB) and the queue has 2 slots for each thread: none keeps its buffers
+			if (g_sa_mode)
+				cj.in.reset();
+			else
+				cj.in.resize(0);
 			lock(job.mutex);
 			///	myprintf("00646: Farei qualcosa <<%s>> %08X size %ld\n",myblock.filename.c_str(),myblock.crc32,myblock.crc32size);
 			cj.state= CJ::COMPRESSED;
+			if (cj.unita > 0)
+			{
+				--job.involo;
+				job.unitavolo-= cj.unita;
+				cj.unita= 0;
+				job.finito.signal();
+			}
 			cj.compressed.signal();
 			job.compressors.signal();
 			release(job.mutex);
@@ -213546,7 +213594,10 @@ ThreadReturn writeThread(void *arg)
 				job.out->write(p, n);
 				lock(job.mutex);
 			}
-			cj.out.resize(0);
+			if (g_sa_mode)
+				cj.out.reset(); /// see compressThread
+			else
+				cj.out.resize(0);
 			cj.state = CJ::EMPTY;
 			job.front= (job.front + 1) % job.qsize;
 			job.empty.signal();
@@ -315264,7 +315315,16 @@ static bool sa_comprimir_grupo(StringBuffer& sb, string& m, string& comment, con
 		t.assign(cap+4, '\0');
 		rr[i]=zc->compress((const char*)sb.data()+from[i], n, &t[4], cap, sc.level);
 		qok[i]=rr[i]>0 && zs_ext_args(xe, &t[4], (size_t)rr[i], &qq[i]);
+		/// not the bound: what the codec wrote (the whole group waits for its last file)
+		if (qok[i])
+			std::string(t, 0, (size_t)rr[i]+4).swap(t);
 	});
+	{
+		size_t tot=0;
+		for (size_t i=0; i<nseg; i++)
+			tot+=tt[i].size();
+		out.reserve(tot);
+	}
 	for (size_t i=0; i<nseg; i++)
 	{
 		const size_t n=(i+1<nseg ? from[i+1] : (size_t)orig_size)-from[i];
@@ -315344,6 +315404,8 @@ static bool sa_comprimir_grupo(StringBuffer& sb, string& m, string& comment, con
 	}
 	if (i_one && !z)
 		return false;
+	if (!z)
+		std::string().swap(zout);
 	const int64_t bsize=z ? (int64_t)zout.size()+zzbc : (int64_t)out.size()+zbc;
 	const bool conmodelo=z ? sc.zmodelo : sc.modelo; /// 2.19.0: then the gain is known after its model (compressBlock, "zpaqsam:")
 	if (bsize>=orig_size-16 && !conmodelo)
@@ -315419,6 +315481,7 @@ static bool sa_comprimir_grupo(StringBuffer& sb, string& m, string& comment, con
 	if (z)
 	{
 		out.swap(zout);
+		std::string().swap(zout);
 		csz=zsz;
 		a1=zwb;
 	}
@@ -315442,6 +315505,7 @@ static bool sa_comprimir_grupo(StringBuffer& sb, string& m, string& comment, con
 	const std::string metodo_m=m;
 	sb.reset();
 	sb.write(out.data(), out.size());
+	std::string().swap(out);
 	string ss, st;
 	for (size_t i=0; i<nseg; i++)
 	{
@@ -319590,6 +319654,25 @@ ThreadReturn add2_imgthread(void *i_arg)
 	}
 	return 0;
 }
+/// A batch of -turbo (64 MB, three of them): not a vector, whose resize() fills it with zeros and so takes all of
+/// it at once: 28 photos of 4 MB held 192 MB of RAM. From malloc, the pages are taken when a file is read into them
+struct s_turbobuf
+{
+	char *p;
+	s_turbobuf() : p(NULL) {}
+	~s_turbobuf() { free(p); }
+	bool empty() const { return p == NULL; }
+	void prendi(size_t i_n)
+	{
+		p= (char *)malloc(i_n);
+		if (p == NULL)
+			throw std::bad_alloc();
+	}
+	char &operator[](size_t i) { return p[i]; }
+  private:
+	s_turbobuf(const s_turbobuf &);
+	s_turbobuf &operator=(const s_turbobuf &);
+};
 int Jidac::add2()
 {
 	/// -sa: its big buffers (groups, LZ77 tables, the codec's) come and go in every thread, and glibc's arenas keep
@@ -320606,7 +320689,7 @@ int Jidac::add2()
 	}
 	const int64_t		 TURBOCHUNK= turbochunk;
 	const int64_t		 TURBOROOM = (int64_t)MAX_FRAGMENT + 64;
-	std::vector<char>	 turbobuf[3]; /// allocated at the first big file only (the third: see incatena)
+	s_turbobuf			 turbobuf[3]; /// allocated at the first big file only (the third: see incatena)
 	s_add2zeri			 turbozeri;	  /// 65.25l: the fragment of zeros, with the buffers (see s_add2zeri)
 	/// 65.25l: the cuts by the length only (no cut on the content, or the shortest fragment as the longest one): every
 	/// piece of a batch began anywhere, its cuts out of step with the true chain, never met (-fragment 24: 26% of the
@@ -321004,8 +321087,8 @@ int Jidac::add2()
 		const bool turbo= turboimg || ((fi < vf.size()) && (in != FPNULL) && (!flagmemfile) && (!flagimage) && (!flagstdin) && (!(flagdebug && flagzero)) && (turbothreads > 1) && (p->second.expectedsize >= (int64_t)ZPAQ_TURBOMIN));
 		if (turbo && turbobuf[0].empty())
 		{
-			turbobuf[0].resize((size_t)(TURBOROOM + TURBOCHUNK));
-			turbobuf[1].resize((size_t)(TURBOROOM + TURBOCHUNK));
+			turbobuf[0].prendi((size_t)(TURBOROOM + TURBOCHUNK));
+			turbobuf[1].prendi((size_t)(TURBOROOM + TURBOCHUNK));
 			/// 65.25l: the fragment of zeros, as add2_scan would cut it from a cut (up to 16 MB: a bigger one is not
 			/// looked for, as before)
 			const int64_t TETTOZERI= (int64_t)16 << 20;
@@ -321614,7 +321697,7 @@ int Jidac::add2()
 			/// archive. elabora (the blocks, the hash table, the progress) stays in this thread
 			const bool incatena= (!turboimg) && (turbothreads > 1);
 			if (incatena && turbobuf[2].empty())
-				turbobuf[2].resize((size_t)(TURBOROOM + TURBOCHUNK));
+				turbobuf[2].prendi((size_t)(TURBOROOM + TURBOCHUNK));
 			s_add2readjob lettura[3];
 			for (int k= 0; k < 3; k++)
 			{
