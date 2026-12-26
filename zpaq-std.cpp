@@ -98101,7 +98101,8 @@ bool					 g_sa_official= false;	/// -sa: zpaq-std's own codecs (ZS_SA_OFFICIAL)
 /// -sa: zpaq-std's codecs for specific formats, from the extra-codecs plugin
 /// codecs/<file>; the default level of each. Their blocks are -sae blocks (the same
 /// tags), so any version that reads -sae reads them
-struct zs_sa_official { const char* file; const char* algo; int level; const char* what; bool experimental; };
+/// named: only when it is written (-sa:pza), never with -sa alone
+struct zs_sa_official { const char* file; const char* algo; int level; const char* what; bool experimental; bool named; };
 /// In the order the codecs are tried. A file's name ("pja") stands for all its
 /// codecs: -sa:pja is the family, pjax7 first (it takes only what pja7 cannot do or
 /// where its format v6 gains: 12 bits, DNL, DRI without RST, big JPEGs after the
@@ -98114,24 +98115,27 @@ struct zs_sa_official { const char* file; const char* algo; int level; const cha
 /// JPEG 2000 family (JP2, JPX, JPM, MJ2, codestreams), last; and -sa is no longer
 /// experimental (the codecs 0 to 30 of PJA's plugin are frozen, doc/STABILITY.md)
 static const zs_sa_official ZS_SA_OFFICIAL[]={
-	{"pja", "pjax78", 2, "JPEG that needs PJA's format v6 (embedded JPEGs of MPO and Ultra HDR, 12 bits, DNL, DRI without RST), with stream v7's model", false},
-	{"pja", "pja78",  2, "JPEG (baseline, progressive, arithmetic), stream v7", false},
-	{"pja", "pjall8", 2, "lossless JPEG (SOF3: 2 to 16 bits, predictors 1-7)", false},
-	{"pja", "pjals8", 2, "JPEG-LS", false},
-	{"pja", "pjalsx8", 2, "JPEG-LS with subsampled components", false},
-	{"pja", "pja2k", 2, "JPEG 2000 (JP2, JPX, JPM, MJ2, codestreams; not HTJ2K)", false},
+	{"pja", "pjax78", 2, "JPEG that needs PJA's format v6 (embedded JPEGs of MPO and Ultra HDR, 12 bits, DNL, DRI without RST), with stream v7's model", false, false},
+	{"pja", "pja78",  2, "JPEG (baseline, progressive, arithmetic), stream v7", false, false},
+	{"pja", "pjall8", 2, "lossless JPEG (SOF3: 2 to 16 bits, predictors 1-7)", false, false},
+	{"pja", "pjals8", 2, "JPEG-LS", false, false},
+	{"pja", "pjalsx8", 2, "JPEG-LS with subsampled components", false, false},
+	{"pja", "pja2k", 2, "JPEG 2000 (JP2, JPX, JPM, MJ2, codestreams; not HTJ2K)", false, false},
 	/// 2.9.0: PPA 0.2.0, another plugin (codecs/ppa): ppa1, after PJA's. Experimental in its first release
 	/// 2.25.0: PPA 0.9.2's ppa3, before ppa1: the same files, each image with PPA's static or fast model, whichever is
 	/// smaller; up to 6 MiB of image a file (bigger ones: ppa1, which stays to read its blocks too). Stable (Wira)
-	{"ppa", "ppa3", 1, "PNG, APNG and MNG as ppa1, each image with PPA's static or fast model, whichever is smaller (up to 6 MiB of image a file; bigger ones go to ppa1)", false},
-	{"ppa", "ppa1", 1, "PNG, APNG and MNG (8 bits: gray, gray+alpha, RGB, RGBA; up to 7 MiB of image a file)", false},
+	{"ppa", "ppa3", 1, "PNG, APNG and MNG as ppa1, each image with PPA's static or fast model, whichever is smaller (up to 6 MiB of image a file; bigger ones go to ppa1)", false, false},
+	{"ppa", "ppa1", 1, "PNG, APNG and MNG (8 bits: gray, gray+alpha, RGB, RGBA; up to 7 MiB of image a file)", false, false},
 	/// 2.24.0: ppa2, JNG (PNG outside, JPEG inside) and MNG with JNG: ppa1's model and a PJA JPEG
 	/// decoder in one ZPAQL; ppa1 answers 2 for them, so they reach it. 2.24.0: PPA leaves experimental, ppa1 and ppa2
-	{"ppa", "ppa2", 1, "JNG, and MNG with JNG (the JPEG with PJA's model, the rest with ppa1's)", false},
+	{"ppa", "ppa2", 1, "JNG, and MNG with JNG (the JPEG with PJA's model, the rest with ppa1's)", false, false},
 	/// 2.25.0: POA 0.4.0, a third plugin (codecs/poa): poa1, Ogg with Vorbis audio, after PPA's. Experimental in its first release
-	{"poa", "poa1", 1, "Ogg with Vorbis audio (every stream Vorbis, or one kept as bytes: Skeleton, Kate; no Opus, FLAC, Speex or Theora)", true},
+	{"poa", "poa1", 1, "Ogg with Vorbis audio (every stream Vorbis, or one kept as bytes: Skeleton, Kate; no Opus, FLAC, Speex or Theora)", true, false},
 	/// 2.26.0: PMPA 0.9.3, a fourth plugin (codecs/pmpa): pmpa1, MPEG audio, after POA's. Experimental in its first release
-	{"pmpa", "pmpa1", 1, "MP1, MP2 and MP3 (MPEG audio, up to 63 MB a file; cover pictures and other tags as bytes)", true},
+	{"pmpa", "pmpa1", 1, "MP1, MP2 and MP3 (MPEG audio, up to 63 MB a file; cover pictures and other tags as bytes)", true, false},
+	/// PZA, a fifth plugin (codecs/pza): pza1, the deflate of zip, gzip and zlib files, with a text model as -m5's: about
+	/// 90 KB/s to add and to extract, so -sa alone leaves it out (Wira). Experimental in its first release
+	{"pza", "pza1", 1, "zip (docx, jar, apk...), gzip and zlib whose deflate zlib wrote; very slow, so only with -sa:pza", true, true},
 };
 /// 2.9.0: -sa with no codec written: the codecs of a plugin that is not there are left out (00788),
 /// as long as one plugin is; a codec that is written needs its plugin
@@ -203910,7 +203914,8 @@ int Jidac::loadparameters(int argc, const char** argv)
 			{
 				g_sa_all=true;
 				for (size_t k=0; k<nof; k++)
-					part.push_back(ZS_SA_OFFICIAL[k].algo);
+					if (!ZS_SA_OFFICIAL[k].named)
+						part.push_back(ZS_SA_OFFICIAL[k].algo);
 			}
 			/// a file's name (pja) is its family: every codec of it, in the table's order
 			/// (only for what was written: -sa alone already lists every codec)
