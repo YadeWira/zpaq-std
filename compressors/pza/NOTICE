@@ -1,0 +1,53 @@
+PZA
+Copyright (c) 2026 Yade Bravo (YadeWira)
+Licensed under the MIT License (see LICENSE).
+
+Family code
+-----------
+
+The command, the container's checks, the durable writes, the reports and
+the BLAKE3 unit come from POA (https://github.com/YadeWira/POA), which took
+them from PJA (https://github.com/YadeWira/PJA) by way of PMPA; all are by
+the same author under the same MIT license.
+
+BLAKE3 is by Jack O'Connor, Jean-Philippe Aumasson, Samuel Neves and Zooko
+Wilcox-O'Hearn; pas/pzablake3.pas is a Pascal implementation checked
+against the official test vectors (pas/tests/kat.txt).
+
+Deflate engine
+--------------
+
+vendor/ppa is a faithful copy (not renamed) of PPA's deflate engine
+(https://github.com/YadeWira/PPA, tag and files in vendor/ppa/VENDOR.md),
+by the same author under the same MIT license. It carries zlib's deflate
+choices (Jean-loup Gailly and Mark Adler, the zlib license), miniz (Rich
+Geldreich, MIT), libdeflate (Eric Biggers, MIT), zlib-ng (its
+contributors, the zlib license) and zopfli (Google, Apache 2.0); their notices are in vendor/ppa/NOTICE.
+vendor/ppa/zpaql/deflate.zl is PPA's port of the same zlib 1.3 choices
+(ppazlib.pas) to zpaqlc's language, for the zpaq-std codec's decoder.
+
+ZPAQL compiler
+--------------
+
+vendor/pja/zpaql (zpaqlc.py, zpaqlvm.py, test_zpaqlc.py) is PJA's
+(https://github.com/YadeWira/PJA, MIT, the same author) at its commit
+114c395, unmodified and pinned: the zpaq-std codec's ZPAQL decoder is
+compiled with it, and its bytecode must not change once a codec is
+published.
+
+Context-mixing model
+--------------------
+
+pas/pzazpaq.pas is a port to FreePascal of the parts of libzpaq 7.12 (of
+zpaq 7.15, http://mattmahoney.net/dc/zpaq.html) that compress one block:
+the ZPAQL machine, the components, the predictor and the arithmetic coder;
+pas/pzazpaqtab.inc holds libzpaq's tables, copied by tools/gen_zpaqtab.py.
+libzpaq is by Matt Mahoney, released into the public domain ("I, Matt
+Mahoney, release this software into the public domain. This applies
+worldwide."). The port writes the same blocks as libzpaq, byte for byte.
+
+Test samples
+------------
+
+The files in tests/samples are made from nothing by scripts/mksamples.py
+and hold no third-party content.

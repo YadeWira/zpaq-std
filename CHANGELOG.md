@@ -1,3 +1,10 @@
+### [2.27.0] - 2026-12-26
+
+**Less memory with `-sa`; `-sa:pza` for zip and gzip files**
+
+- **`a -sa` takes 21 to 30 % less RAM** with 4 threads or more, in the same time and for the same archive (Linux x64): 28 photos (102 MB) with `-t4`, 847 to 633 MB, with `-t16`, 1115 to 884 MB; 68 photos (266 MB) with `-t8`, 1625 to 1180 MB. The read buffers (192 MB) no longer take their RAM before they are used, the queue holds only the groups the threads can work on, and buffers are freed sooner.
+- **`-sa:pza`** (new, experimental): `pza1`, from [PZA](https://github.com/YadeWira/PZA) 0.2.0, for zip files (docx, xlsx, jar, apk, epub...), gzip and zlib whose deflate zlib wrote. It stores what the streams hold, with a model like `-m5`'s, and any zpaq rebuilds the file byte for byte. 61 files (23 MB): `-m1` 19.9 MB, `-m5` 19.4 MB, `pza1` 15.0 MB. It is **very slow**, about 90 KB/s to add and to extract, so `-sa` alone never uses it: name it, alone or with others (`-sa:pja:pza`). The plugin is in the extra-codecs download.
+
 ### [2.26.1] - 2026-12-23
 
 **Less memory with `-sa`; the whole help in Spanish and Portuguese on Windows too**

@@ -603,7 +603,7 @@ plugins:
 #   Linux AArch64 FPC=.../ppca64 FPCUNITS=-Fu.../aarch64-linux (CROSS_COMPILE=aarch64-linux-gnu-)
 FPC ?= fpc
 FPCUNITS ?=
-FPC_PLUGIN_CODECS := sylz pja ppa poa pmpa
+FPC_PLUGIN_CODECS := sylz pja ppa poa pmpa pza
 FPC_PLUGIN_FILES := $(addprefix plugins/codecs/,$(addsuffix $(PLUGEXT),$(FPC_PLUGIN_CODECS)))
 ifneq (,$(findstring x86_64-w64-mingw32,$(CROSS_COMPILE)))
   FPCTARGET := -Twin64
@@ -699,6 +699,20 @@ plugins/codecs/pmpa$(PLUGEXT): $(PMPASRC)
 	  -Fucompressors/pmpa/vendor/ppa/pas -Ficompressors/pmpa/vendor/ppa/pas \
 	  -FUplugins/fpc-pmpa -Foplugins/fpc-pmpa -oplugins/fpc-pmpa/pmpa$(PLUGEXT) compressors/pmpa/pas/plugin/pmpa_zpaqstd.pas
 	mv -f plugins/fpc-pmpa/pmpa$(PLUGEXT) $@
+
+# PZA (-sa:pza only: pza1, the deflate of zip, gzip and zlib files), as its compressors/pza/pas/plugin/build.sh builds
+# it: its build_c.sh makes the C parts of the two (its own and vendor/ppa's), then fpc. PZA_COMMIT is what its card shows
+# (the commit of PZA's tag: change it with each version). Always named pza$(PLUGEXT) here, as poa's
+PZASRC := $(wildcard compressors/pza/pas/*.pas compressors/pza/pas/*.inc compressors/pza/pas/*.c compressors/pza/pas/*.sh compressors/pza/pas/plugin/*.pas \
+  compressors/pza/pas/plugin/*.inc compressors/pza/vendor/ppa/pas/*.pas compressors/pza/vendor/ppa/pas/*.inc compressors/pza/vendor/ppa/pas/*.c \
+  compressors/pza/vendor/ppa/pas/*.h)
+plugins/codecs/pza$(PLUGEXT): $(PZASRC)
+	@mkdir -p plugins/codecs plugins/fpc-pza
+	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pza/pas/build_c.sh plugins/fpc-pza $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
+	PZA_COMMIT=fe75340 $(FPC) -O3 -dPZA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pza/pas -Ficompressors/pza/pas \
+	  -Fucompressors/pza/pas/plugin -Ficompressors/pza/pas/plugin -Fucompressors/pza/vendor/ppa/pas -Ficompressors/pza/vendor/ppa/pas \
+	  -FUplugins/fpc-pza -Foplugins/fpc-pza -oplugins/fpc-pza/pza$(PLUGEXT) compressors/pza/pas/plugin/pza_zpaqstd.pas
+	mv -f plugins/fpc-pza/pza$(PLUGEXT) $@
 
 compressors/plug/zs_%.o: compressors/plug/zs_%.cpp compressors/plug/zs_codec.h compressors/plug/zs_plugin.h
 	$(CXX) $(ZPAQ_CXXFLAGS) $(PLUGINC_$*) -c $< -o $@

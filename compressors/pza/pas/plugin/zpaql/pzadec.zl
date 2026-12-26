@@ -1,0 +1,134 @@
+"""PZA's stream (pza1, version 1) for ZPAQL: the decoder's main. Compiled
+after vendor/ppa/zpaql/deflate.zl by tools/gen_pzadec.py into the PCOMP of
+zpaq-std's codec pza1, behind -m5's COMP and HCOMP (the text model).
+
+Each segment is what zpaq-std makes of one file: the original size (u32,
+little-endian), then what the codec's compress() wrote:
+
+    version (1 byte, 1)  nseg (u32)
+    nseg records of 13 bytes: type (0 raw, 1 deflate), len (u32), and for
+        a deflate stream level strategy memLevel wbits flags h0 h1 endPad
+        (deflate.zl's zdeflate; zeros for raw)
+    the raw segments' bytes, in order, then the deflate streams' plain
+        bytes, in order
+
+The file is the segments in order: a raw one's bytes as they are, a
+deflate one's stream deflated again by zdeflate (header, blocks, endPad,
+Adler-32 as the flags say). Anything that does not add up is error().
+
+Memory:
+  H: what zpaqlc gives the program (PZA1_ZPAQL_STATIC_WORDS) + deflate's
+     scratch for the largest of the streams, zwords(memLevel, wbits)
+  M: the segment (4 + compress()'s output)
+"""
+SEG = 4
+PZA1_VERSION = 1
+SEGREC = 13
+T_RAW = 0
+T_DEFLATE = 1
+
+PROBE = array(1)
+PHEAP = heap()
+
+hsize = 0
+msize = 0
+hpmax = 0
+
+
+def probeh():
+    """H's size: written at PROBE + 2^k until that lands on PROBE"""
+    global hsize
+    a = base(PROBE)
+    H[a] = 1515870810
+    k = 0
+    hsize = 0
+    while k < 32:
+        off = 1 << k
+        old = H[a + off]
+        H[a + off] = 2779096485
+        if H[a] == 2779096485:
+            H[a] = old
+            hsize = off
+            return
+        H[a + off] = old
+        k += 1
+
+
+def probem():
+    """M's size, the same way at M[0] (put back after)"""
+    global msize
+    keep = M[0]
+    M[0] = 90
+    k = 0
+    msize = 0
+    while k < 32:
+        off = 1 << k
+        old = M[off]
+        M[off] = 165
+        if M[0] == 165:
+            M[off] = old
+            msize = off
+            k = 32
+        else:
+            M[off] = old
+            k += 1
+    M[0] = keep
+
+
+def u32(p):
+    return M[p] | (M[p + 1] << 8) | (M[p + 2] << 16) | (M[p + 3] << 24)
+
+
+def main():
+    global hpmax, zmem, zop
+    probeh()
+    probem()
+    end = inlen()
+    if end < SEG + 5 or end > msize or msize == 0 or hsize == 0:
+        error()
+    if M[SEG] != PZA1_VERSION:
+        error()
+    nseg = u32(SEG + 1)
+    tab = SEG + 5
+    if nseg > (end - tab) // SEGREC:
+        error()
+    data = tab + nseg * SEGREC
+    rawtotal = 0
+    for i in range(nseg):
+        r = tab + i * SEGREC
+        if M[r] == T_RAW:
+            rawtotal += u32(r + 1)
+            if rawtotal > end - data:
+                error()
+        elif M[r] != T_DEFLATE:
+            error()
+    plain = data + rawtotal
+    rp = data
+    pp = plain
+    hpmax = base(PHEAP)
+    zop = 0
+    for i in range(nseg):
+        r = tab + i * SEGREC
+        n = u32(r + 1)
+        if M[r] == T_RAW:
+            for k in range(n):
+                out(M[rp + k])
+            rp += n
+        else:
+            if n == 0 or n > end - pp:
+                error()
+            ml = M[r + 7]
+            wb = M[r + 8]
+            if ml < 1 or ml > 9 or wb < 8 or wb > 15:
+                error()
+            zmem = base(PHEAP)
+            top = zmem + zwords(ml, wb)
+            if top > hsize:
+                error()
+            if top > hpmax:
+                hpmax = top
+            zdeflate(pp, n, M[r + 5], M[r + 6], ml, wb, M[r + 9], M[r + 10], M[r + 11], M[r + 12])
+            pp += n
+    if rp != plain or pp != end:
+        error()
+    reset(hpmax)
