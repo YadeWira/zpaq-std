@@ -49,7 +49,7 @@ uses SysUtils, pjajpeg, pjajls;
 
 const
   { PJA's release: the command and the zpaq-std plugin say this one }
-  PJA_VERSION = '0.9.23';
+  PJA_VERSION = '0.9.24';
   { 5 since 0.0.1: the predictions' arithmetic made 32-bit (pjamodel.W32),
     so a ZPAQL decoder can follow it exactly; 4 streams decoded with the
     64-bit one and are no longer read }
@@ -2461,7 +2461,13 @@ begin
     t1 := len shr 20;
     if t1 > threads - 1 then t1 := threads - 1;
     if t1 < 1 then t1 := 1;
-    job := TMode1Job.Create(True);
+    try
+      job := TMode1Job.Create(True);
+    except
+      job := nil;
+    end;
+  end;
+  if job <> nil then begin
     job.data := data; job.off := off; job.len := len; job.threads := t1;
     job.max1 := High(LongInt);
     job.FreeOnTerminate := False;

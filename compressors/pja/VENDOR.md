@@ -1,8 +1,25 @@
-# PJA 0.9.23: the zpaq-std plugin, vendored
+# PJA 0.9.24: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.23`, commit `4cd5ae5`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.24`, commit `440c0ea`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+## What is new in 0.9.24
+
+Worth updating: on Linux, running out of memory inside the plugin is its
+error (ZS_ERR_MEMORY, or -1 or 0 from query and detect), no longer the end
+of zpaq-std. The 31 codecs write and read the same streams with the same
+ZPAQL, and take what 0.9.23's took. **One new file: `pas/pjareserve.pas`.**
+Changed in files of this directory: `pja_zpaqstd.pas`, `pjacodec`,
+`pjamodel`, `pjathread`.
+
+- FreePascal needs a little memory to record an exception, and with none
+  left it ended the process (exit 217, or an abort in glibc). The plugin now
+  keeps 0.5 MB of its own for that, untouched in normal use, and looks for
+  room before it creates a thread;
+- zpaq-std 2.26.0 `-sa -t4`, one photo, `ulimit -v` at 41 limits from 100 to
+  900 MB: 2 ended with 217, now none;
+- the same speed and memory, within what equal runs differ.
 
 ## What is new in 0.9.23
 
@@ -415,7 +432,7 @@ target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=4cd5ae5
+export PJA_COMMIT=440c0ea
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):

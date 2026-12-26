@@ -1,3 +1,11 @@
+PJA 0.9.24 (tag v0.9.24, commit 440c0ea), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.24-zpaqstd.tar.gz (sha256
+0d05e08cc9ebb90be0df5014c6a9d94d0a30d437d83a4d02b7f30c63d9246aca), copied unmodified.
+In zpaq-std 2.27.0 (0.9.23 was never in a release). The same 31 codecs, streams and ZPAQL as 0.9.23; on Linux
+the plugin returns an error when there is no memory left, where it could end the process.
+
+What follows is the note of 0.9.23:
+
 PJA 0.9.23 (tag v0.9.23, commit 4cd5ae5), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.23-zpaqstd.tar.gz (sha256
 b69c64c1cd558a5a4370de45b4e18cba590cf4e803eca698b32ab2a60ad8c0b1), copied unmodified.
