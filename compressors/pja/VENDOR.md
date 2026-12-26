@@ -1,8 +1,26 @@
-# PJA 0.9.22: the zpaq-std plugin, vendored
+# PJA 0.9.23: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.22`, commit `29a1b6a`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.23`, commit `4cd5ae5`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+## What is new in 0.9.23
+
+Worth updating: `-sa` in less memory. The 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.22's took. Changed in
+files of this directory: `pja_zpaqstd.pas`, `pjacodec`, `pjajpeg`,
+`pjamodel`, `pjav7`, `pjav7c.c`.
+
+- the model of a photo's headers took 16 MB for each one being coded;
+  now what it uses, usually far less;
+- detect() and compress() read a photo from the caller's buffer instead
+  of copying it. The buffer has to stay as it is until the call returns,
+  as before.
+
+zpaq-std 2.26.0, 28 photos (106 MB), `-sa`, peak of the process, mean of
+3 runs, the same archive byte for byte: add `-t4` 1.02 to 0.86 GB, `-t8`
+1.11 to 1.09 GB (within what equal runs differ); test `-t4` 0.46 to 0.42
+GB, `-t8` 0.53 to 0.47 GB. No slower.
 
 ## What is new in 0.9.22
 
@@ -397,7 +415,7 @@ target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=29a1b6a
+export PJA_COMMIT=4cd5ae5
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):

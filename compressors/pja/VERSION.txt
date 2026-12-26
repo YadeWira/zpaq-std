@@ -1,3 +1,11 @@
+PJA 0.9.23 (tag v0.9.23, commit 4cd5ae5), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.23-zpaqstd.tar.gz (sha256
+b69c64c1cd558a5a4370de45b4e18cba590cf4e803eca698b32ab2a60ad8c0b1), copied unmodified.
+In zpaq-std 2.27.0. The same 31 codecs, streams and ZPAQL as 0.9.22; the plugin reads a photo where it is
+and takes about 16 MB less for each one it compresses.
+
+What follows is the note of 0.9.22:
+
 PJA 0.9.22 (tag v0.9.22, commit 29a1b6a), https://github.com/YadeWira/PJA,
 from the vendor tarball pja-0.9.22-zpaqstd.tar.gz (sha256
 796a841fcb19c48df903a1c2e52546a2ca7cc882c1be23110b511ba9f06d3df8), copied unmodified.

@@ -49,7 +49,7 @@ uses SysUtils, pjajpeg, pjajls;
 
 const
   { PJA's release: the command and the zpaq-std plugin say this one }
-  PJA_VERSION = '0.9.22';
+  PJA_VERSION = '0.9.23';
   { 5 since 0.0.1: the predictions' arithmetic made 32-bit (pjamodel.W32),
     so a ZPAQL decoder can follow it exactly; 4 streams decoded with the
     64-bit one and are no longer read }
@@ -168,15 +168,16 @@ function Compress(const jpeg: TBytes; out stream: TBytes; verify: Boolean = True
 function CompressVerified(const jpeg: TBytes; var j: TJpeg; out stream: TBytes; threads: Integer = 1;
                           v7: Boolean = False): TCodecResult;
 { CompressVerified for version 7, a band at a time (EncodeStreamed): the
-  same stream without the whole photo's coefficients. jpeg may have bytes
-  after the file (zpaq-std's list of fragments), the file's size bytes with
+  same stream without the whole photo's coefficients nor a copy of the
+  file: jpeg, len bytes, is read where it is. It may have bytes after the
+  file (zpaq-std's list of fragments), the file's size bytes with
   its EOI in them. False: not such a JPEG, nothing written; the caller
   takes the other road }
-function CompressVerifiedBands(const jpeg: TBytes; size: SizeInt; out stream: TBytes; threads: Integer = 1): Boolean;
+function CompressVerifiedBands(jpeg: PByte; len, size: SizeInt; out stream: TBytes; threads: Integer = 1): Boolean;
 { VerifyRoundTrip a band at a time, for the same JPEGs: j without its
   coefficients. False: not such a JPEG, or not its bytes: VerifyRoundTrip
   decides }
-function VerifyBands(const jpeg: TBytes; out j: TJpeg): Boolean;
+function VerifyBands(jpeg: PByte; len: SizeInt; out j: TJpeg): Boolean;
 var
   { a host with a call for each of its threads (the zpaq-std plugin): the
     threads one file gets change as other calls start and end, so the files
@@ -454,8 +455,8 @@ end;
 
 const
   { raw bytes from which a header stream is worth a thread of its own: the
-    raw model costs about 350 instructions a bit, a thread and its fresh
-    tables (16 MB) a few milliseconds }
+    raw model costs about 350 instructions a bit, and starting a thread is
+    far less than coding that many }
   HELPER_RAW = 1 shl 16;
 
 type
@@ -1367,7 +1368,7 @@ end;
   threads bands' coefficients in memory instead of the photo's. True: every
   band coded, jobs' outputs the stream's bands, j's padding bit set, and the
   file what Recompose makes of them; False: VerifyRoundTrip decides }
-function EncodeStreamed(const jpeg: TBytes; var j: TJpeg; threads: Integer; model: TModelKind;
+function EncodeStreamed(jpeg: PByte; len: SizeInt; var j: TJpeg; threads: Integer; model: TModelKind;
                         out jobs: TBandJobs): Boolean;
 var views: array of TJpeg; th: array of TBandThread; sr: TScanReader; nb, b, done, w: Integer;
 begin
@@ -1397,7 +1398,7 @@ begin
         Inc(done);
       end;
       BandView(j, SizeInt(j.mcusy) * b div nb, SizeInt(j.mcusy) * (b + 1) div nb, views[b]);
-      if not ScanReadBand(sr, jpeg, j, views[b], b = nb - 1) then Exit;
+      if not ScanReadBand(sr, jpeg, len, j, views[b], b = nb - 1) then Exit;
       if w > 1 then th[b] := NewBandThread(@jobs[b]);
       if th[b] <> nil then th[b].Start else RunBand(jobs[b]);
     end;
@@ -1416,27 +1417,27 @@ begin
   end;
 end;
 
-function VerifyBands(const jpeg: TBytes; out j: TJpeg): Boolean;
+function VerifyBands(jpeg: PByte; len: SizeInt; out j: TJpeg): Boolean;
 var sr: TScanReader; view: TJpeg; nb, b: Integer;
 begin
   Result := False;
-  if not ParseSkipping(jpeg, j).Ok or not ScanStreamable(j) then Exit;
+  if not ParseSkippingAt(jpeg, len, j).Ok or not ScanStreamable(j) then Exit;
   nb := BandCount(j);
   ScanReadBegin(sr);
   for b := 0 to nb - 1 do begin
     view := Default(TJpeg);
     BandView(j, SizeInt(j.mcusy) * b div nb, SizeInt(j.mcusy) * (b + 1) div nb, view);
-    if not ScanReadBand(sr, jpeg, j, view, b = nb - 1) then Exit;
+    if not ScanReadBand(sr, jpeg, len, j, view, b = nb - 1) then Exit;
   end;
   Result := True;
 end;
 
-function CompressVerifiedBands(const jpeg: TBytes; size: SizeInt; out stream: TBytes; threads: Integer): Boolean;
+function CompressVerifiedBands(jpeg: PByte; len, size: SizeInt; out stream: TBytes; threads: Integer): Boolean;
 var j: TJpeg; jobs: TBandJobs;
 begin
   stream := nil;
-  Result := ParseSkipping(jpeg, j).Ok and (j.eoi <= size) and ScanStreamable(j) and
-            EncodeStreamed(jpeg, j, threads, mkV7, jobs) and Build(HeadBytes(j), jobs, stream);
+  Result := ParseSkippingAt(jpeg, len, j).Ok and (j.eoi <= size) and ScanStreamable(j) and
+            EncodeStreamed(jpeg, len, j, threads, mkV7, jobs) and Build(HeadBytes(j), jobs, stream);
 end;
 
 function CompressAt(const jpeg: TBytes; out stream: TBytes; verify: Boolean; threads: Integer;
@@ -1490,7 +1491,7 @@ begin
   streamed := False; sjobs := nil;
   if (model = mkV7) and not huffOnly and ParseSkipping(jpeg, j).Ok and ScanStreamable(j) then begin
     StageEnter(stEncode);
-    streamed := EncodeStreamed(jpeg, j, threads, model, sjobs);
+    streamed := EncodeStreamed(@jpeg[0], Length(jpeg), j, threads, model, sjobs);
     StageEnter(stParse);
   end;
   if streamed then Result.jpeg := Default(TJpegResult)
