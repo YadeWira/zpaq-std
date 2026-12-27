@@ -7,6 +7,16 @@
 - **POA 0.7.2** (from 0.6.1): `poa1` writes the same stream; no memory left is an error, not the end of the program. In the 32 bit x86 plugin it needs SSE2.
 - **`-sa:pza`** (new, experimental): `pza1`, from [PZA](https://github.com/YadeWira/PZA) 0.2.0, for zip files (docx, xlsx, jar, apk, epub...), gzip and zlib whose deflate zlib wrote. It stores what the streams hold, with a model like `-m5`'s, and any zpaq rebuilds the file byte for byte. 61 files (23 MB): `-m1` 19.9 MB, `-m5` 19.4 MB, `pza1` 15.0 MB. It is **very slow**, about 90 KB/s to add and to extract, so `-sa` alone never uses it: name it, alone or with others (`-sa:pja:pza`). The plugin is in the extra-codecs download.
 
+#### Checked
+
+- **The archives:** 35 methods, and `-sa` on five sets (28 photos, JPEG variants, PNG, Ogg, MPEG), write the same bytes as 2.26.1 on Linux x64, and every `-sa` set comes back.
+- **`-sa:pza`:** Linux x64, x86 and arm64 write the same archive; 22 zip, gzip and zlib files come back on each of them and on Windows 7, x64 and x86, across the two, with the plugin and, by the ZPAQL, without it (zpaq 7.15 too).
+- **Little memory:** one photo with `-sa -t4` under 41 limits from 100 to 900 MB (Linux x64): 37 finish, 4 end with an error, none abruptly.
+- **Time:** 68 photos with `-sa -t8`, 39.0 s with 2.26.1 and 40.2 s with 2.27.0, on a machine with other work.
+- **The battery** on the release's binary, plugins and libraries gives what 2.26.1's gave; the platforms (Linux x64, x86, and arm64 emulated) too.
+- **Windows 7, x64 and x86,** with the release's binaries, plugins and libraries: what 2.26.1 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.26.1] - 2026-12-23
 
 **Less memory with `-sa`; the whole help in Spanish and Portuguese on Windows too**
