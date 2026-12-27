@@ -47,7 +47,7 @@ library poa_zpaqstd;
 
 uses
   {$ifdef unix}cthreads,{$endif}{$ifdef windows}poaheap,{$endif}
-  SysUtils, poaformat, poasysinfo, poa1stream;
+  poalast, SysUtils, poaformat, poasysinfo, poa1stream;
 
 const
   ZS_CODEC_ABI = 1;
@@ -240,4 +240,8 @@ exports
   zpaqstd_threads_v1 name 'zpaqstd_threads_v1';
 {$endif}
 
+begin
+  { zpaq-std's threads, which the runtime does not know of: what they share
+    is counted with locks }
+  IsMultiThread := True;
 end.

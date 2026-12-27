@@ -4,6 +4,7 @@
 
 - **`a -sa` takes 31 to 39 % less RAM** with 4 threads or more, for the same archive (Linux x64): 28 photos (102 MB) with `-t4`, 904 to 557 MB, with `-t16`, 1124 to 702 MB; 68 photos (266 MB) with `-t8`, 1619 to 1060 MB. The read buffers (192 MB) no longer take their RAM before they are used, the queue holds only the groups the threads can work on, buffers are freed sooner, and PJA takes less for each photo.
 - **PJA 0.9.24** (from 0.9.22): the same codecs, streams and ZPAQL, in less memory; on Linux, `-sa` no longer ends abruptly when the plugin runs out of memory.
+- **POA 0.7.2** (from 0.6.1): `poa1` writes the same stream; no memory left is an error, not the end of the program. In the 32 bit x86 plugin it needs SSE2.
 - **`-sa:pza`** (new, experimental): `pza1`, from [PZA](https://github.com/YadeWira/PZA) 0.2.0, for zip files (docx, xlsx, jar, apk, epub...), gzip and zlib whose deflate zlib wrote. It stores what the streams hold, with a model like `-m5`'s, and any zpaq rebuilds the file byte for byte. 61 files (23 MB): `-m1` 19.9 MB, `-m5` 19.4 MB, `pza1` 15.0 MB. It is **very slow**, about 90 KB/s to add and to extract, so `-sa` alone never uses it: name it, alone or with others (`-sa:pja:pza`). The plugin is in the extra-codecs download.
 
 ### [2.26.1] - 2026-12-23

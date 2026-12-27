@@ -34,6 +34,7 @@ const
 type
   { a .poa that is damaged, or not one (poaside and poaformat name it too) }
   EPoaFormat = class(Exception);
+  EPoaCpu = class(Exception);   { a processor POA does not run on }
 
   { poacore.c's view of a TArith }
   TArCore = record
@@ -184,6 +185,11 @@ type
 function Stretch(p12: Integer): Integer; inline;     { ln(p/(1-p)), scaled by 256, p in 12 bits }
 function Squash(d: Integer): Integer;        { inverse; returns 12 bits }
 function Hash3(a, b, c: LongWord): LongWord;
+{ poacore.c is built for SSE2 on 32-bit x86 (every processor since 2004).
+  Without it: HaveCpu is False, for the units that call it as they start,
+  and NeedCpu, where all coding does, raises EPoaCpu }
+function HaveCpu: Boolean;
+procedure NeedCpu;
 function poa_vb_predict(var c: TVbCore; node, sel, sel2, sel3: LongInt): LongInt; cdecl; external;
 procedure poa_vb_update(var c: TVbCore; bit: LongInt); cdecl; external;
 procedure poa_vb_prior(stretch: PSmallInt; lv, dims, z: LongInt; byrank: PLongInt; mass: Pointer;
@@ -197,9 +203,10 @@ procedure poa_m8_bits(var c: TM8Core; var a: TArCore; var g: TM8Sym); cdecl; ext
 procedure poa_m8_token(var c: TM8Core; var a: TArCore; var g: TM8Sym); cdecl; external;
 procedure poa_op_pulses(var c: TO8Core; var a: TArCore; var g: TOpCore); cdecl; external;
 procedure poa_op_sym(var c: TO8Core; var a: TArCore; var g: TOpCore); cdecl; external;
-function poa_op_urow(n, k: LongInt; u: PLongWord): LongWord; cdecl; external;
-procedure poa_op_unrank(n, k: LongInt; i: LongWord; y: PLongInt; u: PLongWord); cdecl; external;
-function poa_op_rank(n, k: LongInt; y: PLongInt; u: PLongWord; out nc: LongWord): LongWord; cdecl; external;
+procedure poa_op_uinit; cdecl; external;
+function poa_op_urow(n, k: LongInt): LongWord; cdecl; external;
+procedure poa_op_unrank(n, k: LongInt; i: LongWord; y: PLongInt); cdecl; external;
+function poa_op_rank(n: LongInt; y: PLongInt; out nc: LongWord): LongWord; cdecl; external;
 
 var
   RateTab: array[0..255] of Integer;   { counter learning rate by hit count, in 1/65536 }
@@ -280,8 +287,37 @@ end;
 
 { ---- arithmetic coder ---- }
 
+{$ifdef cpui386}
+var
+  NoSse2: Boolean = False;
+
+{$push}{$asmmode intel}
+function HaveSse2: Boolean; assembler; nostackframe;
+asm
+  push ebx
+  mov eax, 1
+  cpuid
+  mov eax, edx
+  shr eax, 26
+  and eax, 1
+  pop ebx
+end;
+{$pop}
+{$endif}
+
+function HaveCpu: Boolean;
+begin
+  Result := {$ifdef cpui386}not NoSse2{$else}True{$endif};
+end;
+
+procedure NeedCpu;
+begin
+  if not HaveCpu then raise EPoaCpu.Create('this processor has no SSE2, which POA needs');
+end;
+
 procedure TArith.InitEncode;
 begin
+  NeedCpu;
   Encoding := True;
   X1 := 0;
   X2 := $FFFFFFFF;
@@ -294,6 +330,7 @@ procedure TArith.InitDecode(const a: TBytes; first: SizeInt);
 var
   i: Integer;
 begin
+  NeedCpu;
   Encoding := False;
   X1 := 0;
   X2 := $FFFFFFFF;
@@ -502,4 +539,7 @@ end;
 
 initialization
   InitTables;
+{$ifdef cpui386}
+  NoSse2 := not HaveSse2;
+{$endif}
 end.

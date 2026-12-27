@@ -1,3 +1,10 @@
+POA 0.7.2 (tag v0.7.2, commit c5d2ed1), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.7.2-zpaqstd.tar.gz of its release (sha256
+8dca46db18495eff38844fae6d555b65c19d138ec653784fcbc50752f0bda16d), copied unmodified (SHA256SUMS).
+In zpaq-std 2.27.0. poa1's stream and ZPAQL are 0.6.1's; the plugin returns an error when there is no memory left. On x86 of 32 bits it needs SSE2.
+
+What follows is the note of 0.6.1:
+
 POA 0.6.1 (tag v0.6.1, commit 2f658a2), https://github.com/YadeWira/POA, from the vendor tarball
 poa-v0.6.1-zpaqstd.tar.gz of its release (sha256
 869a2fe3fa48315975a94a717eb4e8967bf4f3863c0708ac7ec112be01d2e706), copied unmodified (SHA256SUMS).

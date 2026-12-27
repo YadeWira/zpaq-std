@@ -6,6 +6,7 @@
    platform (the Pascal stays: the tests' statistics run it); FreePascal
    makes slow code of these loops (Vorbis: 30% of the time). No library
    and no runtime: built by pas/build_c.sh as PJA's C is. */
+#include <stddef.h>
 #include <stdint.h>
 
 #define VB_IN 12
@@ -265,14 +266,8 @@ static inline uint32_t magq(int32_t m)
 }
 static inline uint32_t sq(int32_t v) { return v < 0 ? magq(-v) | 32 : magq(v); }
 static inline int32_t iabs(int32_t v) { return v < 0 ? -v : v; }
-static inline int32_t ar_code(ArCore *a, int32_t bit, int32_t p16)
+static inline void ar_shift(ArCore *a)
 {
-  uint32_t mid;
-  if (p16 < 1) p16 = 1;
-  if (p16 > 65535) p16 = 65535;
-  mid = a->x1 + (uint32_t)(((uint64_t)(a->x2 - a->x1) * (uint32_t)p16) >> 16);
-  if (!a->enc) bit = a->x <= mid;
-  if (bit) a->x2 = mid; else a->x1 = mid + 1;
   while (((a->x1 ^ a->x2) & 0xFF000000u) == 0) {
     if (a->enc) CHK(a->pos < a->len);
     if (a->enc) a->buf[a->pos++] = (uint8_t)(a->x2 >> 24);
@@ -284,7 +279,83 @@ static inline int32_t ar_code(ArCore *a, int32_t bit, int32_t p16)
     }
     a->x1 <<= 8; a->x2 = (a->x2 << 8) | 255;
   }
+}
+static inline int32_t ar_code(ArCore *a, int32_t bit, int32_t p16)
+{
+  uint32_t mid;
+  if (p16 < 1) p16 = 1;
+  if (p16 > 65535) p16 = 65535;
+  mid = a->x1 + (uint32_t)(((uint64_t)(a->x2 - a->x1) * (uint32_t)p16) >> 16);
+  if (!a->enc) bit = a->x <= mid;
+  if (bit) a->x2 = mid; else a->x1 = mid + 1;
+  ar_shift(a);
   return bit;
+}
+/* the same with no branch on the bit, p16 in 1..65535: where the work of learning it follows, which a wrong
+   guess here would throw away (Vorbis; the others are faster with ar_code) */
+static inline int32_t ar_codew(ArCore *a, int32_t bit, uint32_t p16)
+{
+  const uint32_t mid = a->x1 + (uint32_t)(((uint64_t)(a->x2 - a->x1) * p16) >> 16);
+  uint32_t m;
+  if (!a->enc) bit = a->x <= mid;
+  m = bit ? ~0u : 0;
+  a->x2 += (mid - a->x2) & m;
+  a->x1 += (mid + 1 - a->x1) & ~m;
+  ar_shift(a);
+  return bit;
+}
+
+/* a byte of poaside.pas's models: four hashed contexts and the match's guess (e, or -1), mixed. The same
+   arithmetic as poacm's TCtxTable and TMixer */
+typedef struct {
+  const int16_t *stretch, *squash; /* squash: of 0, in the table's middle */
+  const int32_t *rate;
+  uint32_t *t[4], *mt;
+  int32_t *w;
+  uint32_t h[4];
+  int32_t bits, e, ml;
+} SideCore;
+static inline void side_upd(const SideCore *c, uint32_t *s, int32_t bit)
+{
+  const uint32_t v = *s, n = v >> 16;
+  int32_t p = (int32_t)(v & 0xFFFF);
+  if (bit) p += ((65535 - p) * c->rate[n]) >> 16; else p -= (p * c->rate[n]) >> 16;
+  if (p < 32) p = 32;
+  if (p > 65503) p = 65503;
+  *s = (uint32_t)p | (n + (n < 127)) << 16;
+}
+int32_t poa_side_byte(const SideCore *c, ArCore *a, int32_t b)
+{
+  uint32_t node = 1;
+  int32_t i, k;
+  for (i = 7; i >= 0; i--) {
+    uint32_t *s[4], *ms = 0;
+    int32_t x[6], bit = b >> i & 1, eb = 0, pr, err, *w = c->w + node * 6;
+    int64_t dot = 0;
+    for (k = 0; k < 4; k++) {
+      s[k] = c->t[k] + (h3(c->h[k], node, 14) >> (32 - c->bits));
+      x[k] = c->stretch[(*s[k] & 0xFFFF) >> 4];
+    }
+    x[4] = 0;
+    x[5] = 256;
+    if (c->e >= 0 && ((uint32_t)c->e | 0x100) >> (i + 1) == node) { /* only while the bits so far agree */
+      eb = c->e >> i & 1;
+      ms = c->mt + c->ml * 2 + eb;
+      x[4] = c->stretch[(*ms & 0xFFFF) >> 4];
+      if (!eb) x[4] = -x[4];
+      w += 256 * 6;
+    }
+    for (k = 0; k < 6; k++) dot += (int64_t)x[k] * w[k];
+    dot >>= 16;
+    pr = c->squash[dot > 2047 ? 2047 : dot < -2047 ? -2047 : (int32_t)dot];
+    bit = ar_code(a, bit, pr * 16);
+    for (k = 0; k < 4; k++) side_upd(c, s[k], bit);
+    if (ms) side_upd(c, ms, bit == eb);
+    err = ((bit << 12) - pr) * 10;
+    for (k = 0; k < 6; k++) w[k] = (int32_t)((uint32_t)w[k] + (uint32_t)((int64_t)x[k] * err >> 14));
+    node = node << 1 | (uint32_t)bit;
+  }
+  return (int32_t)(node - 256);
 }
 
 static inline int32_t vb_bit(VbCore *c, ArCore *a, int32_t bit, int32_t node, int32_t sel, int32_t sel2, int32_t sel3)
@@ -1261,64 +1332,50 @@ void poa_op_sym(O8Core *c, ArCore *a, OpCore *g)
   if (!enc) g->val = node - (1 << nb);
 }
 
-/* Opus's own numbering of the pulse vectors (poaopus.pas: NcwrsURow and
-   Cwrsi, Icwrs), u: k + 2 values of room */
-static inline void u_next(uint32_t *u, int32_t len, uint32_t u0)
+/* Opus's own numbering of the pulse vectors (poaopus.pas: Cwrsi, Icwrs).
+   U(n, k) of RFC 6716, 4.3.4.2, whole, made as the program starts; wraps
+   where no vector has that size. n up to 176, k to 130 */
+static uint32_t op_u[177][132];
+void poa_op_uinit(void)
 {
-  int32_t j;
-  uint32_t t;
-  for (j = 1; j < len; j++) { t = u[j] + u[j - 1] + u0; u[j - 1] = u0; u0 = t; }
-  u[len - 1] = u0;
+  int32_t n, k;
+  for (k = 1; k < 132; k++) { op_u[1][k] = 1; op_u[2][k] = (uint32_t)k * 2 - 1; }
+  for (n = 3; n < 177; n++)
+    for (k = 1; k < 132; k++) op_u[n][k] = op_u[n - 1][k] + op_u[n][k - 1] + op_u[n - 1][k - 1];
 }
 
-uint32_t poa_op_urow(int32_t n, int32_t k, uint32_t *u)
-{
-  int32_t i;
-  u[0] = 0; u[1] = 1;
-  for (i = 2; i <= k + 1; i++) u[i] = (uint32_t)i * 2 - 1;
-  for (i = 2; i < n; i++) u_next(u + 1, k + 1, 1);
-  return u[k] + u[k + 1];
-}
+/* how many vectors there are */
+uint32_t poa_op_urow(int32_t n, int32_t k) { return op_u[n][k] + op_u[n][k + 1]; }
 
-void poa_op_unrank(int32_t n, int32_t k, uint32_t i, int32_t *y, uint32_t *u)
+void poa_op_unrank(int32_t n, int32_t k, uint32_t i, int32_t *y)
 {
-  int32_t j, m, yj, s;
-  uint32_t p, t, u0;
+  int32_t j, yj, s;
   for (j = 0; j < n; j++) {
-    p = u[k + 1];
+    const uint32_t *r = op_u[n - j];
+    uint32_t p;
+    if (!k) { for (; j < n; j++) y[j] = 0; return; }
+    p = r[k + 1];
     s = i >= p ? -1 : 0;
     i -= p & (uint32_t)s;
     yj = k;
-    p = u[k];
-    while (p > i) p = u[--k];   /* u[0] = 0 ends it */
-    i -= p;
+    while (r[k] > i) k--;       /* r[0] = 0 ends it */
+    i -= r[k];
     yj -= k;
     y[j] = (yj + s) ^ s;
-    for (u0 = 0, m = 1; m < k + 2; m++) { t = u[m] - u[m - 1] - u0; u[m - 1] = u0; u0 = t; }
-    u[k + 1] = u0;
   }
 }
 
-uint32_t poa_op_rank(int32_t n, int32_t k, const int32_t *y, uint32_t *u, uint32_t *nc)
+uint32_t poa_op_rank(int32_t n, const int32_t *y, uint32_t *nc)
 {
-  int32_t j, m;
-  uint32_t i;
-  u[0] = 0;
-  for (m = 1; m <= k + 1; m++) u[m] = (uint32_t)m * 2 - 1;
-  m = iabs(y[n - 1]);
-  i = y[n - 1] < 0;
-  j = n - 2;
-  i += u[m];
-  m += iabs(y[j]);
-  if (y[j] < 0) i += u[m + 1];
-  while (j > 0) {
-    j--;
-    u_next(u, k + 2, 0);
-    i += u[m];
+  int32_t j, m = iabs(y[n - 1]);
+  uint32_t i = y[n - 1] < 0;
+  for (j = n - 2; j >= 0; j--) {
+    const uint32_t *r = op_u[n - j];
+    i += r[m];
     m += iabs(y[j]);
-    if (y[j] < 0) i += u[m + 1];
+    if (y[j] < 0) i += r[m + 1];
   }
-  *nc = u[m] + u[m + 1];
+  *nc = op_u[n][m] + op_u[n][m + 1];
   return i;
 }
 
@@ -1394,3 +1451,34 @@ void poa_m8_token(M8Core *c, ArCore *a, M8Sym *g)
   } while (g->leaf[node] < 0);
   g->val = g->leaf[node];
 }
+
+/* ---- format 6 ---- */
+
+/* its models' vectors: SSE2, or plain C with the same bytes (POA_SCALAR
+   asks for it: the test that they are the same, .github/test.sh) */
+#if defined(__SSE2__) && !defined(POA_SCALAR)
+#define POA_SSE2 1
+#include <emmintrin.h>
+#else
+#define POA_SSE2 0
+#endif
+
+/* Theora */
+#include "poath6.h"
+#include "poath6m.h"
+
+/* format 6's Vorbis packets (poavb6.pas) */
+#include "poavb6.h"
+#include "poavb6m.h"
+#include "poavb6c.h"
+
+/* format 6's Opus frames (poaop6.pas) */
+#include "poaop6.h"
+#include "poaop6w.h"
+#include "poaop6c.h"
+
+/* format 6's FLAC frames (poafl6.pas) */
+#include "poafl6.h"
+
+/* format 6's Speex packets (poasx6.pas) */
+#include "poasx6.h"

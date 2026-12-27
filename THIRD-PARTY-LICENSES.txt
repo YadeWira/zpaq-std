@@ -37,7 +37,7 @@ PART 1 - BUNDLED COMPRESSORS
   sylz and sylzec      syc v1.0.0                   MIT
   PJA                  0.9.24                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
   PPA                  0.9.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
-  POA                  0.6.1                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
+  POA                  0.7.2                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
   PMPA                 0.9.3                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   PZA                  0.2.0                        MIT; a port of parts of libzpaq (public domain); a copy of PPA's deflate engine (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
@@ -3494,7 +3494,7 @@ Lode Vandevenne
 Derek Buitenhuis
 
 ===============================================================================
-POA 0.6.1
+POA 0.7.2
 Licence: MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec poa1 (Ogg with Vorbis audio), experimental. Free Pascal and C, built only as a plugin
@@ -3564,16 +3564,17 @@ Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory Maxwell,
 Mark Borgerding, Erik de Castro Lopo, Mozilla, Amazon, distributed under
 the BSD license in doc/opus-COPYING.
 
-The Theora frame reading in pas/poatheora.pas (the order of a frame's
-symbols, the run, mode and motion vector codes, the super block geometry
-and the setup header's codebooks) follows libtheora 1.2
+The Theora frame reading in pas/poatheora.pas and pas/poath6.h (the order of
+a frame's symbols, the run, mode and motion vector codes, the super block
+geometry and the setup header's codebooks), and the picture's reconstruction
+in pas/poath6.h and pas/poath6m.h, follow libtheora 1.2
 (https://www.theora.org, lib/decode.c, state.c, huffdec.c, dequant.c,
 decinfo.c). libtheora is Copyright (C) 2002-2009 Xiph.org Foundation,
 distributed under the BSD license in doc/theora-COPYING.
 
-The Speex packet reading in pas/poaspeex.pas (which fields a packet holds,
-their order and widths, from the submode tables and the in-band messages)
-follows libspeex 1.2 (https://www.speex.org, libspeex/nb_celp.c,
+The Speex packet reading in pas/poaspeex.pas and pas/poasx6c.h (which fields
+a packet holds, their order and widths, from the submode tables and the
+in-band messages) and the codebooks in pas/poasx6t.h follow libspeex 1.2 (https://www.speex.org, libspeex/nb_celp.c,
 sb_celp.c, modes.c, modes_wb.c, quant_lsp.c, ltp.c, cb_search.c,
 speex_callbacks.c). libspeex is Copyright 2002-2008 Xiph.org Foundation,
 Jean-Marc Valin, Copyright 2005-2007 Analog Devices Inc., distributed under
