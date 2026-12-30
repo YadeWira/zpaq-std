@@ -15,7 +15,7 @@ BUNDLED = [
     ('zstd', '1.6.0', 'BSD-3-Clause (dual BSD / GPLv2: BSD chosen)', 'Meta Platforms, Inc. and affiliates',
      ['compressors/zstd/LICENSE'], ''),
     ('brotli', '1.2.1', 'MIT', 'Google Inc.', ['compressors/brotli/LICENSE'], ''),
-    ('LZMA SDK', '26.06', 'Public domain', 'Igor Pavlov', ['compressors/lzmasdk/LICENSE'], ''),
+    ('LZMA SDK', '26.07', 'Public domain', 'Igor Pavlov', ['compressors/lzmasdk/LICENSE'], ''),
     ('fast-lzma2', '1.2.1', 'BSD-3-Clause (dual BSD / GPLv2: BSD chosen)', 'Conor McCarthy; maintained by YadeWira',
      ['compressors/fl2/LICENSE'], 'Parts based on zstd, copyright Yann Collet. Version 1.2.0 is maintained in\n'
      'ultra-fast-lzma2 (fast-lzma2/), with its fixes: see compressors/fl2/VERSION.txt.'),
@@ -33,7 +33,7 @@ BUNDLED = [
      'The maintained successor of Lizard 2.1, same format: see compressors/lizard/VERSION.txt.'),
     ('lz5-ex', '1.5.8', 'BSD-2-Clause', 'Yann Collet, Przemyslaw Skibinski (LZ5), YadeWira (lz5-ex)',
      ['compressors/lz5/LICENSE'], 'A fork of LZ5 1.5 with the same block format.'),
-    ('LZ4', '1.11.1', 'BSD-2-Clause (library)', 'Yann Collet', ['compressors/lz4/LICENSE'], 'zpaq-std\'s own again since 2.0.0 (-ma:lz4, lz4hc, lz4f).'),
+    ('LZ4', '1.12.0', 'BSD-2-Clause (library)', 'Yann Collet', ['compressors/lz4/LICENSE'], 'zpaq-std\'s own again since 2.0.0 (-ma:lz4, lz4hc, lz4f).'),
     ('LZAV', '7.2', 'MIT', 'Aleksey Vaneev', ['compressors/lzav/LICENSE'], 'zpaq-std\'s own again since 2.0.0 (-ma:lzav).'),
     ('lz6', 'see compressors/lz6/VERSION.txt', 'BSD-2-Clause; its seq engine (entropy/) and hc v2 codec (hc2/) MIT', 'Yann Collet (LZ4), Przemyslaw Skibinski (LZ5), Yade Bravo (YadeWira)',
      ['compressors/lz6/LICENSE', 'compressors/lz6/entropy/LICENSE', 'compressors/lz6/hc2/LICENSE'],
@@ -69,13 +69,13 @@ BUNDLED = [
     ('sylz and sylzec', 'syc v1.0.0', 'MIT', 'Yade Bravo (YadeWira)', ['compressors/sylz/LICENSE'],
      'Free Pascal, built only as plugins (both in codecs/sylz.dll or sylz.so): in the\n'
      'extra-codecs and plugins downloads, not in the full program.'),
-    ('PJA', '0.9.24', 'MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)', 'Yade Bravo (YadeWira)',
+    ('PJA', '0.9.25', 'MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)', 'Yade Bravo (YadeWira)',
      ['compressors/pja/LICENSE', 'compressors/pja/NOTICE'],
      'The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),\n'
      'pja2k (JPEG 2000). Free Pascal and C, built only as a plugin\n'
      '(codecs/pja.dll or pja.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (IJG, CharLS, OpenJPH).'),
-    ('PPA', '0.9.3', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT), of zlib-ng 2.3.3\'s deflate (zlib license) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
+    ('PPA', '0.9.4', 'MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26\'s compressor (MIT), of zlib-ng 2.3.3\'s deflate (zlib license) and of zopfli 1.0.3\'s deflate (Apache-2.0)', 'Yade Bravo (YadeWira)',
      ['compressors/ppa/LICENSE', 'compressors/ppa/NOTICE', 'compressors/ppa/vendor/libdeflate/COPYING',
       'compressors/ppa/vendor/zlib-ng/LICENSE.md',
       'compressors/ppa/vendor/zopfli/COPYING', 'compressors/ppa/vendor/zopfli/CONTRIBUTORS'],
@@ -90,7 +90,7 @@ BUNDLED = [
      '(codecs/poa.dll or poa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (BSD licences in doc/; its own copies of PJA and PPA in\n'
      'vendor/, for cover art, which poa1 never calls).'),
-    ('PMPA', '0.9.3', 'MIT; copies of PPA and PJA (MIT), with PPA\'s libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
+    ('PMPA', '0.9.4', 'MIT; copies of PPA and PJA (MIT), with PPA\'s libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
      ['compressors/pmpa/LICENSE', 'compressors/pmpa/NOTICE'] + ['compressors/pmpa/vendor/ppa/' + f for f in (
       'NOTICE', 'vendor/pja/NOTICE', 'vendor/libdeflate/COPYING', 'vendor/zlib-ng/LICENSE.md', 'vendor/zopfli/COPYING', 'vendor/zopfli/CONTRIBUTORS')],
      'The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3), experimental. Free Pascal and C, built only as a plugin\n'

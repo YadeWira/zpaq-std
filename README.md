@@ -1,6 +1,6 @@
 # zpaq-std
 
-**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 66.2.**
+**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 66.7.**
 
 A deduplicated, multi-version archiver (originally [zpaq](http://mattmahoney.net/dc/zpaq.html) by Matt Mahoney, most of the code via Franco Corbelli's `zpaqfranz`), with **23 bundled compression libraries** you pick per archive (`-ma`), lossless recompression of **JPEG, JPEG 2000, PNG, Ogg Vorbis and MP3** (`-sa`), and **no system dependencies**.
 
@@ -47,7 +47,7 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 |---|---|---|---|
 | `-ma:zstd` | [zstd](https://github.com/facebook/zstd) 1.6.0 | 1–22 | 3 |
 | `-ma:brotli` | [brotli](https://github.com/google/brotli) 1.2.1 | 0–11 | 11 |
-| `-ma:lzma` | [LZMA SDK](https://www.7-zip.org/sdk.html) 26.06 | 0–9 | 6 |
+| `-ma:lzma` | [LZMA SDK](https://www.7-zip.org/sdk.html) 26.07 | 0–9 | 6 |
 | `-ma:flzma2` | [fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2) 1.2.1 | 1–10 | 5 |
 | `-ma:uflzma2` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.7.0 | 1–11 | 5 |
 | `-ma:lz` | [lzlib](https://www.nongnu.org/lzip/lzlib.html) 1.16 | 0–9 | 6 |
@@ -59,7 +59,7 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 | `-ma:deflate` | [libdeflate](https://github.com/ebiggers/libdeflate) 1.27 | 0–12 | 6 |
 | `-ma:lzh` | [lzham-ex](https://github.com/YadeWira/lzham-ex) 1.1.1 | 1–4 | 4 |
 | `-ma:zxc` | [zxc](https://github.com/hellobertrand/zxc) 1.1.0 | 1–7 | 3 |
-| `-ma:lz4` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.11.1 | 1–12 | 9 |
+| `-ma:lz4` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.12.0 | 1–12 | 9 |
 | `-ma:lzav` | [LZAV](https://github.com/avaneev/lzav) 7.2 | 0–1 | 1 |
 | `-ma:lz5` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.8 | 1–15 | 9 |
 | `-ma:lz6` / `lz6hc` / `lz6hc1` | [lz6](https://github.com/YadeWira/lz6) 2.5.0 | 1–13 / 1–15 / 0–15 | 7 / 9 / 0 |
@@ -95,15 +95,15 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 
 | Switch | Plugin | Takes |
 |---|---|---|
-| `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.24 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
-| `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.3 | PNG, APNG, MNG, JNG |
+| `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.25 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
+| `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.4 | PNG, APNG, MNG, JNG |
 
 #### Experimental
 
 | Switch | Plugin | Takes |
 |---|---|---|
 | `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.7.2 | Ogg Vorbis |
-| `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.3 | MP1, MP2, MP3 |
+| `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.4 | MP1, MP2, MP3 |
 | `-sa:pza` | [PZA](https://github.com/YadeWira/PZA) 0.2.0 | zip (docx, jar, apk...), gzip, zlib. Very slow, so `-sa` alone leaves it out |
 
 For JPEG, `-sa` is about as small as zpaqfranz's `-jpg` (Komla, also in zpaq-std) and

@@ -1,6 +1,6 @@
-# LZMA SDK 26.06
+# LZMA SDK 26.07
 
-Origin: https://github.com/ip7z/7zip, tag `26.06` (2026-11-07), directory `C/`.
+Origin: https://github.com/ip7z/7zip, tag `26.07` (2026-12-30), directory `C/`.
 Igor Pavlov, **public domain**. Files copied unmodified.
 
 Used by `-ma:lzma`: `LzmaCompress` writes each block, and `LzmaUncompress`

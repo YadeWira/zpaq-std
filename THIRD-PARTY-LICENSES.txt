@@ -11,7 +11,7 @@ PART 1 - BUNDLED COMPRESSORS
 ===============================================================================
   zstd                 1.6.0                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
   brotli               1.2.1                        MIT
-  LZMA SDK             26.06                        Public domain
+  LZMA SDK             26.07                        Public domain
   fast-lzma2           1.2.1                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
   ultra-fast-lzma2     1.7.0                        BSD-3-Clause
   lzlib                1.16                         BSD-2-Clause
@@ -20,7 +20,7 @@ PART 1 - BUNDLED COMPRESSORS
   libdeflate           1.27                         MIT
   lizard-ex (Lizard)   2.4.0                        BSD-2-Clause (library)
   lz5-ex               1.5.8                        BSD-2-Clause
-  LZ4                  1.11.1                       BSD-2-Clause (library)
+  LZ4                  1.12.0                       BSD-2-Clause (library)
   LZAV                 7.2                          MIT
   lz6                  see compressors/lz6/VERSION.txt BSD-2-Clause; its seq engine (entropy/) and hc v2 codec (hc2/) MIT
   Snappy               1.3.1                        BSD-3-Clause
@@ -35,10 +35,10 @@ PART 1 - BUNDLED COMPRESSORS
   BLAKE3 (SIMD implementations) 1.8.9                        CC0-1.0 OR Apache-2.0 (with LLVM exceptions)
   zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
-  PJA                  0.9.24                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
-  PPA                  0.9.3                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
+  PJA                  0.9.25                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
+  PPA                  0.9.4                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
   POA                  0.7.2                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
-  PMPA                 0.9.3                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
+  PMPA                 0.9.4                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   PZA                  0.2.0                        MIT; a port of parts of libzpaq (public domain); a copy of PPA's deflate engine (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
@@ -104,7 +104,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ===============================================================================
-LZMA SDK 26.06
+LZMA SDK 26.07
 Licence: Public domain
 Copyright: Igor Pavlov
 
@@ -657,7 +657,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-LZ4 1.11.1
+LZ4 1.12.0
 Licence: BSD-2-Clause (library)
 Copyright: Yann Collet
 zpaq-std's own again since 2.0.0 (-ma:lz4, lz4hc, lz4f).
@@ -2926,7 +2926,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-PJA 0.9.24
+PJA 0.9.25
 Licence: MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),
@@ -3076,7 +3076,7 @@ The second prediction in the JPEG-LS symbol model (pas/pjamodel.pas) is
 CALIC's gradient-adjusted prediction with its error feedback (Wu and Memon).
 
 ===============================================================================
-PPA 0.9.3
+PPA 0.9.4
 Licence: MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs ppa3 and ppa1 (PNG, APNG, MNG) and ppa2 (JNG, MNG with JNG). Free Pascal and C, built only as a plugin
@@ -3116,7 +3116,7 @@ Licensed under the MIT License (see LICENSE).
 Third-party work
 ----------------
 
-vendor/pja is PJA 0.9.19 (https://github.com/YadeWira/PJA, MIT, the same
+vendor/pja is PJA 0.9.25 (https://github.com/YadeWira/PJA, MIT, the same
 author), unmodified, for the JPEG inside a JNG; vendor/pja/NOTICE has its own
 third-party notes (IJG for arithmetic-coded JPEG, CharLS for JPEG-LS).
 BLAKE3 is pBLAKE3's (https://github.com/YadeWira/pBLAKE3, MIT, the same
@@ -3725,7 +3725,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-PMPA 0.9.3
+PMPA 0.9.4
 Licence: MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3), experimental. Free Pascal and C, built only as a plugin

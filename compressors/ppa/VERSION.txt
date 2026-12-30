@@ -1,3 +1,10 @@
+PPA 0.9.4 (tag v0.9.4, commit 56db30a), https://github.com/YadeWira/PPA, from the vendor tarball
+ppa-v0.9.4-zpaqstd.tar.gz of its release (sha256
+2b67484d758b5cc2a020f55a14d7576d9a5e6c28c051cc05b32b04d08227b325), copied unmodified (SHA256SUMS).
+In zpaq-std 2.27.1. The same codecs, streams and ZPAQL as 0.9.3; with no memory left the plugin returns an error.
+
+What follows is the note of 0.9.3:
+
 PPA 0.9.3 (tag v0.9.3, commit c75474a), https://github.com/YadeWira/PPA, from the vendor tarball
 ppa-v0.9.3-zpaqstd.tar.gz of its release (sha256
 acb05ee1142eaa8a043e611f5b7e184919b872c42bae4fa15ada6b7593af2bef), copied unmodified (SHA256SUMS).

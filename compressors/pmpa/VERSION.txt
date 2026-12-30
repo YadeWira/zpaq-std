@@ -1,3 +1,10 @@
+PMPA 0.9.4 (tag v0.9.4, commit 4dfba34), https://github.com/YadeWira/PMPA, from the vendor tarball
+pmpa-v0.9.4-zpaqstd.tar.gz of its release (sha256
+e87598821d515ef15bc5624c7983468d494e4a0e57d4f4fd340c57466c006f02), copied unmodified (SHA256SUMS).
+In zpaq-std 2.27.1. The same codec, stream and ZPAQL as 0.9.3; with no memory left the plugin returns an error.
+
+What follows is the note of 0.9.3:
+
 PMPA 0.9.3 (tag v0.9.3, commit d0ad592), https://github.com/YadeWira/PMPA, from the vendor tarball
 pmpa-v0.9.3-zpaqstd.tar.gz of its release (sha256
 650aaeb305ec6583636654092870d1d6b5a74dd287ec38f847130abb735ef716), copied unmodified (SHA256SUMS).

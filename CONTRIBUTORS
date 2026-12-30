@@ -31,7 +31,7 @@ folder under compressors/.
 
   zstd 1.6.0              Meta Platforms, Inc. and affiliates     BSD-3-Clause
   brotli 1.2.1            Google Inc.                             MIT
-  LZMA SDK 26.06          Igor Pavlov                             Public domain
+  LZMA SDK 26.07          Igor Pavlov                             Public domain
   fast-lzma2 1.2.1        Conor McCarthy; maintained by YadeWira  BSD-3-Clause
   ultra-fast-lzma2 1.7.0  Conor McCarthy (fast-lzma2), fork by    BSD-3-Clause
                           YadeWira
@@ -47,7 +47,7 @@ folder under compressors/.
                           (Lizard); YadeWira (lizard-ex)
   lz5-ex 1.5.8            Yann Collet, Przemyslaw Skibinski       BSD-2-Clause
                           (LZ5), YadeWira (lz5-ex)
-  LZ4 1.11.1              Yann Collet                             BSD-2-Clause (library)
+  LZ4 1.12.0              Yann Collet                             BSD-2-Clause (library)
   LZAV 7.2                Aleksey Vaneev                          MIT
   lz6 2.3.0               Yann Collet (LZ4), Przemyslaw           BSD-2-Clause;
                           Skibinski (LZ5), YadeWira               seq and hc v2: MIT

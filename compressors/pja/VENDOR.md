@@ -1,8 +1,21 @@
-# PJA 0.9.24: the zpaq-std plugin, vendored
+# PJA 0.9.25: the zpaq-std plugin, vendored
 
-PJA (https://github.com/YadeWira/PJA), tag `v0.9.24`, commit `440c0ea`:
+PJA (https://github.com/YadeWira/PJA), tag `v0.9.25`, commit `227c84a`:
 only the sources the zpaq-std plugin is built from. MIT (`LICENSE`);
 `NOTICE` has the third-party notes.
+
+## What is new in 0.9.25
+
+Update if you build for Windows: there, when memory ran out, the plugin
+could write past the end of a block in zpaq-std's heap, or end it. Now it
+is its error, as on Linux since 0.9.24. The 31 codecs write and read the
+same streams with the same ZPAQL, and take what 0.9.24's took. No new
+files. Changed in files of this directory: `pja_zpaqstd.pas`,
+`pjareserve`, `pjathread`, `pjaheap` (a comment), `pjacodec` (the version).
+
+- pjaheap returns nil when there is no memory and FreePascal's runtime
+  does not look at it; `pjareserve.pas` is now over it on Windows too;
+- the plugin's threads commit 256 KB of stack each when they are created.
 
 ## What is new in 0.9.24
 
@@ -432,7 +445,7 @@ target. The C first (`pas/build_c.sh <dir> [flags]`: `-O3 -fwrapv
 `{$L pjasysc.o}` and `{$L b3chunks.o}` find the objects. From this directory:
 
 ```sh
-export PJA_COMMIT=440c0ea
+export PJA_COMMIT=227c84a
 ```
 
 Linux x86_64 (position-independent C, `-fPIC`, and `-Cg`):

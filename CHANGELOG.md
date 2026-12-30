@@ -1,3 +1,12 @@
+### [2.27.1] - UNRELEASED
+
+**The `-sa` plugins hold when the memory runs out; LZ4 1.12.0**
+
+- **PJA 0.9.25, PPA 0.9.4, PMPA 0.9.4** (from 0.9.24, 0.9.3, 0.9.3): with no memory left, a plugin returns its error. Before, it could end zpaq-std and, on Windows, write outside a block of the heap. The same codecs, streams and ZPAQL.
+- **LZ4 1.12.0** (from 1.11.1; `-ma:lz4`, `lz4hc`, `lz4f`): its many fixes; LZ4 announces security advisories for 1.11.1 and earlier. The format is the same; levels 9 and 10 choose some matches otherwise (+0.003 % on our test set).
+- **LZMA SDK 26.07** (from 26.06; `-ma:lzma`): the same bytes.
+- **README:** the base is zpaqfranz 66.7; it still said 66.2.
+
 ### [2.27.0] - 2026-12-26
 
 **Less memory with `-sa`; `-sa:pza` for zip and gzip files**

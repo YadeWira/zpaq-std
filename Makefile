@@ -86,7 +86,7 @@ ifdef PLUGINS
 endif
 ALTNAME := dir
 SOURCE  := zpaq-std.cpp
-# LZ4 (lz4/lz4 1.10.0) and LZAV (avaneev/lzav 5.20): zpaq-std's own again since 2.0.0
+# LZ4 (lz4/lz4) and LZAV (avaneev/lzav): zpaq-std's own again since 2.0.0
 # (zpaqfranz dropped -m6/-m7 in 65.5d); -ma:lz4* and -ma:lzav write the 1.x blocks.
 LZ5SRC  := compressors/lz5/lz5.c compressors/lz5/lz5hc.c
 LZ4SRC  := compressors/lz4/lz4.c compressors/lz4/lz4hc.c
@@ -646,7 +646,7 @@ PJASRC := $(wildcard compressors/pja/pas/*.pas compressors/pja/pas/*.inc compres
 plugins/codecs/pja$(PLUGEXT): $(PJASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pja
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pja/pas/build_c.sh plugins/fpc-pja $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PJA_COMMIT=440c0ea $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
+	PJA_COMMIT=227c84a $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
 	  -Fucompressors/pja/pas/plugin -Ficompressors/pja/pas/plugin -FUplugins/fpc-pja -Foplugins/fpc-pja -oplugins/fpc-pja/pja$(PLUGEXT) compressors/pja/pas/plugin/pja_zpaqstd.pas
 	mv -f plugins/fpc-pja/pja$(PLUGEXT) $@
 
@@ -660,7 +660,7 @@ PPASRC := $(wildcard compressors/ppa/pas/*.pas compressors/ppa/pas/*.inc compres
 plugins/codecs/ppa$(PLUGEXT): $(PPASRC)
 	@mkdir -p plugins/codecs plugins/fpc-ppa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/ppa/pas/build_c.sh plugins/fpc-ppa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PPA_COMMIT=c75474a $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
+	PPA_COMMIT=56db30a $(FPC) -O3 -dPPA_FAST -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/ppa/pas -Ficompressors/ppa/pas \
 	  -Fucompressors/ppa/pas/plugin -Ficompressors/ppa/pas/plugin -Fucompressors/ppa/vendor/pja/pas -Ficompressors/ppa/vendor/pja/pas \
 	  -Fucompressors/ppa/vendor/pja/pas/plugin -Ficompressors/ppa/vendor/pja/pas/plugin \
 	  -FUplugins/fpc-ppa -Foplugins/fpc-ppa -oplugins/fpc-ppa/ppa$(PLUGEXT) compressors/ppa/pas/plugin/ppa_zpaqstd.pas
@@ -694,7 +694,7 @@ PMPASRC := $(wildcard compressors/pmpa/pas/*.pas compressors/pmpa/pas/*.inc comp
 plugins/codecs/pmpa$(PLUGEXT): $(PMPASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pmpa
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pmpa/pas/build_c.sh plugins/fpc-pmpa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PMPA_COMMIT=d0ad592 $(FPC) -O3 -dPMPA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pmpa/pas -Ficompressors/pmpa/pas \
+	PMPA_COMMIT=4dfba34 $(FPC) -O3 -dPMPA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pmpa/pas -Ficompressors/pmpa/pas \
 	  -Fucompressors/pmpa/pas/plugin -Ficompressors/pmpa/pas/plugin -Fu$(PMPAPJA) -Fi$(PMPAPJA) \
 	  -Fucompressors/pmpa/vendor/ppa/pas -Ficompressors/pmpa/vendor/ppa/pas \
 	  -FUplugins/fpc-pmpa -Foplugins/fpc-pmpa -oplugins/fpc-pmpa/pmpa$(PLUGEXT) compressors/pmpa/pas/plugin/pmpa_zpaqstd.pas

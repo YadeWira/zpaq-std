@@ -84,7 +84,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 /// ZPAQSTD_VERSION "X.Y.Z-rcN" ("zpaq-std v1.1.0-rc1 | zf ...").
 /// Update ZPAQSTD_DATE by hand at each release (a __DATE__ would make every
 /// build differ, and the release binaries are reproducible).
-#define ZPAQSTD_VERSION "2.27.0"
+#define ZPAQSTD_VERSION "2.27.1"
 #define ZPAQSTD_DATE "(2026-12-26)"
 extern bool g_timestampfijo;
 /// zpaqfranz's version this code is based on, and its date.
@@ -110431,8 +110431,8 @@ static const zs_info_row ZS_INFO[]=
 	 "BSD-3-Clause (dual BSD / GPLv2: BSD chosen)", "release v1.6.0", "zstd frame (RFC 8878)", ""},
 	{"brotli", false, 0, 11, 11, "ZPAQBROTLI", "brotli 1.2.1", "Google Inc.", "https://github.com/google/brotli",
 	 "MIT", "release v1.2.1", "brotli stream (RFC 7932)", "the block carries brotli's static dictionary prefix the decoder reads"},
-	{"lzma", false, 0, 9, 6, "ZPAQLZMA", "LZMA SDK 26.06", "Igor Pavlov", "https://www.7-zip.org/sdk.html",
-	 "public domain", "release 26.06", "raw LZMA", "the ZPAQLZMA decoder is by kaitz"},
+	{"lzma", false, 0, 9, 6, "ZPAQLZMA", "LZMA SDK 26.07", "Igor Pavlov", "https://www.7-zip.org/sdk.html",
+	 "public domain", "release 26.07", "raw LZMA", "the ZPAQLZMA decoder is by kaitz"},
 	{"flzma2", false, 1, 10, 5, "ZPAQFLZMA2", "fast-lzma2 1.2.1", "Conor McCarthy; maintained by YadeWira", "https://github.com/YadeWira/ultra-fast-lzma2 (fast-lzma2/)",
 	 "BSD-3-Clause (dual BSD / GPLv2: BSD chosen)", "fast-lzma2-v1.2.1, commit 99ae5d5", "LZMA2", "fast-lzma2 1.0.1 with ultra-fast-lzma2's robustness fixes"},
 	{"uflzma2", false, 1, 11, 5, "ZPAQUFLZMA2", "ultra-fast-lzma2 1.7.0", "Conor McCarthy (fast-lzma2), fork by YadeWira", "https://github.com/YadeWira/ultra-fast-lzma2",
@@ -110483,12 +110483,12 @@ static const zs_info_row ZS_INFO[]=
 	{"sylzec", false, 0, 10, 1, "ZPAQSYLZ5", "sylzec (syc v1.0.0)", "Yade Bravo (YadeWira)", "https://github.com/YadeWira/syc",
 	 "MIT", "syc v1.0.0, commit 0d944d6", "sylz format v5 (frozen at syc v0.8.0): v4 with Huffman-coded literals; a block may be v2, v3 or v4",
 	 "Free Pascal, so a plugin only (codecs/sylz, with sylz). Up to 2.10.0 it wrote format v3 (ZPAQSYLZ3), which is still read"},
-	{"lz4", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.11.1", "Yann Collet", "https://github.com/lz4/lz4",
-	 "BSD-2-Clause", "1.11.1, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "1-4 fast, 5-12 HC"},
-	{"lz4hc", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.11.1", "Yann Collet", "https://github.com/lz4/lz4",
-	 "BSD-2-Clause", "1.11.1, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always HC"},
-	{"lz4f", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.11.1", "Yann Collet", "https://github.com/lz4/lz4",
-	 "BSD-2-Clause", "1.11.1, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always fast"},
+	{"lz4", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
+	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "1-4 fast, 5-12 HC"},
+	{"lz4hc", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
+	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always HC"},
+	{"lz4f", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
+	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always fast"},
 	{"lzav", false, 0, 1, 1, "zpaq-std's LZAV block (frozen LZAV decoder)", "LZAV 7.2", "Aleksey Vaneev", "https://github.com/avaneev/lzav",
 	 "MIT", "7.2, compressors/lzav", "LZAV format 4 since 2.5.0 (LZAV4_PCOMP); the format 3 blocks of 2.0.0-2.4.0 and of zpaqfranz 65.3-65.4's -m7 are read", "0 fast, 1 high ratio"},
 };
