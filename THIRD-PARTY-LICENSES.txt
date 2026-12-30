@@ -3728,7 +3728,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 PMPA 0.9.4
 Licence: MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
-The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3), experimental. Free Pascal and C, built only as a plugin
+The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3). Free Pascal and C, built only as a plugin
 (codecs/pmpa.dll or pmpa.so): it is in the extra-codecs and plugins downloads, not in
 the full program. Its copies of PPA and PJA in vendor/ are for cover art, which pmpa1 never calls.
 

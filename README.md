@@ -97,13 +97,13 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 |---|---|---|
 | `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.25 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
 | `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.4 | PNG, APNG, MNG, JNG |
+| `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.4 | MP1, MP2, MP3 |
 
 #### Experimental
 
 | Switch | Plugin | Takes |
 |---|---|---|
 | `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.7.2 | Ogg Vorbis |
-| `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.4 | MP1, MP2, MP3 |
 | `-sa:pza` | [PZA](https://github.com/YadeWira/PZA) 0.2.0 | zip (docx, jar, apk...), gzip, zlib. Very slow, so `-sa` alone leaves it out |
 
 For JPEG, `-sa` is about as small as zpaqfranz's `-jpg` (Komla, also in zpaq-std) and
