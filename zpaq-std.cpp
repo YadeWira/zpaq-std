@@ -203071,12 +203071,16 @@ int Jidac::loadparameters(int argc, const char** argv)
 		if (largePageMinimum>0) 
 		{
 			BOOL success=SetProcessWorkingSetSize(hProcess,largePageMinimum,largePageMinimum);
-			if (success) 
+			/// 2.27.1: not with -stdout, which carries the data: this line was the first of them (x -stdout -nomore)
+			if (flagstdout)
+			{
+			}
+			else if (success)
 				myprintf("52927: Large page OK %s\n",migliaia(largePageMinimum));
 			 else 
 				myprintf("52929! Large page KAPUTT %s\n",migliaia(largePageMinimum));
 		} 
-		else 
+		else if (!flagstdout)
 			myprintf("52930$ Large page support not available on this system\n");
 	}	
 #endif // corresponds to #ifdef (#ifdef _WIN64)
