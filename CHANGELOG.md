@@ -6,6 +6,14 @@
 - **`-ma:lzh` archives with the plugins download, without `codecs/lzh`:** `x` and `t` said that the archive was damaged (since 1.6.0). It was not: they did not run the decoder that every block carries. Now they do. The full program, zpaq 7.15 and zpaqfranz always read them.
 - **PPA 0.9.5, PMPA 0.9.6, POA 0.8.3** (from 0.9.4, 0.9.5, 0.8.2): two more cases of no memory left are errors in PPA. The same codecs, streams and ZPAQL.
 
+#### Checked
+
+- **The archives:** `-m0` to `-m5`, `-m8`, `-m8l`, 27 `-ma` codecs and `-sa` on eight sets (JPEG, PNG, JNG, Ogg, MPEG audio, zip) write the same bytes as 2.28.0 on Linux x64.
+- **A source folder that is not there:** 17 cases on Linux and on Windows x64 (Wine); on Windows 7, x64 and x86, relative and absolute. 2.28.0 marked those files as deleted. A mount point that stays there, empty, still counts as an emptied folder.
+- **Every `-ma` codec without its plugin:** 42 cases on Linux x64; on Windows 7, `lzh` and four more, x64 and x86.
+- **The battery** on the release's binary, plugins and libraries, Linux x86 and arm64 (emulated), and Windows 7, with little memory too: what 2.28.0 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.28.0] - 2026-12-31
 
 **zpaqfranz 67.1: what cannot be read is not marked as deleted; `repack` changes hashes and saves the good part of a damaged archive; long names on Windows**
