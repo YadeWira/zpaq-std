@@ -379,11 +379,15 @@ begin
   n.Num('plain_bytes', r.stats.codec.PlainBytes);
   n.Num('recipe_bytes', r.stats.codec.RecipeBytes);
   n.Num('raw_bytes', r.stats.codec.RawBytes);
+  n.Num('images', r.stats.codec.Images);
+  n.Num('image_bytes', r.stats.codec.ImageBytes);
+  n.Num('image_streams', r.stats.codec.ImageStreams);
   if r.stored then line := 'takes it: stored as is (the model would not make it smaller), '
   else line := 'takes it: ';
   line := line + IntToStr(Length(d)) + ' B -> ' + IntToStr(Length(pza)) + ' B';
   if Length(d) > 0 then line := line + ' (' + DotNumber(100 * Length(pza) / Length(d), 2) + '%)';
   line := line + ', ' + IntToStr(r.stats.Streams) + ' streams';
+  if r.stats.codec.Images > 0 then line := line + ', ' + IntToStr(r.stats.codec.Images) + ' images';
   if r.stats.codec.Refused > 0 then line := line + ' (' + IntToStr(r.stats.codec.Refused) + ' not rebuilt)';
 end;
 

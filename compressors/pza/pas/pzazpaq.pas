@@ -42,8 +42,9 @@ function ZpaqCompress(const hdr, data: TBytes): TBytes;
 
 { A block ZpaqCompress made -> the data. maxOut caps it. Raises EZpaq on a
   block it does not take (another layout, a PCOMP, damage) or past
-  maxOut. }
-function ZpaqDecompress(const blk: TBytes; maxOut: SizeInt): TBytes;
+  maxOut. own: also on a model that is not one of ZpaqModelHeader's: a
+  block made by hand may ask for gigabytes, or never end. }
+function ZpaqDecompress(const blk: TBytes; maxOut: SizeInt; own: Boolean = False): TBytes;
 
 const
   ZLEVEL_FAST = 4;     { zpaq-std's -m4 }
@@ -783,8 +784,9 @@ begin
   Result := o.b;
 end;
 
-function ZpaqDecompress(const blk: TBytes; maxOut: SizeInt): TBytes;
-var pos, hsize, outN: SizeInt; hdr: TBytes; md: TModel; lo, hi, mid, curr: LongWord; cc: LongInt;
+function ZpaqDecompress(const blk: TBytes; maxOut: SizeInt; own: Boolean): TBytes;
+var sp: TSpecPredict; su: TSpecUpdate; sr: TSpecRun;
+  pos, hsize, outN: SizeInt; hdr: TBytes; md: TModel; lo, hi, mid, curr: LongWord; cc: LongInt;
   function Get: LongWord;
   begin
     if pos >= Length(blk) then ZFail('damaged: a zpaq block cut short');
@@ -833,6 +835,10 @@ begin
   if 5 + 2 + hsize > Length(blk) then ZFail('damaged: a zpaq block cut short');
   hdr := Copy(blk, 5, hsize + 2);
   pos := 5 + 2 + hsize;
+  if own then begin
+    SpecFor(hdr, sp, su, sr);
+    if sr = nil then ZFail('a zpaq model PZA does not write');
+  end;
   md := TModel.Create(hdr);
   try
     if (Get <> 1) or (Get <> 0) or (Get <> 0) or (Get <> 0) then ZFail('a zpaq segment this version does not read');

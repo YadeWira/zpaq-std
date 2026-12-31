@@ -21,6 +21,12 @@ uses Classes, SysUtils, pzathread;
 type
   TIndexJob = procedure(i: SizeInt) of object;
 
+var
+  { called on each thread of a ParallelFor (the caller's too) once it has
+    no more work: pzaimage frees there what PJA's codec keeps in
+    threadvars, which FreePascal does not free when a thread ends }
+  OnWorkEnd: procedure = nil;
+
 procedure ParallelFor(n: SizeInt; threads: Integer; job: TIndexJob);
 
 implementation
@@ -53,6 +59,7 @@ begin
       InterLockedExchange(failed, 1);
     end;
   until False;
+  if OnWorkEnd <> nil then OnWorkEnd;
 end;
 
 procedure TRunThread.Execute;
@@ -78,7 +85,8 @@ begin
       try
         pool[made] := TRunThread.Create(True);
       except
-        on EThread do Break;
+        { no thread, or no memory for one: those there are do the work }
+        on Exception do Break;
       end;
       pool[made].run := r;
       pool[made].Start;

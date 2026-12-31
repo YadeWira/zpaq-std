@@ -25,7 +25,7 @@ program pza;
 uses
   {$ifdef UNIX} cthreads, BaseUnix, {$endif}
   {$ifdef MSWINDOWS} Windows, {$endif}
-  SysUtils, Classes, pzablake3, pzacodec, pzaformat, pzapack, pzafs, pzathread, pzalimits,
+  SysUtils, Classes, pzablake3, pzacodec, pzaformat, pzaimage, pzapack, pzafs, pzathread, pzalimits,
   { the commands for reporting and checking (doc/CLI.md); each format's
     info provider registers itself, the .pza's first (a stored .pza holds
     the file as it is) }

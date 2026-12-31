@@ -705,12 +705,12 @@ plugins/codecs/pmpa$(PLUGEXT): $(PMPASRC)
 # (the commit of PZA's tag: change it with each version). Always named pza$(PLUGEXT) here, as poa's
 PZASRC := $(wildcard compressors/pza/pas/*.pas compressors/pza/pas/*.inc compressors/pza/pas/*.c compressors/pza/pas/*.sh compressors/pza/pas/plugin/*.pas \
   compressors/pza/pas/plugin/*.inc compressors/pza/vendor/ppa/pas/*.pas compressors/pza/vendor/ppa/pas/*.inc compressors/pza/vendor/ppa/pas/*.c \
-  compressors/pza/vendor/ppa/pas/*.h)
+  compressors/pza/vendor/ppa/pas/*.h compressors/pza/vendor/pja/pas/*.pas)
 plugins/codecs/pza$(PLUGEXT): $(PZASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pza
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pza/pas/build_c.sh plugins/fpc-pza $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PZA_COMMIT=fe75340 $(FPC) -O3 -dPZA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pza/pas -Ficompressors/pza/pas \
-	  -Fucompressors/pza/pas/plugin -Ficompressors/pza/pas/plugin -Fucompressors/pza/vendor/ppa/pas -Ficompressors/pza/vendor/ppa/pas \
+	PZA_COMMIT=50dc8e2 $(FPC) -O3 -dPZA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pza/pas -Ficompressors/pza/pas \
+	  -Fucompressors/pza/pas/plugin -Ficompressors/pza/pas/plugin -Fucompressors/pza/vendor/ppa/pas -Ficompressors/pza/vendor/ppa/pas -Fucompressors/pza/vendor/pja/pas \
 	  -FUplugins/fpc-pza -Foplugins/fpc-pza -oplugins/fpc-pza/pza$(PLUGEXT) compressors/pza/pas/plugin/pza_zpaqstd.pas
 	mv -f plugins/fpc-pza/pza$(PLUGEXT) $@
 

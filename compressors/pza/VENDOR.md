@@ -1,6 +1,6 @@
 # PZA: the zpaq-std plugin, codec `pza1`
 
-PZA (https://github.com/YadeWira/PZA), commit `fe75340` (tag `v0.2.0`). Only the
+PZA (https://github.com/YadeWira/PZA), commit `50dc8e2` (tag `v0.3.0`). Only the
 sources the plugin is built from, made by `tools/zpaqstd_tarball.sh`. MIT
 (`LICENSE`); `NOTICE` has the third-party notes (PPA's deflate engine, MIT,
 same author, with libdeflate's, zopfli's and zlib-ng's compressors; libzpaq,
@@ -35,6 +35,9 @@ One codec, index 0 of `zpaqstd_codecs_v1` (and `zpaqstd_codec_v1`), ABI 1:
   A change to either is a new codec name; `pza1` stays in the plugin to read.
 - No library and no C runtime. On Windows it takes its memory from the
   process heap (`pas/pzaheap.pas`).
+- With no memory left a call gives `ZS_ERR_MEMORY` (detect 0), and neither
+  ends the host nor damages its heap (`vendor/pja/pas/pjareserve.pas`, PJA's;
+  PZA 0.2.1 and earlier could do both).
 
 ## Building
 
@@ -49,7 +52,7 @@ FPC="ppc386 -n -Fu<rtl>" CC="gcc -m32" sh pas/plugin/build.sh out       # out/pz
 FPC="ppca64 -n -Fu<rtl>" CC=aarch64-linux-gnu-gcc sh pas/plugin/build.sh out      # out/pza.so, arm64
 ```
 
-`FPC` may carry its own options (units, `-n`). `PZA_COMMIT=fe75340` puts
+`FPC` may carry its own options (units, `-n`). `PZA_COMMIT=50dc8e2` puts
 the commit in the codec's card (outside PZA's repository git cannot tell).
 zpaq-std loads `codecs/pza.so` (`codecs\pza.dll`) next to its binary.
 

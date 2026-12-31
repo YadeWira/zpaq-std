@@ -25,7 +25,7 @@ unit pzadefl;
 
 interface
 
-uses SysUtils, ppadeflate, ppazlib, ppapreflate, ppacorr;
+uses SysUtils, pzaskim, ppadeflate, ppazlib, ppapreflate, ppacorr;
 
 const
   { the highest recipe version this PZA reads: PPA's codec stream version
@@ -63,6 +63,8 @@ type
     corrRate: Double;
     { streams the hints gave (the tests') }
     hits: SizeInt;
+    { what the last Analyze cost: the bytes read and those inflated }
+    looked: Int64;
     scratch: TZlibScratch;
     constructor Create(aMaxPlain: SizeInt);
     { a[start .. start+n) holds a stream at its start, maybe followed by
@@ -88,6 +90,12 @@ type
   private
     procedure TrimScratch;
   end;
+
+{ Whether a stream of size bytes has more blocks than PZA takes: each costs
+  the parser some 400 bytes of memory. More than one every 3 bytes (an
+  encoder flushed at every byte gives 2 every 7), or, past 1 MB or so, one
+  every 10 (a log flushed at every line of 40 letters has one every 11). }
+function TooManyBlocks(blocks, size: SizeInt): Boolean;
 
 implementation
 
@@ -143,21 +151,40 @@ begin
             (((LongWord(b0) shl 8) or b1) mod 31 = 0);
 end;
 
+function TooManyBlocks(blocks, size: SizeInt): Boolean;
+begin
+  Result := (blocks > 1024 + size div 3) or (blocks > 335544 + size div 10);
+end;
+
 function TPzaDefl.Analyze(const a: TBytes; start, n: SizeInt; framing: TStreamFraming;
   out plain, recipe: TBytes; out consumed: SizeInt): Boolean;
-var s: TBytes; z: TZStream; res: TZResult; df: TDeflFraming;
+var s: TBytes; z: TZStream; res: TZResult; df: TDeflFraming; head, k, held, blocks: SizeInt; fits: Boolean;
 begin
   plain := nil; recipe := nil; consumed := 0;
   Result := False;
+  looked := 0;
   if (start < 0) or (n <= 0) or (start > Length(a) - n) then Exit;
   if framing = sfZlib then begin
     if IsFdict(a, start) then Exit;
     df := dfZlib;
   end else df := dfRaw;
-  s := Copy(a, start, n);
+  { read first without keeping anything: its end, and what it would take }
+  head := 0;
+  if framing = sfZlib then head := 2;
+  if n <= head then Exit;
+  fits := SkimDeflate(a, start + head, n - head, maxPlain, k, held, blocks);
+  looked := head + k;
+  if not fits or TooManyBlocks(blocks, k) then Exit;
+  { (a zlib stream's Adler-32 comes after its end) }
+  Inc(k, head);
+  if framing = sfZlib then begin
+    if k > n - 4 then k := n else Inc(k, 4);
+  end;
+  s := Copy(a, start, k);
   res := Parse(s, df, maxPlain, z);
+  Inc(looked, k + held);
   if not res.Ok then Exit;
-  consumed := n - Length(z.tail);
+  consumed := k - Length(z.tail);
   if Length(z.tail) > 0 then begin
     SetLength(s, consumed);
     z.tail := nil;

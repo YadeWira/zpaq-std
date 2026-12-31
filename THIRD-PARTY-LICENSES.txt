@@ -39,7 +39,7 @@ PART 1 - BUNDLED COMPRESSORS
   PPA                  0.9.4                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
   POA                  0.7.2                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT)
   PMPA                 0.9.4                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
-  PZA                  0.2.0                        MIT; a port of parts of libzpaq (public domain); a copy of PPA's deflate engine (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
+  PZA                  0.3.0                        MIT; a port of parts of libzpaq (public domain); copies of PPA's deflate engine and of a unit of PJA (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   ZPAQLZMA decoder     -                            see text
 
 ===============================================================================
@@ -4300,8 +4300,8 @@ Lode Vandevenne
 Derek Buitenhuis
 
 ===============================================================================
-PZA 0.2.0
-Licence: MIT; a port of parts of libzpaq (public domain); a copy of PPA's deflate engine (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
+PZA 0.3.0
+Licence: MIT; a port of parts of libzpaq (public domain); copies of PPA's deflate engine and of a unit of PJA (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
 Copyright: Yade Bravo (YadeWira)
 The -sa codec pza1 (the deflate of zip, gzip and zlib files), experimental, only with -sa:pza. Free Pascal
 and C, built only as a plugin (codecs/pza.dll or pza.so): it is in the extra-codecs and plugins
@@ -4385,6 +4385,29 @@ Test samples
 The files in tests/samples are made from nothing by scripts/mksamples.py
 and hold no third-party content.
 
+--- LICENSE ---
+MIT License
+
+Copyright (c) 2026 Yade Bravo (YadeWira)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 --- NOTICE ---
 PPA
 Copyright (c) 2026 Yade Bravo (YadeWira)
@@ -4393,7 +4416,7 @@ Licensed under the MIT License (see LICENSE).
 Third-party work
 ----------------
 
-vendor/pja is PJA 0.9.19 (https://github.com/YadeWira/PJA, MIT, the same
+vendor/pja is PJA 0.9.25 (https://github.com/YadeWira/PJA, MIT, the same
 author), unmodified, for the JPEG inside a JNG; vendor/pja/NOTICE has its own
 third-party notes (IJG for arithmetic-coded JPEG, CharLS for JPEG-LS).
 BLAKE3 is pBLAKE3's (https://github.com/YadeWira/pBLAKE3, MIT, the same

@@ -39,6 +39,8 @@ type
   { written by a later PZA: a format, a codec version, a model or a recipe
     this one does not know }
   EPdaLater = class(EPdaFormat);
+  { its streams hold more than PdaDecode's caller allows (pzacodec.CodecKeep) }
+  EPdaLimit = class(EPdaFormat);
 
   { What the coder saw: pzacodec's, and the bytes of a file stored whole }
   TPdaStats = record
@@ -65,7 +67,7 @@ function PdaIsPda(const c: TBytes): Boolean;
   match). Raises EPdaFormat on a header it does not know, a damaged
   payload, or an output that would pass cap bytes. Stored: the payload as
   it is. }
-function PdaDecodeData(const c: TBytes; cap: QWord): TBytes;
+function PdaDecodeData(const c: TBytes; cap: QWord; anyData: Boolean = False): TBytes;
 
 implementation
 
@@ -110,7 +112,7 @@ begin
   if Length(payload) > 0 then Move(payload[0], Result[PZA_HEADER], Length(payload));
 end;
 
-function PdaDecodeData(const c: TBytes; cap: QWord): TBytes;
+function PdaDecodeData(const c: TBytes; cap: QWord; anyData: Boolean): TBytes;
 begin
   if not PdaIsPda(c) then raise EPdaFormat.Create('not a .pza file');
   if c[4] <> PZA_FORMAT then
@@ -119,9 +121,10 @@ begin
   if (c[5] and not PZA_FLAG_STORED) <> 0 then raise EPdaFormat.Create('damaged header (flags)');
   if (c[5] and PZA_FLAG_STORED) = 0 then begin
     try
-      Result := CodecDecode(Copy(c, PZA_HEADER, Length(c) - PZA_HEADER), cap);
+      Result := CodecDecode(Copy(c, PZA_HEADER, Length(c) - PZA_HEADER), cap, anyData);
     except
       on e: ECodecLater do raise EPdaLater.Create(e.Message);
+      on e: ECodecLimit do raise EPdaLimit.Create(e.Message);
       on e: ECodec do raise EPdaFormat.Create(e.Message);
     end;
     Exit;

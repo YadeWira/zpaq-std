@@ -19,7 +19,7 @@ apath() {
   echo "$p"
 }
 HERE=$(apath "$(dirname "$0")"); PAS=$(dirname "$HERE"); ROOT=$(dirname "$PAS")
-PPA=$ROOT/vendor/ppa/pas
+PPA=$ROOT/vendor/ppa/pas; PJA=$ROOT/vendor/pja/pas   # (PJA: pjareserve.pas alone)
 FPC=${FPC:-fpc}
 CC=${CC:-cc}
 # a compiler given by its full path (MSYS2's on Windows) needs its folder on PATH
@@ -38,7 +38,7 @@ if [ -n "$WIN" ]; then
 else PIC=-fPIC; CG=-Cg; NAME=pza.so; fi
 CC="$CC" sh "$PAS/build_c.sh" "$B/c" $PIC
 MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' $FPC -B -O3 -dPZA_FAST -dPPA_FAST $CG \
-  -Fu"$PAS" -Fi"$PAS" -Fu"$HERE" -Fi"$HERE" -Fu"$PPA" -Fi"$PPA" \
+  -Fu"$PAS" -Fi"$PAS" -Fu"$HERE" -Fi"$HERE" -Fu"$PPA" -Fi"$PPA" -Fu"$PJA" \
   -Fo"$B/c" -FU"$B/u" -o"$OUT/$NAME" "$HERE/pza_zpaqstd.pas" > "$B/fpc.log" 2>&1 \
   || { cat "$B/fpc.log"; exit 1; }
 echo "$OUT/$NAME"

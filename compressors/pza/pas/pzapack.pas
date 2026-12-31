@@ -7,7 +7,8 @@
   compare it with the input. A stream that does not come back is a bug in
   PZA (EPdaVerify): nothing is written.
   Unpack: read the header, refuse a declared size above the caller's cap
-  before decoding anything, decode with that size as the cap, then check
+  before decoding anything (and, without --max-output=0, data past what
+  PZA writes), decode with that size as the cap, then check
   the size and the BLAKE3-128. What comes out with ukOk is the original,
   byte for byte. }
 unit pzapack;
@@ -84,7 +85,7 @@ function TPackResult.Text: string;
 begin
   case err of
     ukOk: Result := 'ok';
-    ukTooLarge: Result := 'the original is larger than --max-output';
+    ukTooLarge: if why <> '' then Result := why else Result := 'the original is larger than --max-output';
     ukSizeMismatch: Result := 'damaged: the size differs from the declared one';
     ukHashMismatch: Result := 'damaged: the BLAKE3-128 differs from the declared one';
   else
@@ -172,8 +173,13 @@ begin
   if h.origSize > maxOutput then Exit(PackFail(ukTooLarge));
   StageEnter(stDecode);
   try
-    original := PdaDecodeData(pza, h.origSize);
+    original := PdaDecodeData(pza, h.origSize, maxOutput = High(QWord));
   except
+    on e: EPdaLimit do begin
+      StageEnter(stNone);
+      original := nil;
+      Exit(PackFail(ukTooLarge, e.Message + ' (--max-output=0 extracts it)'));
+    end;
     on e: EPdaFormat do begin
       StageEnter(stNone);
       original := nil;

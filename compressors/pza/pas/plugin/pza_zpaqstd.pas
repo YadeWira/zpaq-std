@@ -39,7 +39,7 @@ library pza_zpaqstd;
 
 uses
   {$ifdef unix}cthreads,{$endif}{$ifdef windows}pzaheap,{$endif}
-  SysUtils, pzacodec, pzapza1, pzasysinfo;
+  SysUtils, pzacodec, pzapza1, pzasysinfo, pjareserve;
 
 const
   ZS_CODEC_ABI = 1;
@@ -102,7 +102,7 @@ begin
   if Result > P1_MAX_WRITTEN then Result := P1_MAX_WRITTEN;
 end;
 
-function CodecCompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; level: LongInt): Int64; cdecl;
+function DoCompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; level: LongInt): Int64;
 var s: TBytes; st: TCodecStats;
 begin
   if (n > MAX_BLOCK) or (src = nil) then Exit(ZS_ERR_DATA);
@@ -118,7 +118,7 @@ begin
   end;
 end;
 
-function CodecDecompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; param: LongInt): Int64; cdecl;
+function DoDecompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; param: LongInt): Int64;
 var data: TBytes;
 begin
   if (n > MAX_BLOCK) or (cap > MAX_BLOCK) or (src = nil) then Exit(ZS_ERR_DATA);
@@ -131,6 +131,20 @@ begin
     on EOutOfMemory do Result := ZS_ERR_MEMORY;
     on Exception do Result := ZS_ERR_DATA;
   end;
+end;
+
+{ what zpaq-std calls: a call's own memory first, with no arrays among its
+  variables, which would use it before (pjareserve.RoomForCall) }
+function CodecCompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; level: LongInt): Int64; cdecl;
+begin
+  if not RoomForCall then Exit(ZS_ERR_MEMORY);
+  Result := DoCompress(src, n, dst, cap, level);
+end;
+
+function CodecDecompress(src: Pointer; n: SizeUInt; dst: Pointer; cap: SizeUInt; param: LongInt): Int64; cdecl;
+begin
+  if not RoomForCall then Exit(ZS_ERR_MEMORY);
+  Result := DoDecompress(src, n, dst, cap, param);
 end;
 
 { A file's weight: about what it holds inflated, by the sizes it declares
@@ -166,6 +180,15 @@ end;
 { query(ZS_QUERY_ZPAQL_ARGS): for compress()'s output, $3 | $4 << 8 | $5 <<
   16, or negative; query(ZS_QUERY_SEGMENTS): 1, several files a block;
   query(ZS_QUERY_WEIGHT) and query(ZS_QUERY_GROUP_WEIGHT): above }
+function ZpaqlArgs(src: Pointer; n: SizeUInt): Int64;
+begin
+  try
+    Result := Pza1Args(Bytes(src, n));
+  except
+    Result := -1;
+  end;
+end;
+
 function CodecQuery(what: LongInt; src: Pointer; n: SizeUInt): Int64; cdecl;
 begin
   Result := -1;
@@ -176,11 +199,7 @@ begin
     Exit(Weight(src, n));
   end;
   if (what <> ZS_QUERY_ZPAQL_ARGS) or (n > MAX_BLOCK) or (src = nil) then Exit;
-  try
-    Result := Pza1Args(Bytes(src, n));
-  except
-    Result := -1;
-  end;
+  if RoomForCall then Result := ZpaqlArgs(src, n);
 end;
 
 { 1: pza1 takes the file (a gzip, zip or zlib file with at least one
@@ -188,7 +207,7 @@ end;
   (for +rcmd); 0: anything else. It runs the whole segment search, as
   compress() does again: a file that detect takes and compress() refuses
   would send its whole group of files to -m. }
-function zpaqstd_detect_v1(codecName: PChar; src: Pointer; n: SizeUInt): LongInt; cdecl;
+function DoDetect(codecName: PChar; src: Pointer; n: SizeUInt): LongInt;
 var p: PByte; b0, b1: Byte; s: TBytes; st: TCodecStats;
 begin
   Result := 0;
@@ -207,6 +226,12 @@ begin
   except
     Result := 2;
   end;
+end;
+
+function zpaqstd_detect_v1(codecName: PChar; src: Pointer; n: SizeUInt): LongInt; cdecl;
+begin
+  if not RoomForCall then Exit(0);
+  Result := DoDetect(codecName, src, n);
 end;
 
 const
@@ -281,5 +306,6 @@ exports
 {$endif}
 
 begin
+  InstallReserve({$ifdef windows}True{$endif});
   IsMultiThread := True;
 end.

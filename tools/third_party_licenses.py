@@ -96,8 +96,8 @@ BUNDLED = [
      'The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3). Free Pascal and C, built only as a plugin\n'
      '(codecs/pmpa.dll or pmpa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. Its copies of PPA and PJA in vendor/ are for cover art, which pmpa1 never calls.'),
-    ('PZA', '0.2.0', 'MIT; a port of parts of libzpaq (public domain); a copy of PPA\'s deflate engine (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
-     ['compressors/pza/LICENSE', 'compressors/pza/NOTICE'] + ['compressors/pza/vendor/ppa/' + f for f in (
+    ('PZA', '0.3.0', 'MIT; a port of parts of libzpaq (public domain); copies of PPA\'s deflate engine and of a unit of PJA (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
+     ['compressors/pza/LICENSE', 'compressors/pza/NOTICE', 'compressors/pza/vendor/pja/LICENSE'] + ['compressors/pza/vendor/ppa/' + f for f in (
       'NOTICE', 'vendor/libdeflate/COPYING', 'vendor/zlib-ng/LICENSE.md', 'vendor/zopfli/COPYING', 'vendor/zopfli/CONTRIBUTORS')],
      'The -sa codec pza1 (the deflate of zip, gzip and zlib files), experimental, only with -sa:pza. Free Pascal\n'
      'and C, built only as a plugin (codecs/pza.dll or pza.so): it is in the extra-codecs and plugins\n'
