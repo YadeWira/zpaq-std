@@ -109755,7 +109755,7 @@ extern std::string g_franzen2;
 extern int64_t	   g_dt_ram;
 extern bool		   g_write_on_first;
 extern int64_t	   g_write_on_seek;
-extern int64_t	   g_rampicco;
+extern zs_contaram g_rampicco;
 extern bool		   g_control_c;
 #ifdef _WIN32
 extern DWORD g_filo_controlc;
