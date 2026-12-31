@@ -6,7 +6,7 @@
   - **`a` no longer marks as deleted what it cannot read:** a denied folder, a disk or a NAS that is not there.
   - **Long names on Windows:** `-longpath` made again, on shares too; with `-vss` and `q`, files with a path over 250 characters no longer come and go at every run.
   - **`repack`:** `-rehash` (or `-blake3`, `-sha256`...) changes the hashes of the files, and `-force` saves what is good of a damaged archive.
-  - **`-to`:** one file extracted to a folder that is there goes into it (it was an error); masks work in `-to`; `a -vss -to` uses the `-to`.
+  - **`-to` has one rule:** one `/` between it and the rest of the name, however they are written. **`a dir/ -to copy` now stores `copy/file.txt`; it was `copyfile.txt`.** One file extracted to a folder that is there goes into it (it was an error), and `a -vss` no longer ignores `-to`.
   - **On Linux and macOS, a disk that fills up while extracting is an error;** `x` could leave empty files and say all was well.
   - **Faster:** `-key` with the CPU's AES instructions; `-ssd` with many small files, except in `a -sa`, where it changes nothing. The archives are the same.
   - **The progress of `a`, `t` and `x`** moves inside the blocks too, `-m5` included.
