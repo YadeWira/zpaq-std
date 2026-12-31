@@ -1,3 +1,7 @@
+### [Unreleased]
+
+- **`a` no longer marks as deleted a source folder that is not there** (a disk that is not mounted, whose folder goes away with it): what the archive has of it stays, `a` says so (00741) and ends with 1, as before. With `-ignore` it ends with 0. A single file that is not there is still marked as deleted, and so is what is gone from a folder that is there. **To record that a whole folder was deleted**, add the folder it was in, or leave it there, empty. For the same reason, a disk that is not mounted but leaves its folder there, empty, still counts as deleted.
+
 ### [2.28.0] - 2026-12-31
 
 **zpaqfranz 67.1: what cannot be read is not marked as deleted; `repack` changes hashes and saves the good part of a damaged archive; long names on Windows**

@@ -88612,6 +88612,7 @@ bool					 g_longpathfile = false; /// 66.8i: x -longpath of ONE file into a fold
 std::vector<std::string> g_radiciperse;			 /// 66.8i: the shares (66.8j: the disks too) that do not answer any more (//server/share/, e:/)
 #endif
 std::vector<std::string> g_scannonlettinomi; /// 66.8j: what the scan of a could not read, folders and names (see nonletto)
+std::vector<std::string> g_radiciassenti;	 /// zpaq-std: the source folders that are not there (see segnaassente)
 int64_t					 g_scantenuti= 0;	 /// 66.8j: what the archive has of it, not marked as deleted: rc 1
 std::string				 g_copy;
 std::string				 g_freeze;
@@ -109857,6 +109858,7 @@ extern bool						g_longpathfile;
 extern std::vector<std::string> g_radiciperse;
 #endif // ifdef _WIN32
 extern std::vector<std::string> g_scannonlettinomi;
+extern std::vector<std::string> g_radiciassenti;
 extern int64_t					g_scantenuti;
 extern std::string				g_copy;
 extern std::string				g_freeze;
@@ -168816,6 +168818,7 @@ class Jidac
 	int	   gestiscisingleormultipart();
 	bool   franzenmettivia(const string &i_parte);
 	void   tieninonletti();											 /// 66.8j
+	void   segnaassente(const string &i_nome);						 /// zpaq-std: a source folder that is not there
 	string nomedisco(const string &i_nome);							 /// 66.8l
 	string nomescandito(const string &i_nome);						 /// 66.8m
 	bool   filtrato(const string &i_nome, int64_t i_size);			 /// 66.8m
@@ -301290,11 +301293,36 @@ int Jidac::controlla_size()
 	}
 	return 0;
 }
+/// zpaq-std: a source folder asked by name that is not there at all (a disk that is not mounted, whose folder goes away with
+/// it): what the archive has of it stays, as for a folder that cannot be read. Only a folder (see tieninonletti): a file that
+/// was asked by name and is not there is deleted, as always. Of a pattern (folder / *.txt), the folder it is in
+void Jidac::segnaassente(const string &i_nome)
+{
+	string cartella= i_nome;
+	if (iswildcards(cartella))
+	{
+		size_t inizio= 0;
+#ifdef _WIN32
+		if (cartella.compare(0, 4, "//?/") == 0) /// (its ? is not a wildcard)
+			inizio= 4;
+#endif
+		const size_t jolly= cartella.find_first_of("*?", inizio);
+		const size_t barra= cartella.rfind('/', jolly);
+		if ((jolly == string::npos) || (barra == string::npos) || (barra < inizio))
+			return;
+		cartella.resize(barra + 1);
+	}
+	while ((cartella.size() > 1) && isdirectory(cartella))
+		cartella.resize(cartella.size() - 1);
+	if ((cartella == "") || (cartella == "/") || exists(cartella) || direxists(cartella + "/"))
+		return;
+	g_radiciassenti.push_back(cartella);
+}
 /// 66.8j: what the archive has of what the scan could not read stays as it is, not deleted (see nonletto). As r and c do since 65.25v.
 /// It was only for a share on Windows (66.8i), and not for a folder denied in there
 void Jidac::tieninonletti()
 {
-	if (flagnodelete || g_scannonlettinomi.empty())
+	if (flagnodelete || (g_scannonlettinomi.empty() && g_radiciassenti.empty()))
 		return;
 	/// the names (in the archive) of what was not read; of a share, or of a disk, lost on the way, all that was asked of it
 	vector<string> cartelle= g_scannonlettinomi;
@@ -301326,6 +301354,17 @@ void Jidac::tieninonletti()
 		if (isdirectory(dentro) && (dentro.size() > 1))
 			nonlette.insert(dentro.substr(0, dentro.size() - 1));
 	}
+	std::map<string, string> assenti; /// zpaq-std: name in the archive => as it was asked (see segnaassente)
+	for (size_t i= 0; i < g_radiciassenti.size(); i++)
+	{
+		string dentro= rename(g_radiciassenti[i] + "/");
+#ifdef _WIN32
+		dentro= stringtolower(dentro);
+#endif
+		if (isdirectory(dentro) && (dentro.size() > 1))
+			assenti[dentro.substr(0, dentro.size() - 1)]= g_radiciassenti[i];
+	}
+	std::map<string, int64_t> tenutiassenti;
 	int64_t tenuti= 0;
 	for (DTMap::iterator p= dt.begin(); p != dt.end(); ++p)
 		if (p->second.date && !p->second.data)
@@ -301340,6 +301379,12 @@ void Jidac::tieninonletti()
 				const size_t barra= nome.rfind('/');
 				nome.resize((barra == string::npos) ? 0 : barra);
 				tieni= (nonlette.count(nome) > 0);
+				if ((!tieni) && (assenti.count(nome) > 0)) /// (only what is IN it: the name itself was a file)
+				{
+					p->second.data= 1; /// keep
+					tenutiassenti[assenti[nome]]++;
+					break;
+				}
 			}
 			if (tieni)
 			{
@@ -301354,6 +301399,14 @@ void Jidac::tieninonletti()
 		color_restore();
 		if (!flagignore)
 			g_scantenuti= tenuti;
+	}
+	for (std::map<string, int64_t>::iterator p= tenutiassenti.begin(); p != tenutiassenti.end(); ++p)
+	{
+		color_yellow();
+		myprintf("00741$ The folder <<%Z>> is not there: %s files and folders of it NOT deleted, they stay in the archive\n", p->first.c_str(), migliaia(p->second));
+		color_restore();
+		if (!flagignore)
+			g_scantenuti+= p->second;
 	}
 }
 /* Front-end parallel refactor (step 1): pure content-defined fragmentation + SHA1
@@ -303918,6 +303971,7 @@ int Jidac::add()
 	g_scannonletti			 = 0; /// 65.25z20
 	g_scantenuti			 = 0; /// 66.8j
 	g_scannonlettinomi.clear();
+	g_radiciassenti.clear();
 #ifdef _WIN32
 	g_radiciperse.clear();
 #endif
@@ -303941,6 +303995,8 @@ int Jidac::add()
 	   /// an explicit argument that is not there: same work as before, but a warning (rc 1)
 			if ((!flagstdin) && (edt.size() == primadi) && (!iswildcards(files[i])) && (!exists(files[i])))
 				argomentimancanti++;
+			if ((!flagstdin) && (edt.size() == primadi))
+				segnaassente(files[i]);
 		}
 		g_dtnoblock= primablocco;
 		togli_archivio(edt, archive, index); /// 65.20v: never the archive itself
@@ -307037,6 +307093,7 @@ int Jidac::add2()
 	g_scannonletti			 = 0; /// 65.25z20
 	g_scantenuti			 = 0; /// 66.8j
 	g_scannonlettinomi.clear();
+	g_radiciassenti.clear();
 #ifdef _WIN32
 	g_radiciperse.clear();
 #endif
@@ -307060,6 +307117,8 @@ int Jidac::add2()
 	   /// an explicit argument that is not there: same work as before, but a warning (rc 1)
 			if ((!flagstdin) && (edt.size() == primadi) && (!iswildcards(files[i])) && (!exists(files[i])))
 				argomentimancanti++;
+			if ((!flagstdin) && (edt.size() == primadi))
+				segnaassente(files[i]);
 		}
 		g_dtnoblock= primablocco;
 		togli_archivio(edt, archive, index); /// 65.20v: never the archive itself
