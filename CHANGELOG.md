@@ -3,7 +3,7 @@
 **`x -stdout` gives every byte; the `-sa` plugins hold when the memory runs out; LZ4 1.12.0**
 
 - **`x -stdout` could give wrong data, with exit code 0** (from zpaqfranz 67.1, [#396](https://github.com/fcorbelli/zpaqfranz/issues/396)): long runs of zeros were left out, and a file that mixes new data with data already in the archive could come out in the wrong order. **The archives are good**; extract again what you restored through `-stdout`. Now a write that fails, or a size that is not the file's, is an error (exit code 2), and `-verbose` no longer puts a line in the data.
-- **PJA 0.9.25, PPA 0.9.4, PMPA 0.9.4, PZA 0.3.0** (from 0.9.24, 0.9.3, 0.9.3, 0.2.0): with no memory left, a plugin returns its error. Before, it could end zpaq-std and, on Windows, write outside a block of the heap. The same codecs, streams and ZPAQL.
+- **PJA 0.9.25, PPA 0.9.4, PMPA 0.9.5, PZA 0.3.0** (from 0.9.24, 0.9.3, 0.9.3, 0.2.0): with no memory left, a plugin returns its error. Before, it could end zpaq-std and, on Windows, write outside a block of the heap. The same codecs, streams and ZPAQL.
 - **`pmpa1` (`-sa:pmpa`: MP1, MP2, MP3) is stable:** `-sa` no longer warns about it (00737).
 - **LZ4 1.12.0** (from 1.11.1; `-ma:lz4`, `lz4hc`, `lz4f`): its many fixes; LZ4 announces security advisories for 1.11.1 and earlier. The format is the same; levels 9 and 10 choose some matches otherwise (+0.003 % on our test set).
 - **LZMA SDK 26.07** (from 26.06; `-ma:lzma`): the same bytes.

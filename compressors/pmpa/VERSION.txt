@@ -1,15 +1,8 @@
-PMPA 0.9.4 (tag v0.9.4, commit 4dfba34), https://github.com/YadeWira/PMPA, from the vendor tarball
-pmpa-v0.9.4-zpaqstd.tar.gz of its release (sha256
-e87598821d515ef15bc5624c7983468d494e4a0e57d4f4fd340c57466c006f02), copied unmodified (SHA256SUMS).
-In zpaq-std 2.27.1. The same codec, stream and ZPAQL as 0.9.3; with no memory left the plugin returns an error.
-
-What follows is the note of 0.9.3:
-
-PMPA 0.9.3 (tag v0.9.3, commit d0ad592), https://github.com/YadeWira/PMPA, from the vendor tarball
-pmpa-v0.9.3-zpaqstd.tar.gz of its release (sha256
-650aaeb305ec6583636654092870d1d6b5a74dd287ec38f847130abb735ef716), copied unmodified (SHA256SUMS).
-One codec, pmpa1: MP1, MP2 and MP3, frozen, with its ZPAQL decoder. 0.9.3 adds to its card the methods
-that +rcmd uses (fallback_ma, fallback_m); the stream is 0.9.2's.
-In zpaq-std since 2.26.0, experimental. Built only as a plugin (codecs/pmpa.dll or pmpa.so), never linked
-into zpaq-std itself.
+PMPA 0.9.5 (tag v0.9.5, commit 279a613), https://github.com/YadeWira/PMPA, from the vendor tarball
+pmpa-v0.9.5-zpaqstd.tar.gz of its release (sha256
+4f99fbe0f4e92db16c387d75cb17e80cb69eb2379407c31d303de11aef53a629), copied unmodified (SHA256SUMS).
+One codec, pmpa1: MP1, MP2 and MP3, frozen, with its ZPAQL decoder; the stream and the ZPAQL are 0.9.2's.
+With no memory left the plugin returns an error (since 0.9.4).
+In zpaq-std since 2.26.0 (0.9.3), stable since 2.27.1. Built only as a plugin (codecs/pmpa.dll or pmpa.so),
+never linked into zpaq-std itself.
 Do not patch these files here: send changes to the PMPA repository.
