@@ -9,6 +9,14 @@
 - **LZMA SDK 26.07** (from 26.06; `-ma:lzma`): the same bytes.
 - **README:** the base is zpaqfranz 66.7; it still said 66.2.
 
+#### Checked
+
+- **`x -stdout`:** 33 files made for it (zeros, pieces already in the archive, text), 297 cases on Linux x64: every byte right; 2.27.0 gives 16 of the 33 wrong. On Windows 7, x64 and x86, 20 of 20 right; 11 of 20 were wrong.
+- **Little memory on Windows 7:** `-sa` with the five plugins, x64 and x86, under 12 limits from 20 to 100 MB (120 cases): each one finishes, and its file comes back, or ends with an error. 2.27.0 crashed in one.
+- **The archives:** `-sa` on seven sets (photos, JPEG variants, PNG, JNG, Ogg, MPEG, and zip with gzip) and the `-ma` methods write the same bytes as 2.27.0 on Linux x64, but for LZ4's levels 9 and 10; 2.27.0 and zpaq 7.15 read those.
+- **The battery** on the release's binary, plugins and libraries, Linux x86 and arm64 (emulated), and Windows 7: what 2.27.0 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.27.0] - 2026-12-26
 
 **Less memory with `-sa`; `-sa:pza` for zip and gzip files**
