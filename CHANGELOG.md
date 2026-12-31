@@ -16,6 +16,16 @@
 - **`-jitarm` is accepted and not needed:** the JIT for ARM64 of zpaq-std is always on (`-nojit` turns it off).
 - **PJA 0.9.26, POA 0.8.2, PZA 0.4.0** (from 0.9.25, 0.8.1, 0.3.0): two more cases of no memory left are errors in PJA. The same codecs, streams and ZPAQL.
 
+#### Checked
+
+- **The archives:** 33 methods (`-m`, `-ma`), with and without `-ssd`, and `-sa` on six sets (photos, MPO, JPEG variants, Ogg, zip with gzip) write the same bytes as 2.27.1 on Linux x64. With `-key`, each version reads what the other writes.
+- **`x -stdout`:** 297 cases on Linux x64, every byte right.
+- **`repack`:** 2.27.1 reads what it writes with `-rehash`, `-sha256 -quick`, `-m5` and `-ma:zstd`, and from an encrypted multipart; from a damaged archive `-force` saved 48 files of 49.
+- **What cannot be read:** a denied folder stays in the archive on Linux and on Windows 7; 2.27.1 marked it as deleted. A drive letter or a share that is not there was not tried.
+- **Paths over 260 characters** with `-longpath` on Windows 7, x64 and x86: there and back. Not on a share, nor with `-vss` or `q`.
+- **The battery** on the release's binary, plugins and libraries, Linux x86 and arm64 (emulated), and Windows 7, with little memory too: what 2.27.1 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.27.1] - 2026-12-30
 
 **`x -stdout` gives every byte; the `-sa` plugins hold when the memory runs out; LZ4 1.12.0**
