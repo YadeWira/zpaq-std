@@ -92764,7 +92764,7 @@ extern "C" {
 // lzlib (-ma:lz): its one-shot wrappers are in compressors/plug/zs_lz.cpp.
 
 /// PIECE_START.libzpaq.cpp
-#if defined(HWSHA2) && !defined(__aarch64__)
+#ifdef HWSHA2
 
 /// LICENSE_START.20
 /*
@@ -170131,7 +170131,7 @@ bool ihavehw()
 	return supported_ssse3 && supported_sse41 && supported_sha;
 #endif // (#if defined(__aarch64__))
 }
-#ifdef HWSHA2
+#if defined(HWSHA2) && !defined(__aarch64__) /// ARM64 has HWSHA2 too (2.14.0), and no cpuid
 void getcpuid(uint32_t eax, uint32_t ecx, uint32_t &o_a, uint32_t &o_b, uint32_t &o_c, uint32_t &o_d)
 {
 	uint32_t ebx= 0;
@@ -170153,7 +170153,7 @@ void getcpuid(uint32_t eax, uint32_t ecx, uint32_t &o_a, uint32_t &o_b, uint32_t
 	o_d= edx;
 }
 #endif // ifdef HWSHA2
-#ifdef HWSHA2
+#if defined(HWSHA2) && !defined(__aarch64__)
 #else
 void getcpuid(uint32_t eax, uint32_t ecx, uint32_t &o_a, uint32_t &o_b, uint32_t &o_c, uint32_t &o_d)
 {
