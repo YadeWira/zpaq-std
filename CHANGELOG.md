@@ -1,3 +1,8 @@
+### [Unreleased]
+
+- **`-ma` says what it does with a level that its codec does not have** (00759): `-ma:zstd:99` is 22, as before, but it was silent. The levels are the ones `codecinfo` shows; `-ma:lz4f` has 15, not 12 (both tables were wrong).
+- **`-ma` written more than once** (00760): the last one wins, as before, and now it says so.
+
 ### [2.28.1] - 2026-12-31
 
 **A source folder that is not there is not marked as deleted; `-ma:lzh` archives without its plugin are read again**

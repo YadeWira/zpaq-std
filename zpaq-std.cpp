@@ -108119,7 +108119,7 @@ static const zs_info_row ZS_INFO[]=
 	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "1-4 fast, 5-12 HC"},
 	{"lz4hc", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
 	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always HC"},
-	{"lz4f", false, 1, 12, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
+	{"lz4f", false, 1, 15, 9, "zpaq-std's LZ4 block (frozen LZ4 decoder)", "LZ4 1.12.0", "Yann Collet", "https://github.com/lz4/lz4",
 	 "BSD-2-Clause", "1.12.0, compressors/lz4", "LZ4 block, as zpaqfranz 65.3-65.4's -m6", "always fast"},
 	{"lzav", false, 0, 1, 1, "zpaq-std's LZAV block (frozen LZAV decoder)", "LZAV 7.2", "Aleksey Vaneev", "https://github.com/avaneev/lzav",
 	 "MIT", "7.2, compressors/lzav", "LZAV format 4 since 2.5.0 (LZAV4_PCOMP); the format 3 blocks of 2.0.0-2.4.0 and of zpaqfranz 65.3-65.4's -m7 are read", "0 fast, 1 high ratio"},
@@ -108297,6 +108297,18 @@ static std::vector<std::pair<std::string, std::string> > zs_info_card(const zs_c
 		r.push_back(std::make_pair(line.substr(0, eq), v));
 	}
 	return r;
+}
+/// The levels of a -ma name, from its card: the parser has no ranges of its own. false: not a -ma name
+bool zs_ma_levels(const std::string& i_ma, int& o_min, int& o_max)
+{
+	for (size_t i=0; i<sizeof(ZS_INFO)/sizeof(ZS_INFO[0]); i++)
+		if (i_ma==ZS_INFO[i].ma)
+		{
+			o_min=ZS_INFO[i].lmin;
+			o_max=ZS_INFO[i].lmax;
+			return true;
+		}
+	return false;
 }
 static void zs_card_line(const char* i_key, const std::string& i_value)
 {
@@ -189264,6 +189276,8 @@ int Jidac::loadparameters(int argc, const char **argv)
 			}
 			if (!ma_value.empty())
 			{
+				const string ma_antes=g_ma_algorithm.empty() ? string("") : g_ma_algorithm+":"+itos(g_ma_level)+":"+itos(g_ma_ppmd_mem);
+				g_ma_ppmd_mem=64;	/// of the -ma that wins, not of one before it
 				auto p=ma_value.find(':');
 				if (p!=string::npos)
 				{
@@ -189341,138 +189355,18 @@ int Jidac::loadparameters(int argc, const char **argv)
 						else if (g_ma_algorithm=="ppmd") g_ma_level=6; // PPMd model order
 					else g_ma_level=9;
 				}
-				/* heatshrink and lzav accept level 0 (smallest window / fast
-				 * variant). The generic "<1 -> 1" clamp used to run FIRST and
-				 * rewrote 0 to 1 before this test could ever fire, so level 0
-				 * was dead code: -ma:lzav:0 could never reach
-				 * zlzav::lzav_compress_default(). Clamp per-algorithm instead. The
-				 * bare -ma:hs / -ma:lzav defaults are pinned to 1 above so an
-				 * invocation without an explicit level keeps behaving as it
-				 * ships today. */
-				/// brotli, deflate y lz tambien aceptan 0 (brotli calidad 0, deflate 0 = sin
-				/// comprimir, lzlib su nivel 0), que la ayuda documenta; caian en el "<1 -> 1"
-				/// generico y no se podian pedir.
-				if (g_ma_algorithm=="hs" || g_ma_algorithm=="lzav" || g_ma_algorithm=="lz6hc1" || g_ma_algorithm=="lzma"
-				 || g_ma_algorithm=="brotli" || g_ma_algorithm=="deflate" || g_ma_algorithm=="lz")
+				/// A level out of the codec's range is the nearest one, and it is said (it was silent up to
+				/// 2.28.1, but for kanzi): -ma:zstd:99 was 22 without a word
+				int ma_min=0, ma_max=0;
+				if (zs_ma_levels(g_ma_algorithm, ma_min, ma_max) && (g_ma_level<ma_min || g_ma_level>ma_max))
 				{
-					if (g_ma_level<0) g_ma_level=0;
+					const int ma_usa=g_ma_level<ma_min ? ma_min : ma_max;
+					myprintf("00759$ -ma:%s:%d: its levels are %d to %d, using %d\n", g_ma_algorithm.c_str(), g_ma_level, ma_min, ma_max, ma_usa);
+					g_ma_level=ma_usa;
 				}
-				/// sylz: 0 is a real level, its fastest (syc 0.2.5 on); the default is 1
-				else if (g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec")
-				{
-					if (g_ma_level<0) g_ma_level=0;
-				}
-				else if (g_ma_level<1) g_ma_level=1;
-				if (g_ma_algorithm=="zstd")
-				{
-					const zs_codec* zc=zs_get("zstd");
-					int zmax=zc ? zc->max_level : 22;
-					if (g_ma_level>zmax) g_ma_level=zmax;
-				}
-				else if (g_ma_algorithm=="flzma2")
-				{
-					const zs_codec* zc=zs_get("flzma2");
-					int fmax=zc ? zc->max_level : 10;
-					if (g_ma_level>fmax) g_ma_level=fmax;
-				}
-				/// uflzma2: 1..10 como fast-lzma2; 11 busca ademas lc/lp/pb por bloque.
-				else if (g_ma_algorithm=="uflzma2")
-				{
-					const zs_codec* zc=zs_get("uflzma2");
-					int umax=zc ? zc->max_level : 11;
-					if (g_ma_level>umax) g_ma_level=umax;
-				}
-				/// kanzi: 1 a 9, todos con decodificador ZPAQL (desde pre54 ZPAQKANZI1B, 3B,
-				/// 5C, 7B y 8B); un nivel mayor se avisa y usa 9.
-				else if (g_ma_algorithm=="kanzi")
-				{
-					if (g_ma_level>9)
-					{
-						myprintf("00605! -ma:kanzi:%d: kanzi's levels are 1 to 9; using 9\n", g_ma_level);
-						g_ma_level=9;
-					}
-				}
-				else if (g_ma_algorithm=="lizard")
-				{
-					if (g_ma_level<LIZARD_MIN_CLEVEL) g_ma_level=LIZARD_MIN_CLEVEL;
-					if (g_ma_level>LIZARD_MAX_CLEVEL) g_ma_level=LIZARD_MAX_CLEVEL;
-				}
-				else if (g_ma_algorithm=="brotli")
-				{
-					if (g_ma_level>11) g_ma_level=11;
-				}
-				else if (g_ma_algorithm=="snappy")
-				{
-					if (g_ma_level>2) g_ma_level=2;
-				}
-				else if (g_ma_algorithm=="deflate")
-				{
-					if (g_ma_level>12) g_ma_level=12;
-				}
-				else if (g_ma_algorithm=="lz")
-				{
-					if (g_ma_level>9) g_ma_level=9;
-				}
-				else if (g_ma_algorithm=="lzav")
-				{
-					if (g_ma_level>1) g_ma_level=1;
-				}
-				else if (g_ma_algorithm=="hs")
-				{
-					if (g_ma_level>2) g_ma_level=2;
-				}
-				else if (g_ma_algorithm=="lz6")
-				{
-					/// lz6's seq engine: levels 1..13 (14 and 15 are 13 in lz6)
-					if (g_ma_level<1) g_ma_level=1;
-					if (g_ma_level>13) g_ma_level=13;
-				}
-				else if (g_ma_algorithm=="lzfse")
-				{
-					/* LZFSE has a single internal level; clamp user level to 0..1 */
-					if (g_ma_level<0) g_ma_level=0;
-					if (g_ma_level>1) g_ma_level=1;
-				}
-				else if (g_ma_algorithm=="bsc")
-				{
-					/* bsc block sorter index: ST3..ST5 (1=fast, 9=high ratio) */
-					/// Aca habia un "if (g_ma_level<1) g_ma_level=3;" que era CODIGO
-					/// MUERTO: el clamp generico de arriba ("else if (g_ma_level<1)
-					/// g_ma_level=1;") ya habia subido el valor, asi que la condicion
-					/// nunca podia ser cierta y el 3 no se aplicaba nunca. Es el mismo
-					/// defecto que la nota de hs/lzav dice haber arreglado para esos dos.
-					/// El default de 3 ahora vive donde corresponde, arriba, con los
-					/// demas defaults explicitos. Un "-ma:bsc:0" sigue yendo a 1 por el
-					/// clamp generico, que con este mapeo da el mismo ST3 que el 3.
-					/// 10: the BWT (ZPAQBSCB)
-					if (g_ma_level>10) g_ma_level=10;
-				}
-				else if (g_ma_algorithm=="lzh")
-				{
-					/* LZHAM levels: 1=fastest, 4=uber (LZMA-class) */
-					if (g_ma_level<1) g_ma_level=1;
-					if (g_ma_level>4) g_ma_level=4;
-				}
-				else if (g_ma_algorithm=="bzip2"||g_ma_algorithm=="bz2"||g_ma_algorithm=="bzip3"||g_ma_algorithm=="lzma")
-				{
-					if (g_ma_level>9) g_ma_level=9;
-				}
-				else if (g_ma_algorithm=="sylz" || g_ma_algorithm=="sylzec")
-				{
-					if (g_ma_level>10) g_ma_level=10;
-				}
-				else if (g_ma_algorithm=="zxc")
-				{
-					if (g_ma_level>7) g_ma_level=7;
-				}
-				/// ppmd: el nivel es el orden del modelo, 2..32 (la ayuda y ppmd_compress);
-				/// caia en el "> 15" generico de abajo y 16..32 quedaban en 15.
-				else if (g_ma_algorithm=="ppmd")
-				{
-					if (g_ma_level<2) g_ma_level=2;
-					if (g_ma_level>32) g_ma_level=32;
-				}
-				else if (g_ma_level>15) g_ma_level=15;
+				/// -ma written twice: the last one wins, as always, and it is said
+				if (ma_max>0 && !ma_antes.empty() && ma_antes!=g_ma_algorithm+":"+itos(g_ma_level)+":"+itos(g_ma_ppmd_mem))
+					myprintf("00760$ -ma is written more than once: using the last one, -ma:%s:%d\n", g_ma_algorithm.c_str(), g_ma_level);
 				if (g_ma_algorithm!="lz4"&&g_ma_algorithm!="lz4hc"&&g_ma_algorithm!="lz4f"&&g_ma_algorithm!="zstd"&&g_ma_algorithm!="flzma2"&&g_ma_algorithm!="lz5"&&g_ma_algorithm!="lz5hc"&&g_ma_algorithm!="lz5f"&&g_ma_algorithm!="lz6"&&g_ma_algorithm!="lz6hc1"&&g_ma_algorithm!="lz6hc"&&g_ma_algorithm!="lzma"&&g_ma_algorithm!="lizard"&&g_ma_algorithm!="bzip2"&&g_ma_algorithm!="bz2"&&g_ma_algorithm!="bzip3"&&g_ma_algorithm!="brotli"&&g_ma_algorithm!="snappy"&&g_ma_algorithm!="deflate"&&g_ma_algorithm!="lz"&&g_ma_algorithm!="lzav"&&g_ma_algorithm!="hs"&&g_ma_algorithm!="lzfse"&&g_ma_algorithm!="bsc"&&g_ma_algorithm!="lzh"&&g_ma_algorithm!="ppmd"&&g_ma_algorithm!="uflzma2"&&g_ma_algorithm!="kanzi"&&g_ma_algorithm!="sylz"&&g_ma_algorithm!="sylzec"&&g_ma_algorithm!="zxc")
 				{
 					/* error() throws std::runtime_error, and nothing catches it

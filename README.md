@@ -59,7 +59,7 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 | `-ma:deflate` | [libdeflate](https://github.com/ebiggers/libdeflate) 1.27 | 0–12 | 6 |
 | `-ma:lzh` | [lzham-ex](https://github.com/YadeWira/lzham-ex) 1.1.1 | 1–4 | 4 |
 | `-ma:zxc` | [zxc](https://github.com/hellobertrand/zxc) 1.1.0 | 1–7 | 3 |
-| `-ma:lz4` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.12.0 | 1–12 | 9 |
+| `-ma:lz4` / `lz4hc` / `lz4f` | [LZ4](https://github.com/lz4/lz4) 1.12.0 | 1–12 / 1–12 / 1–15 | 9 |
 | `-ma:lzav` | [LZAV](https://github.com/avaneev/lzav) 7.2 | 0–1 | 1 |
 | `-ma:lz5` / `lz5hc` / `lz5f` | [lz5-ex](https://github.com/YadeWira/lz5-ex) 1.5.8 | 1–15 | 9 |
 | `-ma:lz6` / `lz6hc` / `lz6hc1` | [lz6](https://github.com/YadeWira/lz6) 2.5.0 | 1–13 / 1–15 / 0–15 | 7 / 9 / 0 |
