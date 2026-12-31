@@ -3,6 +3,7 @@
 - **`-ma` says what it does with a level that its codec does not have** (00759): `-ma:zstd:99` is 22, as before, but it was silent. The levels are the ones `codecinfo` shows; `-ma:lz4f` has 15, not 12 (both tables were wrong).
 - **`-ma` written more than once** (00760): the last one wins, as before, and now it says so.
 - **Damaged `-ma` data whose ZPAQL decoder lost or gained a byte is an error at once** (`libzpaqstd`, `t`, `x`): it could run for ever, a core at 100%. Every block carries its decoder; with one byte less all that follows is shifted, and it was not taken for a damaged copy of ours, so it was run. Reported by ytool. The blocks of `-ma:lz4` and `-ma:lzav`, which have no tag of zpaq-std, run with the limit of steps of zpaqfranz when their decoder is nearly the known one. Healthy archives are read as before. `test/testlab/suite_damaged_program.py`: 30 codecs, a byte taken away, added or changed.
+- **fast-lzma2 1.2.2 and ultra-fast-lzma2 1.7.1** (from 1.2.1 and 1.7.0): `a -ma:flzma2` and `-ma:uflzma2` could run for ever on healthy data, when a two byte repeat began just before a block of the dictionary ended (seen in 2.28.1 at level 1; every earlier version has it). The archives already made are fine, and the format is the same.
 
 ### [2.28.1] - 2026-12-31
 

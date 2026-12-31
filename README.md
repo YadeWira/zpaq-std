@@ -48,8 +48,8 @@ All bundled under `compressors/`, nothing to install; zpaq-std decodes them nati
 | `-ma:zstd` | [zstd](https://github.com/facebook/zstd) 1.6.0 | 1–22 | 3 |
 | `-ma:brotli` | [brotli](https://github.com/google/brotli) 1.2.1 | 0–11 | 11 |
 | `-ma:lzma` | [LZMA SDK](https://www.7-zip.org/sdk.html) 26.07 | 0–9 | 6 |
-| `-ma:flzma2` | [fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2) 1.2.1 | 1–10 | 5 |
-| `-ma:uflzma2` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.7.0 | 1–11 | 5 |
+| `-ma:flzma2` | [fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2/tree/master/fast-lzma2) 1.2.2 | 1–10 | 5 |
+| `-ma:uflzma2` | [ultra-fast-lzma2](https://github.com/YadeWira/ultra-fast-lzma2) 1.7.1 | 1–11 | 5 |
 | `-ma:lz` | [lzlib](https://www.nongnu.org/lzip/lzlib.html) 1.16 | 0–9 | 6 |
 | `-ma:bzip2` | [bzip2](https://sourceware.org/bzip2/) 1.0.8 | 1–9 | 9 |
 | `-ma:bzip3` | [bzip3](https://github.com/iczelia/bzip3) 1.5.5 | 1–9 | 9 |

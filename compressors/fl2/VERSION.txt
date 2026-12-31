@@ -1,3 +1,10 @@
+fast-lzma2 1.2.2 (tag fast-lzma2-v1.2.2, commit 8221713, 2026-12-31; GitHub's
+tarball sha256 9330b1f041976cdc2a8a0a3872980cbc0e51b13d6f5e021d5cbb70e566972bd8),
+copied unmodified: a compression that never returned (a two byte repeat that begins at the end of a block of
+the dictionary, 1 MiB at level 1, and runs into the next one: radix_engine.h, RMF_handleRepeat2). The format is
+the same; the bytes can change only for data with such a repeat. In the version after zpaq-std 2.28.1.
+What follows is the note of 1.2.1:
+
 fast-lzma2 1.2.1 (tag fast-lzma2-v1.2.1, commit 99ae5d5, 2026-12-11), from the same repository (source
 archive sha256 4bc3989af63636a6d44284ed8154e75e1328d6deecdcbffcc819aefc5a515b22), copied unmodified:
 fixes of its 32-bit and streaming paths (zpaq-std calls the one-shot API) and of cancelling a stream.

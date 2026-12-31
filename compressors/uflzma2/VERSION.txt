@@ -1,3 +1,10 @@
+ultra-fast-lzma2 v1.7.1 (tag v1.7.1, commit 8221713, 2026-12-31; GitHub's
+tarball sha256 b0b13f49fa6f5ca9dfced0e54ee613311357c134782b8dae52105037f3a1fa20),
+copied unmodified: a compression that never returned (a two byte repeat that begins at the end of a block of
+the dictionary, 1 MiB at level 1, and runs into the next one: radix_engine.h, RMF_handleRepeat2). The format is
+the same; the bytes can change only for data with such a repeat. In the version after zpaq-std 2.28.1.
+What follows is the note of 1.7.0:
+
 ultra-fast-lzma2 v1.7.0 (tag v1.7.0, commit 99ae5d5, 2026-12-11; source archive sha256
 ff6d1d8c08c7108d42a2ca1b77b4c06909c5408a98437c211f38401807e0144f), copied unmodified: a crash on 32 bits
 when reading an .xz index, a hang when cancelling, and two streaming cases (not used here). Levels 1-11
