@@ -678,7 +678,7 @@ plugins/codecs/poa$(PLUGEXT): $(POASRC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/ppa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/pja/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	POA_COMMIT=c5d2ed1 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
+	POA_COMMIT=fb67780 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
 	  -Fucompressors/poa/pas/plugin -Ficompressors/poa/pas/plugin -Fucompressors/poa/vendor/pja/pas -Ficompressors/poa/vendor/pja/pas \
 	  -Fucompressors/poa/vendor/ppa/pas -Ficompressors/poa/vendor/ppa/pas \
 	  -FUplugins/fpc-poa -Foplugins/fpc-poa -oplugins/fpc-poa/poa$(PLUGEXT) compressors/poa/pas/plugin/poa_zpaqstd.pas

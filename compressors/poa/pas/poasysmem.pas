@@ -9,9 +9,19 @@ unit poasysmem;
 
 interface
 
+uses SysUtils;
+
 { zeros, aligned to a page: what is never touched takes no memory }
 function SysZeros(size: SizeUInt): PByte;
 procedure SysRelease(p: PByte; size: SizeUInt);
+{ the same for a model used all over: on Linux in huge pages, where the system
+  has them, for far fewer misses of the TLB (one used here and there would
+  only take more memory). size: what SysRelease is to be given }
+function SysHuge(var size: SizeUInt): PByte;
+
+{ an array of n bytes, of any value: SetLength writes zeros all over it, and
+  a long one then takes its memory before it is used }
+function RawBytes(n: SizeInt): TBytes;
 
 { The run time takes a thread's variables from the system (some KB: a new
   thread's, and a host's thread's the first time it comes in; a program for
@@ -59,7 +69,8 @@ procedure Refused(size: SizeUInt);
 
 implementation
 
-uses SysUtils{$ifdef unix}, BaseUnix{$endif}{$ifdef windows}, Windows{$endif};
+{$ifdef unix}uses BaseUnix;{$endif}
+{$ifdef windows}uses Windows;{$endif}
 
 procedure Refused(size: SizeUInt);
 begin
@@ -126,11 +137,47 @@ end;
 {$endif}
 
 const
+{$ifdef linux}
+  { glibc keeps this much of a process's addresses for a thread's malloc the
+    first time it asks, and does without when it cannot }
+  ARENA = 64 shl 20;
+  HOLD = ARENA div 2;
+  HOLDS = 6;
+  PLENTY = HOLDS * HOLD;
+{$else}
   PLENTY = 64 shl 20;
+{$endif}
 
 var
   gate: LongInt = 0;
   owner: PtrUInt = 0;     { whose turn it is, while Quiet > 0 }
+{$ifdef linux}
+  held: array[1..HOLDS] of Pointer;    { HOLD bytes each, from RoomBegin to RoomEnd }
+
+{ addresses alone: only a limit on those (RLIMIT_AS) counts them }
+function Addresses(size: SizeUInt): Pointer;
+begin
+  Result := c_mmap(nil, size, PROT_NONE, MAP_PRIVATE or MAP_ANONYMOUS, -1, 0);
+  if Result = Pointer(-1) then Result := nil;
+end;
+
+{ A new thread's malloc comes before its variables, and other threads' at any
+  time: with a few MB more than an arena left, one took what was asked for
+  here. So, addresses taken until no arena fits, and more than HOLD left }
+procedure NoArena;
+var
+  i: Integer;
+  p: Pointer;
+begin
+  for i := 1 to HOLDS do
+  begin
+    p := Addresses(ARENA);
+    if p = nil then Exit;
+    c_munmap(p, ARENA);
+    held[i] := Addresses(HOLD);
+  end;
+end;
+{$endif}
 
 function RoomBegin(size: SizeUInt): Boolean;
 begin
@@ -145,10 +192,25 @@ begin
     Result := Probe(size);
   until Result or not GiveBack;
   if not Result then InterlockedIncrement(Refusals);
+{$ifdef linux}
+  if Result then NoArena;
+{$endif}
 end;
 
 procedure RoomEnd;
+{$ifdef linux}
+var
+  i: Integer;
+{$endif}
 begin
+{$ifdef linux}
+  for i := 1 to HOLDS do
+    if held[i] <> nil then
+    begin
+      c_munmap(held[i], HOLD);
+      held[i] := nil;
+    end;
+{$endif}
   InterlockedDecrement(Quiet);
   InterlockedExchange(gate, 0);
 end;
@@ -188,6 +250,33 @@ begin
   end;
 end;
 
+function SysHuge(var size: SizeUInt): PByte;
+{$ifdef linux}
+const
+  HUGE = 2 shl 20;
+var
+  over: SizeUInt;
+{$endif}
+begin
+{$ifdef linux}
+  { from a multiple of 2 MB to another: 2 MB more, and what is over at both
+    ends given back. Never all of it, to ask again: a RoomBegin of another
+    thread would find room that is then taken }
+  if Quiet <> 0 then QuietWait;
+  size := (size + HUGE - 1) and not SizeUInt(HUGE - 1);
+  Result := Ask(size + HUGE);
+  if Result <> nil then
+  begin
+    over := SizeUInt(-PtrInt(Result)) and (HUGE - 1);
+    if over > 0 then Fpmunmap(Result, over);
+    Inc(Result, over);
+    Fpmunmap(Result + size, HUGE - over);
+    Exit;
+  end;
+{$endif}
+  Result := SysZeros(size);
+end;
+
 procedure SysRelease(p: PByte; size: SizeUInt);
 begin
   if p = nil then Exit;
@@ -198,4 +287,45 @@ begin
 {$endif}
 end;
 
+type
+  { what the run time keeps before an array's first element }
+  PArrayHead = ^TArrayHead;
+  TArrayHead = record
+    refs: PtrInt;
+    high: SizeInt;
+  end;
+
+var
+  HeadKnown: Boolean = False;   { it is so in this compiler's }
+
+function RawBytes(n: SizeInt): TBytes;
+var
+  p: PArrayHead;
+begin
+  Result := nil;
+  if (n < 1 shl 16) or not HeadKnown then
+  begin
+    SetLength(Result, n);
+    Exit;
+  end;
+  p := GetMem(SizeOf(TArrayHead) + n);
+  p^.refs := 1;
+  p^.high := n - 1;
+  Pointer(Result) := p + 1;
+end;
+
+procedure LookAtHead;
+var
+  a, b: TBytes;
+  p: PArrayHead;
+begin
+  a := nil;
+  SetLength(a, 5);
+  b := a;
+  p := PArrayHead(Pointer(a)) - 1;
+  HeadKnown := (p^.refs = 2) and (p^.high = 4) and (Length(b) = 5);
+end;
+
+initialization
+  LookAtHead;
 end.

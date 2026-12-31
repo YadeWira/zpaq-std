@@ -308,13 +308,41 @@ static inline int32_t ar_codew(ArCore *a, int32_t bit, uint32_t p16)
 /* a byte of poaside.pas's models: four hashed contexts and the match's guess (e, or -1), mixed. The same
    arithmetic as poacm's TCtxTable and TMixer */
 typedef struct {
+  uint32_t key, v; /* key: the table (0..3) and the place in it, + 1; 0, free */
+} SideSlot;
+typedef struct {
   const int16_t *stretch, *squash; /* squash: of 0, in the table's middle */
   const int32_t *rate;
   uint32_t *t[4], *mt;
   int32_t *w;
+  /* a file with few such bytes: only the counters in use, of the four tables, hashed; 1 << (32 - shift) slots,
+     n taken, never so many that a byte's 32 have no room. 0: the tables, whole */
+  SideSlot *map;
   uint32_t h[4];
-  int32_t bits, e, ml;
+  int32_t bits, e, ml, shift, n;
 } SideCore;
+static inline SideSlot *side_find(SideSlot *m, int32_t shift, uint32_t key)
+{
+  const uint32_t mask = 0xFFFFFFFFu >> shift;
+  uint32_t i = key * 0x9E3779B1u >> shift;
+  while (m[i].key && m[i].key != key) i = (i + 1) & mask;
+  return m + i;
+}
+#define SIDE_AT(c, k, node) (h3((c)->h[k], node, 14) >> (32 - (c)->bits))
+#define SIDE_KEY(c, k, at) (((uint32_t)(k) << (c)->bits | (at)) + 1)
+/* n slots of one map into another, zeros; or to the tables, which are as new */
+void poa_side_move(const SideSlot *from, int32_t n, SideSlot *to, int32_t shift)
+{
+  int32_t i;
+  for (i = 0; i < n; i++)
+    if (from[i].key) *side_find(to, shift, from[i].key) = from[i];
+}
+void poa_side_flat(const SideSlot *from, int32_t n, uint32_t *const *t, int32_t bits)
+{
+  int32_t i;
+  for (i = 0; i < n; i++)
+    if (from[i].key) t[(from[i].key - 1) >> bits][(from[i].key - 1) & ((1u << bits) - 1)] = from[i].v;
+}
 static inline void side_upd(const SideCore *c, uint32_t *s, int32_t bit)
 {
   const uint32_t v = *s, n = v >> 16;
@@ -324,7 +352,7 @@ static inline void side_upd(const SideCore *c, uint32_t *s, int32_t bit)
   if (p > 65503) p = 65503;
   *s = (uint32_t)p | (n + (n < 127)) << 16;
 }
-int32_t poa_side_byte(const SideCore *c, ArCore *a, int32_t b)
+static inline __attribute__((always_inline)) int32_t side_byte(SideCore *c, ArCore *a, int32_t b, int map)
 {
   uint32_t node = 1;
   int32_t i, k;
@@ -333,7 +361,16 @@ int32_t poa_side_byte(const SideCore *c, ArCore *a, int32_t b)
     int32_t x[6], bit = b >> i & 1, eb = 0, pr, err, *w = c->w + node * 6;
     int64_t dot = 0;
     for (k = 0; k < 4; k++) {
-      s[k] = c->t[k] + (h3(c->h[k], node, 14) >> (32 - c->bits));
+      const uint32_t at = SIDE_AT(c, k, node);
+      if (map) {
+        SideSlot *q = side_find(c->map, c->shift, SIDE_KEY(c, k, at));
+        if (!q->key) {
+          q->key = SIDE_KEY(c, k, at);
+          q->v = 32768;
+          c->n++;
+        }
+        s[k] = &q->v;
+      } else s[k] = c->t[k] + at;
       x[k] = c->stretch[(*s[k] & 0xFFFF) >> 4];
     }
     x[4] = 0;
@@ -356,6 +393,67 @@ int32_t poa_side_byte(const SideCore *c, ArCore *a, int32_t b)
     node = node << 1 | (uint32_t)bit;
   }
   return (int32_t)(node - 256);
+}
+int32_t poa_side_byte(SideCore *c, ArCore *a, int32_t b)
+{ return c->map ? side_byte(c, a, b, 1) : side_byte(c, a, b, 0); }
+/* up to n more bytes b, in a run of them that the match goes on guessing (c as poa_side_byte would have it for
+   each: the same contexts, e = b): the same bits and the same models as that many calls of poa_side_byte, once
+   these have nothing left to learn from another b. Every counter stays as it is; the weights only go on in a
+   straight line, away from the bit's side of the guess, which is at its end already. Returns how many were done:
+   0, not there yet; decoding, fewer than n too when another byte comes (not taken from the coder) */
+int32_t poa_side_run(const SideCore *c, ArCore *a, int32_t b, int32_t n)
+{
+  int32_t d[8][6], p[8], *ws[8], i, k, done = 0;
+  for (i = 7; i >= 0; i--) {
+    const uint32_t node = ((uint32_t)b | 0x100) >> (i + 1);
+    const int32_t bit = b >> i & 1;
+    const uint32_t *ms = c->mt + c->ml * 2 + bit;
+    int32_t x[6], *w = c->w + (256 + node) * 6, err, still = 1, pr;
+    uint32_t v;
+    int64_t dot = 0;
+    for (k = 0; k < 4; k++) {
+      const uint32_t at = SIDE_AT(c, k, node);
+      uint32_t was;
+      if (c->map) {
+        const SideSlot *q = side_find(c->map, c->shift, SIDE_KEY(c, k, at));
+        if (!q->key) return 0;
+        was = q->v;
+      } else was = c->t[k][at];
+      v = was;
+      side_upd(c, &v, bit);
+      if (v != was) return 0;
+      x[k] = c->stretch[(v & 0xFFFF) >> 4];
+    }
+    v = *ms;
+    side_upd(c, &v, 1);
+    if (v != *ms) return 0;
+    x[4] = c->stretch[(v & 0xFFFF) >> 4];
+    if (!bit) x[4] = -x[4];
+    x[5] = 256;
+    for (k = 0; k < 6; k++) dot += (int64_t)x[k] * w[k];
+    dot >>= 16;
+    pr = c->squash[dot > 2047 ? 2047 : dot < -2047 ? -2047 : (int32_t)dot];
+    err = ((bit << 12) - pr) * 10;
+    for (k = 0; k < 6; k++) {
+      d[i][k] = (int32_t)((int64_t)x[k] * err >> 14);
+      still &= !d[i][k];
+      if (w[k] > 1 << 30 || w[k] < -(1 << 30)) return 0;
+    }
+    if (!still && (bit ? dot < 2047 || err < 0 : dot > -2047 || err > 0)) return 0;
+    ws[i] = w;
+    p[i] = pr * 16 < 1 ? 1 : pr * 16;
+  }
+  if (n > 1 << 16) n = 1 << 16; /* 2^16 steps of less than 2^13: the weights stay far from 32 bits */
+  while (done < n && !a->bad) {
+    const ArCore was = *a;
+    if (a->enc && a->len - a->pos < 40) break; /* eight decisions: at most four bytes each */
+    for (i = 7; i >= 0; i--)
+      if (ar_code(a, b >> i & 1, p[i]) != (b >> i & 1)) { *a = was; goto end; }
+    done++;
+  }
+end:
+  for (i = 0; i < 8; i++) for (k = 0; k < 6; k++) ws[i][k] += d[i][k] * done;
+  return done;
 }
 
 static inline int32_t vb_bit(VbCore *c, ArCore *a, int32_t bit, int32_t node, int32_t sel, int32_t sel2, int32_t sel3)
@@ -1373,10 +1471,69 @@ uint32_t poa_op_rank(int32_t n, const int32_t *y, uint32_t *nc)
     const uint32_t *r = op_u[n - j];
     i += r[m];
     m += iabs(y[j]);
-    if (y[j] < 0) i += r[m + 1];
+    i += r[m + 1] & (0u - (y[j] < 0));      /* a sign: no branch */
   }
   *nc = op_u[n][m] + op_u[n][m + 1];
   return i;
+}
+
+/* CELT's bit allocation up to the bands' first shares (clt_compute_allocation and interp_bits2pulses as far
+   as the first symbol it reads): e: the bands' edges, al: the table of 11 rows of 21, all of bands st..en-1.
+   Gives their bits and thresholds, the band the skipping stops at and the bits given out. */
+int32_t poa_op_alloc(const int16_t *e, const uint8_t *al, const int32_t *ofs, const int32_t *cap, int32_t st,
+                     int32_t en, int32_t cc, int32_t lm, int32_t trim, int32_t total, int32_t *bits,
+                     int32_t *thresh, int32_t *skip)
+{
+  int32_t w[21], tr[21], b1[21], b2[21], j, i, lo = 1, hi = 10, mid, sum, done, v;
+  const int32_t fl = cc << 3;
+  for (j = st; j < en; j++) {
+    const int32_t n = e[j + 1] - e[j];
+    w[j] = cc * n;
+    v = 3 * n << lm << 3 >> 4;
+    thresh[j] = v > fl ? v : fl;
+    tr[j] = (w[j] * (trim - 5 - lm) * (en - j - 1) * (1 << (lm + 3)) >> 6) - (n << lm == 1 ? fl : 0);
+  }
+#define SHARE(row, j) (v = w[j] * al[(row) * 21 + (j)] << lm >> 2, v = v > 0 && v + tr[j] < 0 ? 0 : v > 0 ? v + tr[j] : v)
+/* from the top band down: what is short of its threshold gets a floor or nothing, until one is not */
+#define GIVE(x)                                                                                              \
+  for (sum = done = 0, j = en - 1; j >= st; j--) {                                                           \
+    v = x;                                                                                                   \
+    done |= v >= thresh[j];                                                                                  \
+    sum += done ? min32(v, cap[j]) : v >= fl ? fl : 0;                                                       \
+  }
+  while (lo <= hi) {
+    mid = (lo + hi) >> 1;
+    GIVE((SHARE(mid, j), v + ofs[j]))
+    if (sum > total) hi = mid - 1;
+    else lo = mid + 1;
+  }
+  hi = lo--;
+  *skip = st;
+  for (j = st; j < en; j++) {
+    SHARE(lo, j);
+    b1[j] = v + (lo > 0 ? ofs[j] : 0);
+    if (hi >= 11) v = cap[j], v = v > 0 && v + tr[j] < 0 ? 0 : v > 0 ? v + tr[j] : v;
+    else SHARE(hi, j);
+    v += ofs[j] - b1[j];
+    b2[j] = v > 0 ? v : 0;
+    if (ofs[j] > 0) *skip = j;
+  }
+  for (lo = 0, hi = 64, i = 0; i < 6; i++) {
+    mid = (lo + hi) >> 1;
+    GIVE(b1[j] + (mid * b2[j] >> 6))
+    if (sum > total) hi = mid;
+    else lo = mid;
+  }
+  for (sum = done = 0, j = en - 1; j >= st; j--) {
+    v = b1[j] + (lo * b2[j] >> 6);
+    done |= v >= thresh[j];
+    v = min32(done ? v : v >= fl ? fl : 0, cap[j]);
+    bits[j] = v;
+    sum += v;
+  }
+#undef SHARE
+#undef GIVE
+  return sum;
 }
 
 /* ---- the Theora and Speex models' symbols (poathmodel.pas: Generic and
@@ -1462,6 +1619,23 @@ void poa_m8_token(M8Core *c, ArCore *a, M8Sym *g)
 #else
 #define POA_SSE2 0
 #endif
+/* AVX2 for the few loops that gain with it, where the CPU and the system have it */
+#if defined(__x86_64__) && !defined(POA_SCALAR)
+#define POA_AVX2 1
+#include <cpuid.h>
+#include <immintrin.h>
+static int32_t poa_avx2;
+static void poa_cpu(void)
+{
+  uint32_t a, b, c, d, x = 0, y = 0;
+  if (!__get_cpuid(1, &a, &b, &c, &d) || !(c >> 27 & 1) || !(c >> 28 & 1)) return;
+  __asm__ volatile("xgetbv" : "=a"(x), "=d"(y) : "c"(0));
+  if ((x & 6) != 6 || !__get_cpuid_count(7, 0, &a, &b, &c, &d)) return;
+  poa_avx2 = b >> 5 & 1;
+}
+#else
+static void poa_cpu(void) {}
+#endif
 
 /* Theora */
 #include "poath6.h"
@@ -1482,3 +1656,6 @@ void poa_m8_token(M8Core *c, ArCore *a, M8Sym *g)
 
 /* format 6's Speex packets (poasx6.pas) */
 #include "poasx6.h"
+
+/* IMA ADPCM, FMOD's (poaima.pas) */
+#include "poaima.h"

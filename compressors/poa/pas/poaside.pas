@@ -14,15 +14,41 @@ unit poaside;
 
 interface
 
-uses SysUtils, poacm;
+uses SysUtils, Math, poacm;
 
 type
   EPoaFormat = poacm.EPoaFormat;
 
+const
+  HIST_HASH_BITS = 20;
+
+type
+  { poacore.c's SideSlot and SideCore }
+  TSideSlot = record
+    Key, V: LongWord;
+  end;
+  PSideSlot = ^TSideSlot;
+  TSideCore = record
+    Stretch, Squash: PSmallInt;
+    Rate: PInteger;
+    T: array[0..3] of PLongWord;
+    Mt: PLongWord;
+    W: PInteger;
+    Map: PSideSlot;
+    H: array[0..3] of LongWord;
+    Bits, E, Ml, Shift, N: LongInt;
+  end;
+
   TSideModels = class
     Num: TCtxTable;
     Flag: TCtxTable;
+    { the bytes' four tables: 16 MB that a file's headers use little of. Up
+      to a quarter of that, only the counters in use (ByteMap, hashed);
+      then the tables, for good. The same numbers either way }
     ByteT: array[0..3] of TCtxTable;
+    ByteBits: Integer;
+    ByteMap: array of TSideSlot;
+    ByteN: LongInt;                 { slots taken }
     ByteMx: TMixer;
     C1, C2, C3: LongWord;
     { match model: predicts the next byte from a dictionary (Dict), at the
@@ -41,7 +67,11 @@ type
       ones (Theora, FLAC, Speex: their packets repeat a lot) }
     Hist: TBytes;
     HistLen: SizeInt;
-    HistHash: array of LongInt;     { hash of 4 bytes -> position after them + 1 }
+    { hash of 4 bytes -> position after them + 1; the same: few at first (V:
+      the position), then all }
+    HistHash: array of LongInt;
+    HistMap: array of TSideSlot;
+    HistN: LongInt;
     InHist: Boolean;
     { decoding: the most bytes one CodeBytes may give (the output's room);
       a larger count read from a damaged stream is refused before it is
@@ -56,6 +86,12 @@ type
     function CodeNumBit(var ac: TArith; bit: Integer; h: LongWord): Integer;
     function CodeNum(var ac: TArith; v: QWord; ctx: Integer): QWord;
     function CodeByte(var ac: TArith; b, salt: Integer): Integer;
+    procedure ByteRoom;
+    procedure HistRoom;
+    procedure HistPut(h: LongWord; at: LongInt);
+    function HistGet(h: LongWord): LongInt;
+    procedure FillCore(out sc: TSideCore; e, salt: Integer);
+    function CodeRun(var ac: TArith; const d: TBytes; i, n: SizeInt; salt: Integer): SizeInt;
     { withDict: predict from the dictionary too (Vorbis headers) }
     procedure CodeBytes(var ac: TArith; var d: TBytes; n: SizeInt; salt: Integer;
       withDict: Boolean = False);
@@ -66,20 +102,20 @@ function BitLength(v: QWord): Integer;
 
 var
   Trace: Boolean = False;
+  NoRuns: Boolean = False;   { every byte by itself: the same streams (tests) }
+  NoMaps: Boolean = False;   { the tables whole from the start: the same (tests) }
 
 implementation
 
 
 constructor TSideModels.Create(tabBits: Integer);
-var
-  i: Integer;
 begin
   inherited Create;
   MaxBytes := High(QWord);
   Num.Init(16);
   Flag.Init(12);
   if tabBits > 20 then tabBits := 20;
-  for i := 0 to 3 do ByteT[i].Init(tabBits);
+  ByteBits := tabBits;
   ByteMx.Init(6, 512);
   MatchT.Init(12);
   Dict := nil;
@@ -164,9 +200,6 @@ begin
   Result := Hash3(v, 0, 99) shr 16;
 end;
 
-const
-  HIST_HASH_BITS = 20;
-
 function HashH(v: LongWord): LongWord;
 begin
   Result := Hash3(v, 0, 98) shr (32 - HIST_HASH_BITS);
@@ -203,19 +236,159 @@ begin
   DictHash := @LastHash[0];
 end;
 
-type
-  { poacore.c's SideCore }
-  TSideCore = record
-    Stretch, Squash: PSmallInt;
-    Rate: PInteger;
-    T: array[0..3] of PLongWord;
-    Mt: PLongWord;
-    W: PInteger;
-    H: array[0..3] of LongWord;
-    Bits, E, Ml: LongInt;
-  end;
-
+procedure poa_side_move(from: PSideSlot; n: LongInt; dest: PSideSlot; shift: LongInt); cdecl; external;
+procedure poa_side_flat(from: PSideSlot; n: LongInt; t: Pointer; bits: LongInt); cdecl; external;
 function poa_side_byte(var c: TSideCore; var a: TArCore; b: LongInt): LongInt; cdecl; external;
+function poa_side_run(var c: TSideCore; var a: TArCore; b, n: LongInt): LongInt; cdecl; external;
+
+const
+  MAP_FIRST = 12;      { log2 of a map's slots at first }
+
+{ room in the map for a byte's 32 counters, a third of it free; the tables
+  when it would take a quarter of what they do }
+procedure TSideModels.ByteRoom;
+var
+  m: array of TSideSlot;
+  t: array[0..3] of PLongWord;
+  i, n: LongInt;
+begin
+  n := Length(ByteMap);
+  if (n > 0) and (ByteN + 32 <= n - n div 3) then Exit;
+  if n = 0 then n := 1 shl MAP_FIRST else n := 2 * n;
+  if NoMaps or (n > (1 shl ByteBits) div 2) then
+  begin
+    for i := 0 to 3 do
+    begin
+      ByteT[i].Init(ByteBits);
+      t[i] := @ByteT[i].S[0];
+    end;
+    if ByteMap <> nil then poa_side_flat(@ByteMap[0], Length(ByteMap), @t[0], ByteBits);
+    ByteMap := nil;
+    Exit;
+  end;
+  m := nil;
+  SetLength(m, n);
+  if ByteMap <> nil then poa_side_move(@ByteMap[0], Length(ByteMap), @m[0], 32 - BsrDWord(n));
+  ByteMap := m;
+end;
+
+{ the slot of h's, or the free one where it goes }
+function HistSlot(const m: array of TSideSlot; h: LongWord): SizeInt;
+begin
+  { h is a hash's upper bits }
+  Result := h and LongWord(High(m));
+  while (m[Result].Key <> 0) and (m[Result].Key <> h + 1) do Result := (Result + 1) and High(m);
+end;
+
+function TSideModels.HistGet(h: LongWord): LongInt;
+begin
+  { a free one: 0 }
+  if HistHash <> nil then Result := HistHash[h] else Result := LongInt(HistMap[HistSlot(HistMap, h)].V);
+end;
+
+procedure TSideModels.HistPut(h: LongWord; at: LongInt);
+var
+  i: SizeInt;
+begin
+  if HistHash = nil then
+  begin
+    i := HistSlot(HistMap, h);
+    HistMap[i].V := LongWord(at);
+    if HistMap[i].Key <> 0 then Exit;
+    HistMap[i].Key := h + 1;
+    Inc(HistN);
+    if HistN > Length(HistMap) div 2 then HistRoom;
+  end
+  else HistHash[h] := at;
+end;
+
+procedure TSideModels.HistRoom;
+var
+  m: array of TSideSlot;
+  i, n: SizeInt;
+begin
+  if HistMap = nil then n := 1 shl MAP_FIRST else n := 2 * Length(HistMap);
+  if NoMaps or (n > 1 shl (HIST_HASH_BITS - 3)) then
+  begin
+    SetLength(HistHash, SizeInt(1) shl HIST_HASH_BITS);
+    for i := 0 to High(HistMap) do
+      if HistMap[i].Key <> 0 then HistHash[HistMap[i].Key - 1] := LongInt(HistMap[i].V);
+    HistMap := nil;
+    Exit;
+  end;
+  m := nil;
+  SetLength(m, n);
+  for i := 0 to High(HistMap) do
+    if HistMap[i].Key <> 0 then m[HistSlot(m, HistMap[i].Key - 1)] := HistMap[i];
+  HistMap := m;
+end;
+
+{ what poacore.c needs for the next byte; e: the match's guess, or -1 }
+procedure TSideModels.FillCore(out sc: TSideCore; e, salt: Integer);
+var
+  i: Integer;
+begin
+  sc.H[0] := Hash3(LongWord(salt), 0, 10);
+  sc.H[1] := Hash3(LongWord(salt), C1, 11);
+  sc.H[2] := Hash3(LongWord(salt), C1 or (C2 shl 8), 12);
+  sc.H[3] := Hash3(LongWord(salt), C1 or (C2 shl 8) or (C3 shl 16), 13);
+  if MLen > 15 then sc.Ml := 15 else sc.Ml := MLen;
+  sc.E := e;
+  sc.Stretch := @StretchTab[0];
+  sc.Squash := @SquashTab[0];
+  sc.Rate := @RateTab[0];
+  if ByteT[0].S = nil then ByteRoom;
+  sc.Map := nil;
+  if ByteMap <> nil then
+  begin
+    sc.Map := @ByteMap[0];
+    sc.Shift := 32 - BsrDWord(Length(ByteMap));
+    sc.N := ByteN;
+  end
+  else
+    for i := 0 to 3 do sc.T[i] := @ByteT[i].S[0];
+  sc.Bits := ByteBits;
+  sc.Mt := @MatchT.S[0];
+  sc.W := @ByteMx.W[0];
+end;
+
+const
+  RUN_FROM = 64;       { bytes the match has to have guessed before a run is tried }
+  RUN_MOST = 4096;     { bytes a try }
+
+{ In a run of one byte (the last three are the same, and the match guesses
+  it): the bytes of it after d[i - 1] that poa_side_run can do at once, at
+  most up to d[n - 1]; the same as CodeByte for each. d is read when
+  encoding only; the caller writes them, and the history. 0: none. }
+function TSideModels.CodeRun(var ac: TArith; const d: TBytes; i, n: SizeInt; salt: Integer): SizeInt;
+var
+  sc: TSideCore;
+  ar: TArCore;
+  most: SizeInt;
+begin
+  Result := 0;
+  if (MPtr < 0) or (MPtr >= DictLen) or (Dict[MPtr] <> C1) then Exit;
+  most := n - i;
+  if most > RUN_MOST then most := RUN_MOST;
+  { the match guesses C1 as long as the history has it; past its end come
+    this run's own bytes }
+  while (Result < most) and ((MPtr + Result >= DictLen) or (Dict[MPtr + Result] = C1)) do Inc(Result);
+  most := Result;
+  Result := 0;
+  if ac.Encoding then
+  begin
+    while (Result < most) and (d[i + Result] = C1) do Inc(Result);
+    most := Result;
+  end;
+  if most = 0 then Exit;
+  FillCore(sc, C1, salt);
+  ac.ToC(ar, 256);
+  Result := poa_side_run(sc, ar, C1, most);
+  ac.FromC(ar);
+  Inc(MPtr, Result);
+  Inc(MLen, Result);
+  Inc(NB, Result);
+end;
 
 function TSideModels.CodeByte(var ac: TArith; b, salt: Integer): Integer;
 var
@@ -225,24 +398,13 @@ var
   sc: TSideCore;
   ar: TArCore;
 begin
-  sc.H[0] := Hash3(LongWord(salt), 0, 10);
-  sc.H[1] := Hash3(LongWord(salt), C1, 11);
-  sc.H[2] := Hash3(LongWord(salt), C1 or (C2 shl 8), 12);
-  sc.H[3] := Hash3(LongWord(salt), C1 or (C2 shl 8) or (C3 shl 16), 13);
   matching := UseMatch and (MPtr >= 0) and (MPtr < DictLen);
   if matching then e := Dict[MPtr] else e := -1;
-  if MLen > 15 then sc.Ml := 15 else sc.Ml := MLen;
-  sc.E := e;
-  sc.Stretch := @StretchTab[0];
-  sc.Squash := @SquashTab[0];
-  sc.Rate := @RateTab[0];
-  for cand := 0 to 3 do sc.T[cand] := @ByteT[cand].S[0];
-  sc.Bits := ByteT[0].Bits;
-  sc.Mt := @MatchT.S[0];
-  sc.W := @ByteMx.W[0];
+  FillCore(sc, e, salt);
   { eight decisions: at most four bytes each }
   ac.ToC(ar, 64);
   Result := poa_side_byte(sc, ar, b and 255);
+  if sc.Map <> nil then ByteN := sc.N;
   ac.FromC(ar);
   C3 := C2; C2 := C1; C1 := Result;
   { follow or find the match }
@@ -262,7 +424,7 @@ begin
     end;
     if (MPtr < 0) and (NB >= 4) and (DictLen > 0) then
     begin
-      if InHist then cand := SizeInt(HistHash[HashH(H4)]) - 1
+      if InHist then cand := SizeInt(HistGet(HashH(H4))) - 1
       else cand := SizeInt(DictHash[Hash4(H4)]) - 1;
       if (cand >= 4) and (cand <= DictLen) and
          (((LongWord(Dict[cand - 4]) shl 24) or (LongWord(Dict[cand - 3]) shl 16) or
@@ -275,7 +437,7 @@ end;
 procedure TSideModels.CodeBytes(var ac: TArith; var d: TBytes; n: SizeInt; salt: Integer;
   withDict: Boolean);
 var
-  i, sl: SizeInt;
+  i, sl, run, next: SizeInt;
   sd: PByte;
 begin
   if not ac.Encoding then
@@ -299,11 +461,7 @@ begin
   end;
   { from the history: room for this packet first, so that Dict does not
     move while it is coded }
-  if HistHash = nil then
-  begin
-    SetLength(HistHash, SizeInt(1) shl HIST_HASH_BITS);
-    FillChar(HistHash[0], Length(HistHash) * SizeOf(LongInt), 0);
-  end;
+  if (HistHash = nil) and (HistMap = nil) then HistRoom;
   if HistLen + n > Length(Hist) then
   begin
     if HistLen + n > 2 * Length(Hist) then SetLength(Hist, HistLen + n + 4096)
@@ -314,13 +472,33 @@ begin
   DictLen := HistLen;
   InHist := True;
   UseMatch := True;
-  for i := 0 to n - 1 do
+  i := 0;
+  next := 0;
+  while i < n do
   begin
     d[i] := CodeByte(ac, d[i], salt);
     Hist[HistLen] := d[i];
     Inc(HistLen);
     DictLen := HistLen;
-    if (NB >= 4) and (HistLen < High(LongInt) - 1) then HistHash[HashH(H4)] := LongInt(HistLen + 1);
+    if (NB >= 4) and (HistLen < High(LongInt) - 1) then HistPut(HashH(H4), LongInt(HistLen + 1));
+    Inc(i);
+    if NoRuns or (MLen < RUN_FROM) or (i < next) or (C1 <> C2) or (C1 <> C3) then Continue;
+    { the first try looks at a few bytes only: most often the models are
+      not there yet }
+    next := Min(n, i + RUN_FROM);
+    repeat
+      run := CodeRun(ac, d, i, next, salt);
+      next := n;
+      if run = 0 then Break;
+      FillChar(d[i], run, Byte(C1));
+      FillChar(Hist[HistLen], run, Byte(C1));
+      Inc(HistLen, run);
+      DictLen := HistLen;
+      { H4 is four of them already: only the last place of it counts }
+      if HistLen < High(LongInt) - 1 then HistPut(HashH(H4), LongInt(HistLen + 1));
+      Inc(i, run);
+    until i >= n;
+    next := i + RUN_FROM;
   end;
   UseMatch := False;
   InHist := False;

@@ -1,3 +1,11 @@
+POA 0.8.1 (tag v0.8.1, commit fb67780), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.8.1-zpaqstd.tar.gz of its release (sha256
+47af8a49250b546df546ad34f4a74af4547da5ca3a0607cb533709107ec7a31c), copied unmodified (SHA256SUMS).
+In zpaq-std 2.27.1. poa1's stream and ZPAQL are 0.7.2's; a thread that enters the plugin with no memory left for its
+variables gets an error too (it could end the program). 0.8.0's FMOD ADPCM is in POA's library, not in the plugin.
+
+What follows is the note of 0.7.2:
+
 POA 0.7.2 (tag v0.7.2, commit c5d2ed1), https://github.com/YadeWira/POA, from the vendor tarball
 poa-v0.7.2-zpaqstd.tar.gz of its release (sha256
 8dca46db18495eff38844fae6d555b65c19d138ec653784fcbc50752f0bda16d), copied unmodified (SHA256SUMS).
