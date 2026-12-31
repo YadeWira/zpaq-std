@@ -92579,6 +92579,9 @@ static std::string zs_plugin_name_tag(const std::string& i_tag)
 		return "sylzec";
 	if (i_tag=="sylz4" || i_tag=="sylz5")
 		return i_tag;
+	/// without this the tag was of no plugin, the shortcut was taken without the codec, and a good block was "damaged"
+	if (i_tag=="lzh10")
+		return "lzh";
 	return zs_plugin_name(i_tag=="lz6" ? std::string("lz6hc1") : i_tag=="lz6seq" ? std::string("lz6") : i_tag);
 }
 static bool zs_format_ok(const std::string& i_tag, const zs_codec* i_c)
