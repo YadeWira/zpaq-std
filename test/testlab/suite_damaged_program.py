@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""A byte taken away, added or changed in the ZPAQL program of a -ma block: an error, never a hang.
+"""A byte taken away, added or changed in the ZPAQL program of a block (-ma, -m1, -m2): an error, never a hang.
 suite_damaged_program.py <libzpaqstd.so> [cases per codec and kind, 8] [processes, 6] [seed]
 A hang is a case over 20 s. "bad" also counts a damaged piece decoded without an error to other bytes."""
 import ctypes, os, random, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 H = b'\x37\x6b\x53\x74\xa0\x31\x83\xd3\x8c\xb2\x28\xb0\xd3'
-CODECS = 'zstd:3 lzma:3 brotli:3 bsc:3 bsc:10 bzip2:1 bz2:1 bzip3:1 deflate:3 flzma2:3 uflzma2:3 hs:1 kanzi:1 kanzi:3 kanzi:5 kanzi:7 kanzi:8 lizard:10 lizard:30 lz5:1 lz6:1 lz6hc:1 lz6hc1:1 lzfse:1 lzh:1 lzav:1 lz4:1 ppmd:3 snappy:1 zxc:1'.split()
+CODECS = '-m1 -m2 zstd:3 lzma:3 brotli:3 bsc:3 bsc:10 bzip2:1 bz2:1 bzip3:1 deflate:3 flzma2:3 uflzma2:3 hs:1 kanzi:1 kanzi:3 kanzi:5 kanzi:7 kanzi:8 lizard:10 lizard:30 lz5:1 lz6:1 lz6hc:1 lz6hc1:1 lzfse:1 lzh:1 lzav:1 lz4:1 ppmd:3 snappy:1 zxc:1'.split()
 
 
 def llama(lib, args, entra, sale, err):
@@ -39,7 +39,7 @@ def main():
     casos, malos = [], 0
     for c in CODECS:
         z = d + '/' + c.replace(':', '_') + '.z'
-        if corre(lib, ['c', '-ma:' + c, '-t1'], plano, z, d + '/e') != 0:
+        if corre(lib, ['c', c if c[0] == '-' else '-ma:' + c, '-t1'], plano, z, d + '/e') != 0:
             print('skipped', c, open(d + '/e').read().strip()[:70])
             continue
         b = open(z, 'rb').read()
@@ -50,7 +50,7 @@ def main():
         # the program: after the comment, 0 0, then (stored) 4 bytes of length, 1 and the 2 bytes of its size
         # (lz4 and lzav have no tag: the program follows the one of the block's head)
         p = b.find(b'zpaqstd-ma2:')
-        if p < 0 and c[:3] not in ('lz4', 'lza'):
+        if p < 0 and c[0] != '-' and c[:3] not in ('lz4', 'lza'):
             print('BAD', c, 'has no tag: not its block')
             malos += 1
             continue

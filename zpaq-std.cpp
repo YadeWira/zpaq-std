@@ -94899,6 +94899,7 @@ public:
   U32 H(int i) {return h(i);}  // get element of h
   U64 passi;              // 65.15b: steps done, of a program not known in a block of the index
   U64 passimax;           // their limit; 0 = none (JIT, as always)
+  U32 passibyte;          // zpaq-std: what every byte in adds to it
   void flush();           // write outbuf[0..bufptr-1] to output and sha1
   void outc(int ch) {     // output byte ch (0..255) or -1 at EOS
     if (ch<0 || (outbuf[bufptr]=ch, ++bufptr==outbuf.isize())) flush();
@@ -96295,6 +96296,7 @@ void ZPAQL::clear() {
   cend=hbegin=hend=0;  // COMP and HCOMP locations
   a=b=c=d=f=pc=0;      // machine state
   passi=passimax=0;    // 65.15b: no limit
+  passibyte=ZPAQL_PASSIPERBYTE;
   header.resize(0);
   h.resize(0);
   m.resize(0);
@@ -96395,7 +96397,7 @@ void ZPAQL::run0(U32 input) {
 /// hang. Every input gives ZPAQL_PASSIPERBYTE more; over the limit the block is damaged (an error, as a bad
 /// checksum)
 void ZPAQL::run0limitato(U32 input) {
-  passimax+=ZPAQL_PASSIPERBYTE;
+  passimax+=passibyte;
   pc=hbegin;
   a=input;
   while (execute())
@@ -97565,11 +97567,10 @@ void lz4_native_decode(const std::string& i_in, ZPAQL& z);
 #endif
 #ifdef ZPAQLZAV
 bool lzav_is_canonical(const U8* i_code, int i_len, int* o_fmt=NULL);
-/// as long as the known decoder of -ma:lzav (3 or 4) or -ma:lz4 and nearly the same: a damaged one, or a cousin
-bool lz_quasi_canonico(const U8* i_code, int i_len);
 void lzav_native_decode(const std::string& i_in, ZPAQL& z, int i_pm, int i_fmt);
 #endif
 bool pcomp_indice_noto(const U8* i_code, int i_len); /// 65.15b: after compressBlock
+bool zs_pcomp_quasi(const char* i_code, int i_len, int i_pm, U64& o_max, U32& o_perbyte); /// zpaq-std: after it
 /// 65.15b: the name of the first segment of a block of the index of jidac: jDC, the date (14 digits), c h or i,
 /// the number (10 digits). The d (data, the -lfast history too) are not
 bool nomeindice(const char* i_nome, int i_lung) {
@@ -97664,27 +97665,29 @@ static int zs_program_equal(const char* i_p, const char* q, int i_n) {
 /// - of another size (its two bytes are the damaged ones): one is the other cut, or moved by up to 8 bytes.
 /// A decoder of a later version is not refused: BY RULE it has another size than every one of these, and it is not
 /// one of them with something after it (ZPAQUFLZMA2 is ZPAQFLZMA2 with an instruction more, inside)
+static bool zs_program_near(const char* i_p, int i_n, const std::string& i_s) {
+  const char* q=i_s.data();
+  const int m=int(i_s.size());
+  if (m!=i_n) {
+    for (int d=-8; d<=8; ++d) {
+      const int a=d<0 ? -d : 0, b=d>0 ? d : 0;     /// i_p[a...] and q[b...]
+      const int largo=std::min(i_n-a, m-b);
+      if (largo>=16 && memcmp(i_p+a, q+b, largo)==0)
+        return true;
+    }
+    return false;
+  }
+  const int iguales=zs_program_equal(i_p, q, i_n);
+  return iguales>=i_n-96 && iguales>=i_n/2;
+}
 static bool zs_ma_damaged(const char* i_p, int i_n) {
-  for (size_t k=0; k<sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]); ++k)
+  const size_t n=sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]);
+  for (size_t k=0; k<n; ++k)
     if (int(ZS_MA_PROGRAMS[k].programa().size())==i_n && memcmp(i_p, ZS_MA_PROGRAMS[k].programa().data(), i_n)==0)
       return false;
-  for (size_t k=0; k<sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]); ++k) {
-    const std::string& s=ZS_MA_PROGRAMS[k].programa();
-    const char* q=s.data();
-    const int m=int(s.size());
-    if (m!=i_n) {
-      for (int d=-8; d<=8; ++d) {
-        const int a=d<0 ? -d : 0, b=d>0 ? d : 0;     /// i_p[a...] and q[b...]
-        const int largo=std::min(i_n-a, m-b);
-        if (largo>=16 && memcmp(i_p+a, q+b, largo)==0)
-          return true;
-      }
-      continue;
-    }
-    const int iguales=zs_program_equal(i_p, q, i_n);
-    if (iguales>=i_n-96 && iguales>=i_n/2)
+  for (size_t k=0; k<n; ++k)
+    if (zs_program_near(i_p, i_n, ZS_MA_PROGRAMS[k].programa()))
       return true;
-  }
   return false;
 }
 /// API_END.libzpaq
@@ -97809,13 +97812,10 @@ int PostProcessor::write(int c) {
           z.passi=0;
           z.passimax=ZPAQL_PASSIINIZIO;
         }
-#if defined(ZPAQLZ4) && defined(ZPAQLZAV)
-        /// not refused (these blocks have no tag, and zpaqfranz writes them too): counted, so it ends
-        if (!indice && lz_quasi_canonico(&z.header[z.hbegin], z.hend-z.hbegin)) {
+        /// zpaq-std: a program that is nearly one of zpaq's (LZ77, BWT) or of zpaqfranz's (LZ4, LZAV), but not one of
+        /// them, is a damaged one or a cousin: not refused, run counted, so that it ends
+        if (!indice && zs_pcomp_quasi((const char*)&z.header[z.hbegin], z.hend-z.hbegin, pm, z.passimax, z.passibyte))
           z.passi=0;
-          z.passimax=ZPAQL_PASSIINIZIO;
-        }
-#endif
 #ifdef ZPAQLZ4
         lz4native=lz4_is_canonical(&z.header[z.hbegin], z.hend-z.hbegin) && ::zs_get("lz4")!=NULL; /// zpaq-std: else its ZPAQL runs
 #endif
@@ -97899,6 +97899,7 @@ bool Decompresser::findBlock(double* memptr) {
   assert(state==BLOCK);
   lungnome=0;              // 65.15b
   z.passi=z.passimax=0;
+  z.passibyte=ZPAQL_PASSIPERBYTE;
   // Find start of block
   U32 h1=0x3D49B113, h2=0x29EB7F93, h3=0x2614BE13, h4=0x3828EB13;
   // Rolling hashes initialized to hash of first 13 bytes
@@ -107048,15 +107049,6 @@ bool lzav_is_canonical(const U8* i_code, int i_len, int* o_fmt)
 	}
 	return false;
 }
-bool lz_quasi_canonico(const U8* i_code, int i_len)
-{
-	static const std::string noti[3]= {lz4_canonical_bytes(), lzav_canonical_bytes(), lzav4_canonical_bytes()};
-	for (int k= 0; k<3; k++)
-		if (i_len==(int)noti[k].size() && memcmp(i_code, noti[k].data(), (size_t)i_len)!=0
-			&& zs_program_equal((const char*)i_code, noti[k].data(), i_len)>=i_len-32)
-			return true;
-	return false;
-}
 /*
 	The native twin of LZAV_PCOMP. The size is not stored anywhere, but M of
 	the pcomp is as big as the block, so that is the room given: a valid
@@ -107235,6 +107227,88 @@ bool pcomp_indice_noto(const U8* i_code, int i_len)
 	for (int k= 0; k<12; k++)
 		if (h==g_pcompindice[k])
 			return true;
+	return false;
+}
+/*
+	zpaq-std: the programs makeConfig() writes for the data (methods 1..5, x and s): LZ77 with variable codes (0..7 low
+	bits of the offset, by the size of the block), LZ77 by bytes (any minimum match) and BWT (up to 16 MB and over),
+	each with and without E8E9. The very same program runs as always (JIT). One that is nearly one of them, or
+	nearly the one of LZ4 or LZAV, is damaged, or a cousin of another version: it runs in the interpreter with a limit
+	of steps, and the SHA-1 of the block says if what it gives is good. The limit: these programs do some tens of steps
+	for every byte in or out, and what they give out fits in M, 2^pm (LZ4 has a window of 64 KB: ZPAQL_PASSIPERBYTE for
+	every byte in, a match gives out 255 at most). They could loop for ever: 16 of 300 damaged programs did
+*/
+struct zs_pcomp_noti
+{
+	std::vector<std::string> prog;	/// the last one: LZ4
+	int						 lz2[2];	/// the two of LZ77 by bytes
+	int						 minimo[2]; /// where their minimum match is
+	static std::string compila(const std::string& i_config, int* i_args)
+	{
+		libzpaq::ZPAQL hz, pz;
+		Compiler(i_config.c_str(), i_args, hz, pz, NULL);
+		return std::string((const char*)&pz.header[pz.hbegin], (size_t)(pz.hend-pz.hbegin));
+	}
+	static std::string metodo(const std::string& i_metodo)
+	{
+		int args[9]= {0};
+		const std::string config= makeConfig(i_metodo.c_str(), args);
+		return compila(config, args);
+	}
+	zs_pcomp_noti()
+	{
+		for (int e8= 0; e8<=4; e8+= 4)
+		{
+			for (int blocco= 4; blocco<=11; blocco++)
+				prog.push_back(metodo("x"+itos(blocco)+","+itos(1+e8)+",4,0,3,24"));
+			prog.push_back(metodo("x4,"+itos(3+e8)));
+			prog.push_back(metodo("x5,"+itos(3+e8)));
+			const std::string a= metodo("x4,"+itos(2+e8)+",12,0,7,24");
+			const std::string b= metodo("x4,"+itos(2+e8)+",13,0,7,24");
+			lz2[e8/4]= (int)prog.size();
+			minimo[e8/4]= -1;
+			for (size_t k= 0; (k<a.size()) && (a.size()==b.size()); k++)
+				if (a[k]!=b[k])
+					minimo[e8/4]= (int)k;
+			prog.push_back(a);
+		}
+#ifdef ZPAQLZAV
+		prog.push_back(lzav_canonical_bytes());
+		prog.push_back(lzav4_canonical_bytes());
+#endif
+#ifdef ZPAQLZ4
+		prog.push_back(lz4_canonical_bytes());
+#endif
+	}
+};
+bool zs_pcomp_quasi(const char* i_code, int i_len, int i_pm, U64& o_max, U32& o_perbyte)
+{
+	if ((i_code==NULL) || (i_len<1))
+		return false;
+	static const zs_pcomp_noti noti;
+	const size_t n= noti.prog.size();
+	for (size_t k= 0; k<n; k++)
+		if ((int)noti.prog[k].size()==i_len)
+		{
+			std::string p= noti.prog[k];
+			for (int j= 0; j<2; j++)
+				if (((int)k==noti.lz2[j]) && (noti.minimo[j]>=0))
+					p[noti.minimo[j]]= i_code[noti.minimo[j]];
+			if (memcmp(i_code, p.data(), (size_t)i_len)==0)
+				return false;
+		}
+	for (size_t k= 0; k<n; k++)
+		if (zs_program_near(i_code, i_len, noti.prog[k]))
+		{
+#ifdef ZPAQLZ4
+			const bool finestra= (k==n-1);
+#else
+			const bool finestra= false;
+#endif
+			o_max= ZPAQL_PASSIINIZIO+(finestra ? 0 : (U64(128)<<(i_pm<32 ? (i_pm<0 ? 0 : i_pm) : 32)));
+			o_perbyte= finestra ? ZPAQL_PASSIPERBYTE : 256;
+			return true;
+		}
 	return false;
 }
 /// the autotest: the 12 known ones are what compressBlock() makes now. How many are not (0 = all good)
