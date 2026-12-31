@@ -95108,7 +95108,7 @@ class PostProcessor {
 public:
   ZPAQL z;     // holds PCOMP
   bool indice; // 65.15b: a block of the index: a PCOMP not known runs counted (Decompresser::decompress)
-  PostProcessor(): state(0), hsize(0), ph(0), pm(0), shortcut(false), indice(false) {}
+  PostProcessor(): state(0), hsize(0), ph(0), pm(0), shortcut(false), matag(false), indice(false) {}
   /// Native shortcut for zpaq-std's own portable -ma blocks (ZPAQLZ5, ZPAQLZMA):
   /// skip running a program zpaq-std recognises byte for byte, and let the -ma
   /// layer decode natively. Only allowed when the READER has seen a
@@ -95117,6 +95117,9 @@ public:
   /// -ma:lzma uses), and those have no -ma layer to decode them.
   bool shortcut;
   void setNativeShortcut(bool v) {shortcut=v;}
+  /// the block has a "zpaqstd-ma2:" tag, its codec here or not: a damaged copy of our decoder is refused
+  bool matag;
+  void setMaTag(bool v) {matag=v;}
   /// -mae/-mat: the bytecode of the block's own codec, compiled from its plugin
   /// (or ZPAQEXTNONE): recognised like the programs above, only for that block
   std::string extra_bc;
@@ -95174,6 +95177,7 @@ public:
   void setOutput(Writer* out) {pp.setOutput(out);}
   void setSHA1(SHA1* sha1ptr) {pp.setSHA1(sha1ptr);}
   void setNativeShortcut(bool v) {pp.setNativeShortcut(v);}  /// see PostProcessor::shortcut
+  void setMaTag(bool v) {pp.setMaTag(v);}
   void setExtraBytecode(const std::string& b) {pp.setExtraBytecode(b);}
   bool decompress(int n = -1);  // n bytes, -1=all, return true until done
   ///bool pcomp(Writer* out2) {return pp.z.write(out2, true);}
@@ -97561,6 +97565,8 @@ void lz4_native_decode(const std::string& i_in, ZPAQL& z);
 #endif
 #ifdef ZPAQLZAV
 bool lzav_is_canonical(const U8* i_code, int i_len, int* o_fmt=NULL);
+/// as long as the known decoder of -ma:lzav (3 or 4) or -ma:lz4 and nearly the same: a damaged one, or a cousin
+bool lz_quasi_canonico(const U8* i_code, int i_len);
 void lzav_native_decode(const std::string& i_in, ZPAQL& z, int i_pm, int i_fmt);
 #endif
 bool pcomp_indice_noto(const U8* i_code, int i_len); /// 65.15b: after compressBlock
@@ -97588,6 +97594,99 @@ bool foto_pcomp(const U8* i_code, int i_len, bool& o_rotto); /// 66.7d
 void foto_decodifica(const std::string& i_in, ZPAQL& z);
 #endif
 #endif
+/// Every ZPAQL decoder a "zpaqstd-ma2:" block may carry. atajo: with a codec here, the native shortcut; without it
+/// (ZPAQLZHAM, lzh's alpha format up to 1.5.1) the program always runs. A new decoder goes here
+struct zs_ma_program { const std::string& (*programa)(); bool atajo; };
+static const zs_ma_program ZS_MA_PROGRAMS[]={
+	{zpaqlz5_bytecode, true},
+	{zpaqlzma_bytecode, true},
+	{zpaqflzma2_bytecode, true},
+	{zpaqsnappy_bytecode, true},
+	{zpaqlzav_bytecode, true},
+	{zpaqdeflate_bytecode, true},
+	{zpaqhs_bytecode, true},
+	{zpaqlizard_bytecode, true},
+	{zpaqlizardh_bytecode, true},
+	{zpaqbzip2_bytecode, true},
+	{zpaqbz2_bytecode, true},
+	{zpaqsylz_bytecode, true},
+	{zpaqsylz3_bytecode, true},
+	{zpaqsylz4_bytecode, true},
+	{zpaqsylz5_bytecode, true},
+	{zpaqzxc_bytecode, true},
+	{zpaqzstd_bytecode, true},
+	{zpaqlzfse_bytecode, true},
+	{zpaqlz6seq_bytecode, true},
+	{zpaqlz6hc2_bytecode, true},
+	{zpaqbrotli_bytecode, true},
+	{zpaqbzip3_bytecode, true},
+	{zpaqlzham_bytecode, false},
+	{zpaqlzham10_bytecode, true},
+	{zpaqbsc_bytecode, true},
+	{zpaqbscb_bytecode, true},
+	{zpaqppmd_bytecode, true},
+	{zpaqlz6_bytecode, true},
+	{zpaquflzma2_bytecode, true},
+	{zpaqkanzi_bytecode, true},
+	{zpaqkanzi5_bytecode, true},
+	{zpaqkanzi3_bytecode, true},
+	{zpaqkanzi7_bytecode, true},
+	{zpaqkanzi5b_bytecode, true},
+	{zpaqkanzi8_bytecode, true},
+	{zpaqkanzi1b_bytecode, true},
+	{zpaqkanzi3b_bytecode, true},
+	{zpaqkanzi5c_bytecode, true},
+	{zpaqkanzi7b_bytecode, true},
+	{zpaqkanzi8b_bytecode, true},
+};
+/// two programs of the same size walked together, and at a difference put in step again: the bytes that match
+static int zs_program_equal(const char* i_p, const char* q, int i_n) {
+  const int m=i_n;
+  int i=0, j=0, iguales=0;
+  while (i<i_n && j<m) {
+    if (i_p[i]==q[j]) { ++i; ++j; ++iguales; continue; }
+    /// in step again: the nearest pair with 12 equal bytes (or up to the end)
+    bool paso=false;
+    for (int suma=1; suma<=64 && !paso; ++suma)
+      for (int a=0; a<=suma && !paso; ++a) {
+        const int x=i+a, y=j+suma-a;
+        const int largo=std::min(12, std::min(i_n-x, m-y));
+        if (largo>=4 && memcmp(i_p+x, q+y, largo)==0) { i=x; j=y; paso=true; }
+      }
+    if (!paso) break;
+  }
+  return iguales;
+}
+/// Is a program that is not one of ours a DAMAGED one of ours? The fuzzing of pre43 gave 19 hangs of a changed byte
+/// in the program, and ytool's (2.28.0) 20 of a byte taken away: all that follows is shifted, so many bytes differ.
+/// - of the size of ours: the two walked together, and at a difference put in step again (up to 64 bytes away): all
+///   but 96 bytes must match;
+/// - of another size (its two bytes are the damaged ones): one is the other cut, or moved by up to 8 bytes.
+/// A decoder of a later version is not refused: BY RULE it has another size than every one of these, and it is not
+/// one of them with something after it (ZPAQUFLZMA2 is ZPAQFLZMA2 with an instruction more, inside)
+static bool zs_ma_damaged(const char* i_p, int i_n) {
+  for (size_t k=0; k<sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]); ++k)
+    if (int(ZS_MA_PROGRAMS[k].programa().size())==i_n && memcmp(i_p, ZS_MA_PROGRAMS[k].programa().data(), i_n)==0)
+      return false;
+  for (size_t k=0; k<sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]); ++k) {
+    const std::string& s=ZS_MA_PROGRAMS[k].programa();
+    const char* q=s.data();
+    const int m=int(s.size());
+    if (m!=i_n) {
+      for (int d=-8; d<=8; ++d) {
+        const int a=d<0 ? -d : 0, b=d>0 ? d : 0;     /// i_p[a...] and q[b...]
+        const int largo=std::min(i_n-a, m-b);
+        if (largo>=16 && memcmp(i_p+a, q+b, largo)==0)
+          return true;
+      }
+      continue;
+    }
+    const int iguales=zs_program_equal(i_p, q, i_n);
+    if (iguales>=i_n-96 && iguales>=i_n/2)
+      return true;
+  }
+  return false;
+}
 /// API_END.libzpaq
 // Copy ph, pm from block header
 void PostProcessor::init(int h, int m) {
@@ -97684,112 +97783,22 @@ int PostProcessor::write(int c) {
         /// cualquier otro programa se ejecuta como siempre. El post-procesador de
         /// unzpaq (el del comando p) NO tiene este atajo, a proposito: es el
         /// verificador independiente y tiene que correr el ZPAQL de verdad.
-        if (shortcut) {
-          const std::string& bc=zpaqlz5_bytecode();
-          const std::string& bl=zpaqlzma_bytecode();
-          const std::string& b2=zpaqflzma2_bytecode();
-          const std::string& bs=zpaqsnappy_bytecode();
-          const std::string& bv=zpaqlzav_bytecode();
-          const std::string& bd=zpaqdeflate_bytecode();
-          const std::string& bh=zpaqhs_bytecode();
-          const std::string& bz=zpaqlizard_bytecode();
-          const std::string& bzh=zpaqlizardh_bytecode();
-          const std::string& bb2=zpaqbzip2_bytecode();
-          const std::string& bng=zpaqbz2_bytecode();
-          const std::string& bsy=zpaqsylz_bytecode();
-          const std::string& bs3=zpaqsylz3_bytecode();
-          const std::string& bs4=zpaqsylz4_bytecode();
-          const std::string& bs5=zpaqsylz5_bytecode();
-          const std::string& bzx=zpaqzxc_bytecode();
-          const std::string& bzs=zpaqzstd_bytecode();
-          const std::string& blf=zpaqlzfse_bytecode();
-          const std::string& bl6s=zpaqlz6seq_bytecode();
-          const std::string& bl62=zpaqlz6hc2_bytecode();
-          const std::string& bbr=zpaqbrotli_bytecode();
-          const std::string& bb3=zpaqbzip3_bytecode();
-          const std::string& blh=zpaqlzham_bytecode();
-          const std::string& blh10=zpaqlzham10_bytecode();
-          const std::string& bbs=zpaqbsc_bytecode();
-          const std::string& bbb=zpaqbscb_bytecode();
-          const std::string& bpp=zpaqppmd_bytecode();
-          const std::string& bl6=zpaqlz6_bytecode();
-          const std::string& bu2=zpaquflzma2_bytecode();
-          const std::string& bkz=zpaqkanzi_bytecode();
-          const std::string& bk5=zpaqkanzi5_bytecode();
-          const std::string& bk3=zpaqkanzi3_bytecode();
-          const std::string& bk7=zpaqkanzi7_bytecode();
-          const std::string& bk5b=zpaqkanzi5b_bytecode();
-          const std::string& bk8=zpaqkanzi8_bytecode();
-          const std::string& bk1r=zpaqkanzi1b_bytecode();
-          const std::string& bk3r=zpaqkanzi3b_bytecode();
-          const std::string& bk5r=zpaqkanzi5c_bytecode();
-          const std::string& bk7r=zpaqkanzi7b_bytecode();
-          const std::string& bk8r=zpaqkanzi8b_bytecode();
-          if ((int(bc.size())==hsize && memcmp(&z.header[z.hbegin], bc.data(), hsize)==0)
-           || (int(bl.size())==hsize && memcmp(&z.header[z.hbegin], bl.data(), hsize)==0)
-           || (int(b2.size())==hsize && memcmp(&z.header[z.hbegin], b2.data(), hsize)==0)
-           || (int(bs.size())==hsize && memcmp(&z.header[z.hbegin], bs.data(), hsize)==0)
-           || (int(bv.size())==hsize && memcmp(&z.header[z.hbegin], bv.data(), hsize)==0)
-           || (int(bd.size())==hsize && memcmp(&z.header[z.hbegin], bd.data(), hsize)==0)
-           || (int(bh.size())==hsize && memcmp(&z.header[z.hbegin], bh.data(), hsize)==0)
-           || (int(bz.size())==hsize && memcmp(&z.header[z.hbegin], bz.data(), hsize)==0)
-           || (int(bzh.size())==hsize && memcmp(&z.header[z.hbegin], bzh.data(), hsize)==0)
-           || (int(bb2.size())==hsize && memcmp(&z.header[z.hbegin], bb2.data(), hsize)==0)
-           || (int(bng.size())==hsize && memcmp(&z.header[z.hbegin], bng.data(), hsize)==0)
-           || (int(bsy.size())==hsize && memcmp(&z.header[z.hbegin], bsy.data(), hsize)==0)
-           || (int(bs3.size())==hsize && memcmp(&z.header[z.hbegin], bs3.data(), hsize)==0)
-           || (int(bs4.size())==hsize && memcmp(&z.header[z.hbegin], bs4.data(), hsize)==0)
-           || (int(bs5.size())==hsize && memcmp(&z.header[z.hbegin], bs5.data(), hsize)==0)
-           || (int(bzx.size())==hsize && memcmp(&z.header[z.hbegin], bzx.data(), hsize)==0)
-           || (int(bzs.size())==hsize && memcmp(&z.header[z.hbegin], bzs.data(), hsize)==0)
-           || (int(blf.size())==hsize && memcmp(&z.header[z.hbegin], blf.data(), hsize)==0)
-           || (int(bl6s.size())==hsize && memcmp(&z.header[z.hbegin], bl6s.data(), hsize)==0)
-           || (int(bl62.size())==hsize && memcmp(&z.header[z.hbegin], bl62.data(), hsize)==0)
-           || (int(bbr.size())==hsize && memcmp(&z.header[z.hbegin], bbr.data(), hsize)==0)
-           || (int(bb3.size())==hsize && memcmp(&z.header[z.hbegin], bb3.data(), hsize)==0)
-           || (int(blh10.size())==hsize && memcmp(&z.header[z.hbegin], blh10.data(), hsize)==0)
-           || (int(bbs.size())==hsize && memcmp(&z.header[z.hbegin], bbs.data(), hsize)==0)
-           || (int(bbb.size())==hsize && memcmp(&z.header[z.hbegin], bbb.data(), hsize)==0)
-           || (int(bpp.size())==hsize && memcmp(&z.header[z.hbegin], bpp.data(), hsize)==0)
-           || (int(bl6.size())==hsize && memcmp(&z.header[z.hbegin], bl6.data(), hsize)==0)
-           || (int(bu2.size())==hsize && memcmp(&z.header[z.hbegin], bu2.data(), hsize)==0)
-           || (int(bkz.size())==hsize && memcmp(&z.header[z.hbegin], bkz.data(), hsize)==0)
-           || (int(bk5.size())==hsize && memcmp(&z.header[z.hbegin], bk5.data(), hsize)==0)
-           || (int(bk3.size())==hsize && memcmp(&z.header[z.hbegin], bk3.data(), hsize)==0)
-           || (int(bk7.size())==hsize && memcmp(&z.header[z.hbegin], bk7.data(), hsize)==0)
-           || (int(bk5b.size())==hsize && memcmp(&z.header[z.hbegin], bk5b.data(), hsize)==0)
-           || (int(bk8.size())==hsize && memcmp(&z.header[z.hbegin], bk8.data(), hsize)==0)
-           || (int(bk1r.size())==hsize && memcmp(&z.header[z.hbegin], bk1r.data(), hsize)==0)
-           || (int(bk3r.size())==hsize && memcmp(&z.header[z.hbegin], bk3r.data(), hsize)==0)
-           || (int(bk5r.size())==hsize && memcmp(&z.header[z.hbegin], bk5r.data(), hsize)==0)
-           || (int(bk7r.size())==hsize && memcmp(&z.header[z.hbegin], bk7r.data(), hsize)==0)
-           || (int(bk8r.size())==hsize && memcmp(&z.header[z.hbegin], bk8r.data(), hsize)==0)
-           || (!extra_bc.empty() && int(extra_bc.size())==hsize && memcmp(&z.header[z.hbegin], extra_bc.data(), hsize)==0)) {
+        if (shortcut || matag) {
+          const char* prog=(const char*)&z.header[z.hbegin];
+          bool nuestro=false;
+          for (size_t k=0; shortcut && !nuestro && k<sizeof(ZS_MA_PROGRAMS)/sizeof(ZS_MA_PROGRAMS[0]); ++k) {
+            const std::string& p=ZS_MA_PROGRAMS[k].programa();
+            nuestro=ZS_MA_PROGRAMS[k].atajo && int(p.size())==hsize && memcmp(prog, p.data(), hsize)==0;
+          }
+          if (nuestro
+           || (shortcut && !extra_bc.empty() && int(extra_bc.size())==hsize && memcmp(prog, extra_bc.data(), hsize)==0)) {
             z.clear();
             state=1;
             break;
           }
-          /// Un bloque con la etiqueta zpaqstd-ma2: cuyo programa mide EXACTAMENTE lo mismo
-          /// que uno de nuestros decodificadores congelados pero difiere en pocos bytes es
-          /// ese decodificador DANADO (el archivo se corrompio justo en el bytecode). Correrlo
-          /// es correr un programa ZPAQL arbitrario, que puede no terminar nunca: el fuzzing
-          /// de pre43 dio 19 cuelgues asi (ppmd, lzh, bzip2, deflate, lz5, lz6, lzma, zstd),
-          /// todos con el dano dentro del programa. Un decodificador realmente distinto (de
-          /// una version futura) no se rechaza: por regla tiene otra identidad y no cae aca
-          /// (ZPAQLZ6 difiere de ZPAQLZ5 en el tamano, ZPAQUFLZMA2 de ZPAQFLZMA2 y ZPAQBZ2 de ZPAQBZIP2 tambien). Si algun dia se deriva uno nuevo de
-          /// uno viejo, que difiera en el tamano o en mas de 32 bytes.
-          {
-            const std::string* conocidos[]={&bc,&bl,&b2,&bs,&bv,&bd,&bh,&bz,&bzh,&bb2,&bng,&bsy,&bs3,&bs4,&bs5,&bzx,&bzs,&blf,&bl6s,&bl62,&bbr,&bb3,&blh,&blh10,&bbs,&bpp,&bl6,&bu2,&bkz,&bk5,&bk3,&bk7,&bk5b,&bk8,&bk1r,&bk3r,&bk5r,&bk7r,&bk8r};
-            for (const std::string* k: conocidos) {
-              if (int(k->size())!=hsize) continue;
-              int dif=0;
-              for (int j=0; j<hsize && dif<=32; ++j)
-                if (U8(z.header[z.hbegin+j])!=U8((*k)[j])) ++dif;
-              /// dif 0: identico a uno conocido que no tiene atajo nativo (ZPAQLZHAM, el
-              /// del formato alpha de lzh hasta 1.5.1): se corre tal cual.
-              if (dif>0 && dif<=32) error("damaged ZPAQL decoder in a -ma block (the archive is corrupted)");
-            }
-          }
+          /// A damaged copy of one of our decoders is not run: it is any ZPAQL program, and it may never end
+          if (zs_ma_damaged(prog, hsize))
+            error("damaged ZPAQL decoder in a -ma block (the archive is corrupted)");
         }
         hsize=(z.cend-2)+z.hend-z.hbegin;
         z.header[0]=hsize&255;  // header size with empty COMP
@@ -97800,6 +97809,13 @@ int PostProcessor::write(int c) {
           z.passi=0;
           z.passimax=ZPAQL_PASSIINIZIO;
         }
+#if defined(ZPAQLZ4) && defined(ZPAQLZAV)
+        /// not refused (these blocks have no tag, and zpaqfranz writes them too): counted, so it ends
+        if (!indice && lz_quasi_canonico(&z.header[z.hbegin], z.hend-z.hbegin)) {
+          z.passi=0;
+          z.passimax=ZPAQL_PASSIINIZIO;
+        }
+#endif
 #ifdef ZPAQLZ4
         lz4native=lz4_is_canonical(&z.header[z.hbegin], z.hend-z.hbegin) && ::zs_get("lz4")!=NULL; /// zpaq-std: else its ZPAQL runs
 #endif
@@ -107030,6 +107046,15 @@ bool lzav_is_canonical(const U8* i_code, int i_len, int* o_fmt)
 		if (o_fmt) *o_fmt=4;
 		return true;
 	}
+	return false;
+}
+bool lz_quasi_canonico(const U8* i_code, int i_len)
+{
+	static const std::string noti[3]= {lz4_canonical_bytes(), lzav_canonical_bytes(), lzav4_canonical_bytes()};
+	for (int k= 0; k<3; k++)
+		if (i_len==(int)noti[k].size() && memcmp(i_code, noti[k].data(), (size_t)i_len)!=0
+			&& zs_program_equal((const char*)i_code, noti[k].data(), i_len)>=i_len-32)
+			return true;
 	return false;
 }
 /*
@@ -206364,6 +206389,7 @@ ThreadReturn decompressThread(void *arg)
 					/// Bloques propios con decodificador ZPAQL: el atajo nativo solo se
 					/// permite aca, con la etiqueta a la vista (ver PostProcessor::shortcut).
 					d.setNativeShortcut(zs_native_ok(cs));
+					d.setMaTag(cs.find("zpaqstd-ma2:")!=std::string::npos);
 					/// -mae / -mat: "zpaqstd-ma<e|t>:<file>:<codec>:<level>:<original>:<$1>:<$2>:<zpaql>".
 					/// The plugin decodes natively only if the block's program is the very one
 					/// it gives (or ZPAQEXTNONE when it gives none): else the block's ZPAQL runs.

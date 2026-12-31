@@ -539,6 +539,7 @@ static void leggi_blocchi(libzpaq::Reader *i_in, libzpaq::Writer *i_out, letto &
 			std::string tag;
 			int64_t orig= 0;
 			const nativo *nat= (nativo_etichetta(c, tag, orig) && zs_native_ok(c)) ? nativo_di(tag) : NULL;
+			d.setMaTag(c.find("zpaqstd-ma2:") != std::string::npos);
 			if (nat == NULL)
 			{
 				/// a block of zpaq, or a -ma one by its own ZPAQL program, as any zpaq does it
