@@ -203233,7 +203233,7 @@ int Jidac::loadparameters(int argc, const char** argv)
 #ifdef HWSHA2
 		if (ihavehw())
 		{
-			if (flagverbose)
+			if (flagverbose && (!flagstdout)) /// stdout carries the data: with x -stdout this line was one of them
 				myprintf("00550: DETECTED SHA1/2 HW INSTRUCTIONS\n");
 			flaghw=true;
 		}
@@ -219539,13 +219539,14 @@ struct ExtractJob
 	/// x does not (it is faster, and its files are as they were)
 	bool			controllablocchi;
 	int				anomalie;	   // the blocks with something not right (under mutex)
+	int64_t			stdoutscritti; // issue 396: x -stdout, the bytes gone to stdout
 	ExtractJob(Jidac &j) : chunk(0), job(0), jd(j), outf(FPNULL), lastdt(j.dt.end()),
 						   maxMemory(0), total_size(0), total_done(0), last_write(0),
 						   hugefile(false), huge_zeri(0), huge_buchi(0), huge_errore(false),
 						   fillimplicito(true), vhdsparse(false),
 						   windowed(false), window_start(0), window_size(0), zipbase(0),
 						   ram_libera(0), ram_budget(0), ram_inuso(0), ram_attivi(0), ram_maxattivi(0), ram_atteso(false), ram_solo(false),
-						   cruscotto(false), finiti(0), fine_ms(0), controllablocchi(false), anomalie(0)
+						   cruscotto(false), finiti(0), fine_ms(0), controllablocchi(false), anomalie(0), stdoutscritti(0)
 	{
 		init_mutex(mutex);
 		init_mutex(write_mutex);
@@ -221510,7 +221511,9 @@ ThreadReturn decompressThread(void *arg)
 							if (p->second.pramfile!=NULL)
 								(*p->second.pramfile).ramwrite(offset,(char*)out.c_str()+q,usize);
 				*/
-				if (!job.jd.flagtest && (nz < q + usize || j + 1 == ptr.size()))
+				/// zpaqfranz 67.1, issue 396: stdout only goes forward, there is no seek over the zeros: they are written.
+				/// They were not, and what came after them went out too early (rc 0)
+				if (!job.jd.flagtest && (flagstdout || nz < q + usize || j + 1 == ptr.size()))
 				{
 					/// with -zero do not write
 					if (flagzero)
@@ -221635,8 +221638,19 @@ ThreadReturn decompressThread(void *arg)
 										release(job.mutex);
 									}
 								}
-								else
-									fwrite(out.c_str() + q, 1, usize, stdout);
+								else if (fwrite(out.c_str() + q, 1, usize, stdout) == usize)
+									job.stdoutscritti+= usize;
+								else /// zpaqfranz 67.1, issue 396: nobody looked at it (a full disk, the other side of the pipe closed)
+								{
+									const string perche= strerror(errno);
+									lock(job.mutex);
+									color_red();
+									myprintf("10268! -stdout: cannot write %s bytes at %s (%s): the data are NOT whole <<%Z>>\n", migliaia(usize), migliaia2(offset), perche.c_str(), job.lastdt->first.c_str());
+									color_restore();
+									job.huge_errore= true;
+									job.nonscritti.insert(job.lastdt->first);
+									release(job.mutex);
+								}
 							}
 						}
 					}
@@ -254370,6 +254384,19 @@ void Jidac::filelist_pointer(WriterPair &i_wp, unsigned i_blocknumber, int64_t i
 	libzpaq::compressBlock(&is, &i_wp, "1", ("jDC" + itos(date) + "i" + itos(i_blocknumber, 10)).c_str(), "jDC\x01");
 }
 
+/*
+	zpaqfranz 67.1z: do the fragments of a file only go forward in the archive? compressfraglist counts the runs of three or
+	more, a fragment alone is not a run: a new piece, a long one of a file stored before, a new piece was "one run", in order.
+	x -stdout gave it to the engine that writes block after block, and out went the old piece first: the right size, the wrong
+	bytes, exit code 0
+*/
+static bool ptr_inavanti(const vector<unsigned> &ptr)
+{
+	for (size_t i= 1; i < ptr.size(); i++)
+		if (ptr[i] < ptr[i - 1])
+			return false;
+	return true;
+}
 /// End of a journaling version: data (c block jump) with no fragment table, or fragment
 /// tables with no index, means that some blocks are missing. Returns 0 (nothing), 1 (data
 /// without fragment tables), 2 (fragment tables without index)
@@ -255855,7 +255882,7 @@ int64_t Jidac::read_archive(callback_function i_advance, const char *arc, int *e
 										if (flagstdout)
 										{
 											int fragchunks= compressfraglist(dtr.ptr, flagdebug);
-											if (fragchunks <= 1)
+											if ((fragchunks <= 1) && ptr_inavanti(dtr.ptr))
 											{
 												dtr.isordered= true;
 												if (flagverbose || flagdebug)
@@ -256316,7 +256343,7 @@ int64_t Jidac::read_archive(callback_function i_advance, const char *arc, int *e
 				if (areordered)
 					myprintf("02995: AVAILABLE -stdout      %9s\n", migliaia(areordered));
 				if (aredisordered)
-					myprintf("02996: CANNOT    -stdout      %9s\n", migliaia(aredisordered));
+					myprintf("02996: SLOWER    -stdout      %9s\n", migliaia(aredisordered));
 			}
 			if (utf8names)
 			{
@@ -271169,8 +271196,7 @@ int Jidac::extract()
 	{
 		if (total_files != 1)
 		{
-			if (flagdebug)
-				myprintf("00917! With -stdout only ONE file can be choosed\n");
+			myprintf("00917! With -stdout only ONE file can be chosen (here %s)\n", migliaia((int64_t)total_files));
 			return 2;
 		}
 		if (flagdebug)
@@ -271488,6 +271514,21 @@ int Jidac::extract()
 		g_progressoscritto= false;
 	if (job.ram_atteso)
 		myprintf("03666: RAM: at most %d blocks decompressed at the same time (%d threads)\n", job.ram_maxattivi, howmanythreads);
+	/// zpaqfranz 67.1, issue 396: the last bytes are in the buffer of stdio, and then the count: all of the file, not a byte less
+	if (flagstdout && (!flagtest) && (!flagzero))
+	{
+		const bool svuotato= (fflush(stdout) == 0);
+		if ((!svuotato) || (job.stdoutscritti != job.total_size))
+		{
+			color_red();
+			if (job.stdoutscritti != job.total_size)
+				myprintf("10269! -stdout: %s bytes written, they had to be %s: the data are NOT whole\n", migliaia(job.stdoutscritti), migliaia2(job.total_size));
+			else
+				myprintf("10270! -stdout: cannot write the last bytes: the data are NOT whole (is the disk full?)\n");
+			color_restore();
+			errors= 2;
+		}
+	}
 #ifndef ANCIENT
 	/// a write that did not go through is an error (not a "strange thing" at the very end)
 	if (job.huge_errore)
