@@ -203,7 +203,7 @@ end;
 
 procedure Usage(code: Integer);
 begin
-  Writeln('pza ', PZA_VERSION, ' - lossless recompression of deflate streams (gzip, zip, zlib)');
+  Writeln('pza ', PZA_VERSION, ' - lossless recompression of deflate streams (zip, gzip, zlib, PDF, SWF)');
   Writeln;
   Writeln('usage: pza a [options] FILE...      compress: NAME -> NAME.pza');
   Writeln('       pza x [options] FILE...      extract:  NAME.pza -> NAME');

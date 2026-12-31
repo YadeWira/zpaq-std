@@ -1,6 +1,6 @@
 # POA: the zpaq-std plugin, codec `poa1`
 
-POA (https://github.com/YadeWira/POA), commit `fb67780` (tag `v0.8.1`). Only the
+POA (https://github.com/YadeWira/POA), commit `e7028a8` (tag `v0.8.2`). Only the
 sources the plugin is built from, made by `tools/zpaqstd_tarball.sh`. MIT
 (`LICENSE`); `NOTICE` has the third-party notes (libopus's range coder and
 CELT/SILK tables, libtheora's and libspeex's stream layouts, libvorbis's

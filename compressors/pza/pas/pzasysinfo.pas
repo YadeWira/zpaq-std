@@ -21,7 +21,7 @@ type
   TCpuPath = (cpPlain);
 
 const
-  PZA_VERSION = '0.3.0';
+  PZA_VERSION = '0.4.0';
   CPU_PATH_NAMES: array[TCpuPath] of string = ('plain');
   ISSUES_URL = 'https://github.com/YadeWira/PZA/issues';
 

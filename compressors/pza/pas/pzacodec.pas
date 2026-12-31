@@ -16,7 +16,10 @@
     - zip: the local headers from the start of the file, entries of method
       8 (deflate), with or without a data descriptor, zip64 sizes; past a
       header that does not fit, the next local header's signature;
-    - a zlib stream at the start of the file (a bare .zlib, a git object).
+    - a zlib stream at the start of the file (a bare .zlib, a git object);
+    - PDF: a zlib stream after each "stream" keyword (FlateDecode; the
+      dictionaries are not read: any other filter's bytes are not one);
+    - SWF: the zlib stream of a compressed one (CWS).
 
   The payload (codec version 1, or 2 when it has images):
     byte     codec version (CODEC_VERSION)
@@ -96,6 +99,7 @@ type
     RawBytes: QWord;             { kept as they are }
     Images: SizeInt;             { taken out of the streams' and the raw bytes }
     ImageBytes, ImageStreams: QWord;   { their size, and coded }
+    Pdf: Boolean;                { the streams are a PDF's }
   end;
 
 const
@@ -152,10 +156,18 @@ var
   (pza a --best): every stream searched, no kind-3 hint (pzadefl).
   keepZlib (pza1): only streams TPzaDefl.AsZlib takes are kept, and only
   while the bytes they hold are not more than this in all, so that they are
-  never held in memory either; the rest is raw. -1: every stream, up to
+  never held in memory either; the rest is raw, and so are PDF and SWF
+  files, which pza1 leaves as they are. -1: every stream, up to
   CodecKeep. }
 function CodecSegments(const a: TBytes; out segs: TCodecSegs; out st: TCodecStats; best: Boolean = False;
   keepZlib: SizeInt = -1): Boolean;
+
+{ where a PDF's header ("%PDF-" and a digit) is, in the first KiB (a MacBinary header may come
+  before it); -1: none }
+function PdfHeader(const a: TBytes): SizeInt;
+
+{ whether a file is an SWF compressed with zlib }
+function IsSwfZlib(const a: TBytes): Boolean;
 
 { The most bytes the encoder keeps from the streams of a file of size
   bytes: 256 MiB and 16 times the file, never past 2 GiB. A small file may
@@ -389,6 +401,57 @@ begin
             ((((LongWord(a[p]) shl 8) or a[p + 1]) mod 31) = 0);
 end;
 
+function PdfHeader(const a: TBytes): SizeInt;
+var p: SizeInt;
+begin
+  p := 0;
+  while (p < 1024) and (p + 8 <= Length(a)) do begin
+    if (a[p] = Ord('%')) and (a[p + 1] = Ord('P')) and (a[p + 2] = Ord('D')) and (a[p + 3] = Ord('F')) and
+       (a[p + 4] = Ord('-')) and (a[p + 5] in [Ord('0')..Ord('9')]) then Exit(p);
+    Inc(p);
+  end;
+  Result := -1;
+end;
+
+function IsSwfZlib(const a: TBytes): Boolean;
+begin
+  Result := (Length(a) >= 10) and (a[0] = Ord('C')) and (a[1] = Ord('W')) and (a[2] = Ord('S')) and IsZlibHeader(a, 8);
+end;
+
+function KeyAt(const a: TBytes; p: SizeInt; const key: string): Boolean;
+var k: Integer;
+begin
+  Result := False;
+  if p + Length(key) > Length(a) then Exit;
+  for k := 1 to Length(key) do
+    if a[p + k - 1] <> Ord(key[k]) then Exit;
+  Result := True;
+end;
+
+{ a PDF's streams: after the keyword and its end of line (CR LF or LF; some
+  write a CR alone), up to the next "endstream": so a damaged stream does
+  not run on into the ones after it. "endstream" is a "stream" too, with no
+  zlib header after it. }
+procedure ScanPdf(var b: TBuilder; p: SizeInt);
+var len, q, stop: SizeInt;
+begin
+  len := Length(b.a);
+  stop := p;                     { the next "endstream" from the last one looked for }
+  while p + 9 <= len do begin
+    if (b.a[p] <> Ord('s')) or not KeyAt(b.a, p, 'stream') then begin Inc(p); Continue; end;
+    q := p + 6;
+    if b.a[q] = 13 then Inc(q);
+    if b.a[q] = 10 then Inc(q);
+    p := p + 6;
+    if (q = p) or not IsZlibHeader(b.a, q) then Continue;
+    if stop < q then begin
+      stop := q;
+      while (stop < len) and ((b.a[stop] <> Ord('e')) or not KeyAt(b.a, stop, 'endstream')) do Inc(stop);
+    end;
+    p := q + b.TryAt(q, stop - q, sfZlib);
+  end;
+end;
+
 { ---- varints and the payload ---- }
 
 type
@@ -446,7 +509,14 @@ begin
   try
     if (Length(a) >= 18) and (a[0] = $1F) and (a[1] = $8B) then ScanGzip(bd, 0)
     else if Sig(a, 0, 3, 4) then ScanZip(bd, 0)
-    else if IsZlibHeader(a, 0) then bd.TryAt(0, Length(a), sfZlib);
+    else if IsZlibHeader(a, 0) and (bd.TryAt(0, Length(a), sfZlib) > 0) then
+    else if not bd.zlibOnly then begin
+      if IsSwfZlib(a) then bd.TryAt(8, Length(a) - 8, sfZlib)
+      else if PdfHeader(a) >= 0 then begin
+        ScanPdf(bd, PdfHeader(a));
+        bd.st.Pdf := bd.st.Streams > 0;
+      end;
+    end;
     bd.Finish;
   finally
     bd.defl.Free;
@@ -484,12 +554,14 @@ begin
   if Length(blks[i]) <> lens[i] then raise EZpaq.Create('damaged: a zpaq block shorter than its declared size');
 end;
 
-function CodecEncode(const a: TBytes; out payload: TBytes; out st: TCodecStats;
-  level: Integer): Boolean;
+{ CodecEncode, once. keepZlib: CodecSegments'. table: the payload's bytes
+  before the images and the data }
+function EncodeOnce(const a: TBytes; out payload: TBytes; out st: TCodecStats;
+  level: Integer; keepZlib: SizeInt; out table: SizeInt): Boolean;
 var segs: TCodecSegs; o, dt: TOut; i, nb, at, bsize: SizeInt; blk: TBytes; bs: TBlocks; plens, ends: array of SizeInt; imgs: TImageRecs;
 begin
-  payload := nil;
-  CodecSegments(a, segs, st, level = ZLEVEL_BEST);
+  payload := nil; table := 0;
+  CodecSegments(a, segs, st, level = ZLEVEL_BEST, keepZlib);
   if Length(a) = 0 then Exit(False);
   o := Default(TOut);
   { the data in one piece, of its exact length; each stream's own copy goes
@@ -540,6 +612,7 @@ begin
         o.Bytes(recipe, 0, Length(recipe));
       end;
     end;
+  table := o.n;
   if imgs <> nil then begin
     st.Images := Length(imgs);
     o.VarInt(Length(imgs));
@@ -589,6 +662,22 @@ begin
   SetLength(o.b, o.n);
   payload := o.b;
   Result := True;
+end;
+
+{ A PDF may hold thousands of tiny streams, much alike: each costs some 15
+  bytes of the table, which no model sees, and its bytes as they are may
+  cost less. When the table is more than an eighth of the payload, the file
+  is coded with none opened too, and the smaller is kept. }
+function CodecEncode(const a: TBytes; out payload: TBytes; out st: TCodecStats;
+  level: Integer): Boolean;
+var closed: TBytes; st2: TCodecStats; table, t2: SizeInt;
+begin
+  Result := EncodeOnce(a, payload, st, level, -1, table);
+  if Result and st.Pdf and (table > Length(payload) div 8) and EncodeOnce(a, closed, st2, level, 0, t2) and
+     (Length(closed) < Length(payload)) then begin
+    payload := closed;
+    st := st2;
+  end;
 end;
 
 type

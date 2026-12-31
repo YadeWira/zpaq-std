@@ -646,7 +646,7 @@ PJASRC := $(wildcard compressors/pja/pas/*.pas compressors/pja/pas/*.inc compres
 plugins/codecs/pja$(PLUGEXT): $(PJASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pja
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pja/pas/build_c.sh plugins/fpc-pja $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PJA_COMMIT=227c84a $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
+	PJA_COMMIT=888e108 $(FPC) -O3 -dPJA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pja/pas -Ficompressors/pja/pas \
 	  -Fucompressors/pja/pas/plugin -Ficompressors/pja/pas/plugin -FUplugins/fpc-pja -Foplugins/fpc-pja -oplugins/fpc-pja/pja$(PLUGEXT) compressors/pja/pas/plugin/pja_zpaqstd.pas
 	mv -f plugins/fpc-pja/pja$(PLUGEXT) $@
 
@@ -678,7 +678,7 @@ plugins/codecs/poa$(PLUGEXT): $(POASRC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/ppa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/vendor/pja/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/poa/pas/build_c.sh plugins/fpc-poa $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	POA_COMMIT=fb67780 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
+	POA_COMMIT=e7028a8 $(FPC) -O3 -dPOA_FAST -dPJA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/poa/pas -Ficompressors/poa/pas \
 	  -Fucompressors/poa/pas/plugin -Ficompressors/poa/pas/plugin -Fucompressors/poa/vendor/pja/pas -Ficompressors/poa/vendor/pja/pas \
 	  -Fucompressors/poa/vendor/ppa/pas -Ficompressors/poa/vendor/ppa/pas \
 	  -FUplugins/fpc-poa -Foplugins/fpc-poa -oplugins/fpc-poa/poa$(PLUGEXT) compressors/poa/pas/plugin/poa_zpaqstd.pas
@@ -709,7 +709,7 @@ PZASRC := $(wildcard compressors/pza/pas/*.pas compressors/pza/pas/*.inc compres
 plugins/codecs/pza$(PLUGEXT): $(PZASRC)
 	@mkdir -p plugins/codecs plugins/fpc-pza
 	CC="$(SYLZC_CC) $(filter -m32,$(CFLAGS))" sh compressors/pza/pas/build_c.sh plugins/fpc-pza $(if $(filter -Cg,$(FPCTARGET)),-fPIC)
-	PZA_COMMIT=50dc8e2 $(FPC) -O3 -dPZA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pza/pas -Ficompressors/pza/pas \
+	PZA_COMMIT=7cf1db3 $(FPC) -O3 -dPZA_FAST -dPPA_FAST -XX -Xs -vewn $(FPCTARGET) $(FPCUNITS) -Fucompressors/pza/pas -Ficompressors/pza/pas \
 	  -Fucompressors/pza/pas/plugin -Ficompressors/pza/pas/plugin -Fucompressors/pza/vendor/ppa/pas -Ficompressors/pza/vendor/ppa/pas -Fucompressors/pza/vendor/pja/pas \
 	  -FUplugins/fpc-pza -Foplugins/fpc-pza -oplugins/fpc-pza/pza$(PLUGEXT) compressors/pza/pas/plugin/pza_zpaqstd.pas
 	mv -f plugins/fpc-pza/pza$(PLUGEXT) $@

@@ -1,45 +1,5 @@
-POA 0.8.1 (tag v0.8.1, commit fb67780), https://github.com/YadeWira/POA, from the vendor tarball
-poa-v0.8.1-zpaqstd.tar.gz of its release (sha256
-47af8a49250b546df546ad34f4a74af4547da5ca3a0607cb533709107ec7a31c), copied unmodified (SHA256SUMS).
-In zpaq-std 2.27.1. poa1's stream and ZPAQL are 0.7.2's; a thread that enters the plugin with no memory left for its
-variables gets an error too (it could end the program). 0.8.0's FMOD ADPCM is in POA's library, not in the plugin.
-
-What follows is the note of 0.7.2:
-
-POA 0.7.2 (tag v0.7.2, commit c5d2ed1), https://github.com/YadeWira/POA, from the vendor tarball
-poa-v0.7.2-zpaqstd.tar.gz of its release (sha256
-8dca46db18495eff38844fae6d555b65c19d138ec653784fcbc50752f0bda16d), copied unmodified (SHA256SUMS).
-In zpaq-std 2.27.0. poa1's stream and ZPAQL are 0.6.1's; the plugin returns an error when there is no memory left. On x86 of 32 bits it needs SSE2.
-
-What follows is the note of 0.6.1:
-
-POA 0.6.1 (tag v0.6.1, commit 2f658a2), https://github.com/YadeWira/POA, from the vendor tarball
-poa-v0.6.1-zpaqstd.tar.gz of its release (sha256
-869a2fe3fa48315975a94a717eb4e8967bf4f3863c0708ac7ec112be01d2e706), copied unmodified (SHA256SUMS).
-In zpaq-std 2.26.1. poa1's stream and ZPAQL are 0.6.0's; the release is about speed.
-
-What follows is the note of 0.6.0:
-
-POA 0.6.0 (tag v0.6.0, commit 186d70c), https://github.com/YadeWira/POA, from the vendor tarball
-poa-v0.6.0-zpaqstd.tar.gz of its release (sha256
-c670532034bd4f6c24d30d0e5399de874134dbeaed3207db7e7aba8f6718c616), copied unmodified (SHA256SUMS).
-In zpaq-std 2.26.0. poa1's stream and ZPAQL are 0.4.0's. 0.5.0 compresses faster and refuses a Speex or damaged
-stream without an internal error; 0.6.0's FLAC is in POA's command and library, not in the plugin. It has a C part
-of its own now (pas/poacore.c, built by pas/build_c.sh).
-
-What follows is the note of 0.4.0:
-
-POA 0.4.0 (tag v0.4.0, commit a36dfe4), https://github.com/YadeWira/POA,
-from the vendor tarball poa-v0.4.0-zpaqstd.tar.gz of its release (sha256
-e9e6db6a24eaccd07c78151d7f456fdf0fb972facd0940ab6b141c85b19ef85a), copied unmodified
-(SHA256SUMS lists each file). One codec, poa1: Ogg files with Vorbis audio (every stream
-Vorbis or one POA keeps as bytes: Skeleton, Kate, unknown; no Opus, FLAC, Speex or Theora),
-each Vorbis packet coded with POA's model; its ZPAQL decoder (pas/plugin/poa1zpaql.inc,
-33,114 bytes, comp 0 0 $3 $4 0 from the query) lets any zpaq extract its blocks without the
-plugin, slowly (about 66 KB/s with zpaq 7.15's JIT), so a group of its files is kept to 4 MiB.
-poa1 is frozen from this release: its stream, what it takes and its ZPAQL.
-Free Pascal and C: by the project's rule, built only as a plugin (codecs/poa.dll or poa.so,
-in the extra-codecs download), never linked into zpaq-std itself. vendor/ carries POA's own
-copies of PJA and PPA (for cover art), which poa1 never calls.
-In zpaq-std since 2.25.0, experimental.
-Do not patch these files here: send changes to the POA repository.
+POA 0.8.2 (tag v0.8.2, commit e7028a8), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.8.2-zpaqstd.tar.gz of its release (sha256
+5462890acd96ea929d555fb2fb9ad4aab2df4b94ae6a0514e72c24776d9f7de5), copied unmodified (SHA256SUMS).
+In zpaq-std 2.28.0. poa1's stream and ZPAQL are 0.8.1's; the pictures inside the comments are handled better, and the
+memory of the big blocks goes back to the system earlier.

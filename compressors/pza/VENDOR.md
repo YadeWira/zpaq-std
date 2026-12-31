@@ -1,6 +1,6 @@
 # PZA: the zpaq-std plugin, codec `pza1`
 
-PZA (https://github.com/YadeWira/PZA), commit `50dc8e2` (tag `v0.3.0`). Only the
+PZA (https://github.com/YadeWira/PZA), commit `7cf1db3` (tag `v0.4.0`). Only the
 sources the plugin is built from, made by `tools/zpaqstd_tarball.sh`. MIT
 (`LICENSE`); `NOTICE` has the third-party notes (PPA's deflate engine, MIT,
 same author, with libdeflate's, zopfli's and zlib-ng's compressors; libzpaq,
@@ -52,7 +52,7 @@ FPC="ppc386 -n -Fu<rtl>" CC="gcc -m32" sh pas/plugin/build.sh out       # out/pz
 FPC="ppca64 -n -Fu<rtl>" CC=aarch64-linux-gnu-gcc sh pas/plugin/build.sh out      # out/pza.so, arm64
 ```
 
-`FPC` may carry its own options (units, `-n`). `PZA_COMMIT=50dc8e2` puts
+`FPC` may carry its own options (units, `-n`). `PZA_COMMIT=7cf1db3` puts
 the commit in the codec's card (outside PZA's repository git cannot tell).
 zpaq-std loads `codecs/pza.so` (`codecs\pza.dll`) next to its binary.
 

@@ -69,7 +69,7 @@ BUNDLED = [
     ('sylz and sylzec', 'syc v1.0.0', 'MIT', 'Yade Bravo (YadeWira)', ['compressors/sylz/LICENSE'],
      'Free Pascal, built only as plugins (both in codecs/sylz.dll or sylz.so): in the\n'
      'extra-codecs and plugins downloads, not in the full program.'),
-    ('PJA', '0.9.25', 'MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)', 'Yade Bravo (YadeWira)',
+    ('PJA', '0.9.26', 'MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)', 'Yade Bravo (YadeWira)',
      ['compressors/pja/LICENSE', 'compressors/pja/NOTICE'],
      'The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),\n'
      'pja2k (JPEG 2000). Free Pascal and C, built only as a plugin\n'
@@ -84,8 +84,9 @@ BUNDLED = [
      'the full program. NOTICE has the third-party notes (zlib; its own copies of PJA in vendor/pja, for\n'
      'ppa2\'s JPEG, and of libdeflate\'s, zlib-ng\'s and zopfli\'s deflate in vendor/libdeflate,\n'
      'vendor/zlib-ng and vendor/zopfli, which ppa1 and ppa2 never call).'),
-    ('POA', '0.8.1', 'MIT; libopus\'s range coder and CELT/SILK tables, libtheora\'s and libspeex\'s stream layouts and libvorbis\'s setup headers (BSD); copies of PJA and PPA (MIT)', 'Yade Bravo (YadeWira)',
-     ['compressors/poa/LICENSE', 'compressors/poa/NOTICE'] + sorted('compressors/poa/doc/' + f for f in __import__('os').listdir('compressors/poa/doc') if f.endswith('COPYING')),
+    ('POA', '0.8.2', 'MIT; libopus\'s range coder and CELT/SILK tables, libtheora\'s and libspeex\'s stream layouts and libvorbis\'s setup headers (BSD); copies of PJA and PPA (MIT), with PPA\'s libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
+     ['compressors/poa/LICENSE', 'compressors/poa/NOTICE'] + ['compressors/poa/vendor/ppa/' + f for f in (
+      'vendor/libdeflate/COPYING', 'vendor/zlib-ng/LICENSE.md', 'vendor/zopfli/COPYING', 'vendor/zopfli/CONTRIBUTORS')] + sorted('compressors/poa/doc/' + f for f in __import__('os').listdir('compressors/poa/doc') if f.endswith('COPYING')),
      'The -sa codec poa1 (Ogg with Vorbis audio), experimental. Free Pascal and C, built only as a plugin\n'
      '(codecs/poa.dll or poa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. NOTICE has the third-party notes (BSD licences in doc/; its own copies of PJA and PPA in\n'
@@ -96,7 +97,7 @@ BUNDLED = [
      'The -sa codec pmpa1 (MPEG audio: MP1, MP2, MP3). Free Pascal and C, built only as a plugin\n'
      '(codecs/pmpa.dll or pmpa.so): it is in the extra-codecs and plugins downloads, not in\n'
      'the full program. Its copies of PPA and PJA in vendor/ are for cover art, which pmpa1 never calls.'),
-    ('PZA', '0.3.0', 'MIT; a port of parts of libzpaq (public domain); copies of PPA\'s deflate engine and of a unit of PJA (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
+    ('PZA', '0.4.0', 'MIT; a port of parts of libzpaq (public domain); copies of PPA\'s deflate engine and of a unit of PJA (MIT), with libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)', 'Yade Bravo (YadeWira)',
      ['compressors/pza/LICENSE', 'compressors/pza/NOTICE', 'compressors/pza/vendor/pja/LICENSE'] + ['compressors/pza/vendor/ppa/' + f for f in (
       'NOTICE', 'vendor/libdeflate/COPYING', 'vendor/zlib-ng/LICENSE.md', 'vendor/zopfli/COPYING', 'vendor/zopfli/CONTRIBUTORS')],
      'The -sa codec pza1 (the deflate of zip, gzip and zlib files), experimental, only with -sa:pza. Free Pascal\n'

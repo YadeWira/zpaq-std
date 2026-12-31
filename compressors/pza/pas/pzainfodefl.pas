@@ -1,5 +1,5 @@
-{ The info provider (pzainfo) of the files PZA looks into: zip, gzip and a
-  bare zlib stream. It names the container and counts what it holds, with
+{ The info provider (pzainfo) of the files PZA looks into: zip, gzip, a
+  bare zlib stream, PDF and SWF. It names the container and counts what it holds, with
   no contents and no names: a zip's entries by method (from its central
   directory), a gzip's first header's fields (present or not). Which
   streams PZA takes is DescribeAction's (it runs the codec). }
@@ -11,7 +11,7 @@ unit pzainfodefl;
 
 interface
 
-uses SysUtils, pzainfo;
+uses SysUtils, pzainfo, pzacodec;
 
 function ProbeDefl(const d: TBytes): Boolean;
 procedure DescribeDefl(const d: TBytes; n: TInfoNode);
@@ -47,7 +47,7 @@ end;
 
 function ProbeDefl(const d: TBytes): Boolean;
 begin
-  Result := IsGzip(d) or IsZip(d) or IsZlib(d);
+  Result := IsGzip(d) or IsZip(d) or IsZlib(d) or IsSwfZlib(d) or (PdfHeader(d) >= 0);
 end;
 
 function MethodName(m: LongWord): string;
@@ -122,17 +122,35 @@ begin
   c.Num('os', d[9]);
 end;
 
+{ the header's version: digits and a point, nothing else of the file's }
+procedure DescribePdf(const d: TBytes; c: TInfoNode);
+var p: SizeInt; s: string;
+begin
+  p := PdfHeader(d) + 5;
+  s := '';
+  while (p < Length(d)) and (Length(s) < 4) and (Chr(d[p]) in ['0'..'9', '.']) do begin
+    s := s + Chr(d[p]);
+    Inc(p);
+  end;
+  c.Str('version', s);
+  c.Num('header_at', PdfHeader(d));
+end;
+
 procedure DescribeDefl(const d: TBytes; n: TInfoNode);
 var c: TInfoNode;
 begin
   if IsGzip(d) then n.Str('format', 'gzip')
   else if IsZip(d) then n.Str('format', 'zip')
-  else n.Str('format', 'zlib');
+  else if IsZlib(d) then n.Str('format', 'zlib')
+  else if IsSwfZlib(d) then n.Str('format', 'swf')
+  else n.Str('format', 'pdf');
   n.Num('size', Length(d));
   c := n.Obj('container');
   if IsGzip(d) then DescribeGzip(d, c)
   else if IsZip(d) then DescribeZip(d, c)
-  else begin
+  else if not IsZlib(d) then begin
+    if IsSwfZlib(d) then c.Num('version', d[3]) else DescribePdf(d, c);
+  end else begin
     c.Num('window_log2', (d[0] shr 4) + 8);
     c.Num('level_hint', d[1] shr 6);
   end;
