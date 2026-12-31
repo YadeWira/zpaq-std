@@ -3,7 +3,7 @@
 **zpaqfranz 67.1: what cannot be read is not marked as deleted; `repack` changes hashes and saves the good part of a damaged archive; long names on Windows**
 
 - **zpaqfranz 67.1** (from 66.7: 66.8 and 67.1), its open source merged:
-  - **`a` no longer marks as deleted what it cannot read:** a denied folder, a disk or a NAS that is not there.
+  - **`a` no longer marks as deleted what it cannot read:** a denied folder and, on Windows, a drive letter that is not there or a share that does not answer. A folder that does not exist still counts as deleted: on Linux, that is also a disk that is not mounted.
   - **Long names on Windows:** `-longpath` made again, on shares too; with `-vss` and `q`, files with a path over 250 characters no longer come and go at every run.
   - **`repack`:** `-rehash` (or `-blake3`, `-sha256`...) changes the hashes of the files, and `-force` saves what is good of a damaged archive.
   - **`-to` has one rule:** one `/` between it and the rest of the name, however they are written. **`a dir/ -to copy` now stores `copy/file.txt`; it was `copyfile.txt`.** One file extracted to a folder that is there goes into it (it was an error), and `a -vss` no longer ignores `-to`.
