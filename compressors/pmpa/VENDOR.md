@@ -1,6 +1,6 @@
 # PMPA: the zpaq-std plugin, codec `pmpa1`
 
-PMPA (https://github.com/YadeWira/PMPA), commit `279a613` (tag `v0.9.5`). Only the
+PMPA (https://github.com/YadeWira/PMPA), commit `51090cd` (tag `v0.9.6`). Only the
 sources the plugin is built from, made by `tools/zpaqstd_tarball.sh`. MIT
 (`LICENSE`); `NOTICE` has the third-party notes (PPA and PJA, MIT, same
 author, for cover art, and the deflate libraries PPA brings; PJA's ZPAQL

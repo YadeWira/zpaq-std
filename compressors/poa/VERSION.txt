@@ -1,3 +1,10 @@
+POA 0.8.3 (tag v0.8.3, commit 1fcf4de), https://github.com/YadeWira/POA, from the vendor tarball
+poa-v0.8.3-zpaqstd.tar.gz of its release (sha256
+e26f91a5667ee6ce0f225745d98d25ad397d8ed93e745be64525121793bdcc68), copied unmodified (SHA256SUMS).
+In zpaq-std 2.28.1. poa1's stream and ZPAQL are 0.8.2's; its copy of PJA is 0.9.26.
+
+What follows is the note of 0.8.2:
+
 POA 0.8.2 (tag v0.8.2, commit e7028a8), https://github.com/YadeWira/POA, from the vendor tarball
 poa-v0.8.2-zpaqstd.tar.gz of its release (sha256
 5462890acd96ea929d555fb2fb9ad4aab2df4b94ae6a0514e72c24776d9f7de5), copied unmodified (SHA256SUMS).

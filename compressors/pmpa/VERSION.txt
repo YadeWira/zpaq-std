@@ -1,3 +1,10 @@
+PMPA 0.9.6 (tag v0.9.6, commit 51090cd), https://github.com/YadeWira/PMPA, from the vendor tarball
+pmpa-v0.9.6-zpaqstd.tar.gz of its release (sha256
+2fc3891daacf194b795d9ab564c365ae43f43685f42619d7f80004ad08c0ebc2), copied unmodified (SHA256SUMS).
+In zpaq-std 2.28.1. pmpa1's stream and ZPAQL are 0.9.5's; its copies are PPA 0.9.5 and PJA 0.9.26.
+
+What follows is the note of 0.9.5:
+
 PMPA 0.9.5 (tag v0.9.5, commit 279a613), https://github.com/YadeWira/PMPA, from the vendor tarball
 pmpa-v0.9.5-zpaqstd.tar.gz of its release (sha256
 4f99fbe0f4e92db16c387d75cb17e80cb69eb2379407c31d303de11aef53a629), copied unmodified (SHA256SUMS).

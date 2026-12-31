@@ -51,7 +51,7 @@ unit poaformat;
 
 interface
 
-uses SysUtils, Classes, Math, poathread, poapipe, poaogg, poabits, poacm, poaside, poavorbis, poavbmodel, poaopus, poasilk, poaopmodel, poatheora, poathmodel, poath6, poavb6, poaop6, poaspeex, poasxmodel, poasx6, poaflac, poaflnat, poaflmodel, poaflpred, poafl6, poasysmem, poablake3, poacover, pjacodec, pjav7, pjamodel, ppacodec;
+uses SysUtils, Classes, Math, poathread, poapipe, poaogg, poabits, poacm, poaside, poavorbis, poavbmodel, poaopus, poasilk, poaopmodel, poatheora, poathmodel, poath6, poavb6, poaop6, poaspeex, poasxmodel, poasx6, poaflac, poaflnat, poaflmodel, poaflpred, poafl6, poasysmem, pjablake3, poablake3, poacover, pjacodec, pjav7, pjamodel, ppacodec;
 
 const
   { the format written, and the oldest one read: format 1 (0.1.0) kept
@@ -213,8 +213,10 @@ type
 
   { Encode may code a file with FLAC with two formats' models, and its covers'
     images are the same in both: what PJA or PPA made of each, by its hash,
-    for the next time }
+    for the next time. And of a native FLAC file, what its first HEAD_BYTES
+    alone come to in format 6, or a little more; 0: not known }
   TCoverMemo = class
+    HeadMost: SizeInt;
     Items: array of record
       Hash: THash16;
       Size: SizeInt;
@@ -280,7 +282,7 @@ type
     constructor Create(size: QWord; aPlugin: Boolean = False);
     destructor Destroy; override;
     procedure CodeStreams;
-    procedure DropModels;
+    procedure DropModels(size: QWord = 0);
     procedure Step;
     procedure CodePacket(k: Integer; var pk: TPacket; idx: SizeInt);
     procedure CodePacketBody(k: Integer; var pk: TPacket; idx: SizeInt);
@@ -449,8 +451,8 @@ begin
 end;
 
 { what only the packets need: before the pages, which take the output's
-  memory }
-procedure TCoder.DropModels;
+  memory; size: the file's }
+procedure TCoder.DropModels(size: QWord);
 var k: SizeInt;
 begin
   FreeAndNil(Tc);
@@ -475,6 +477,8 @@ begin
   FreeAndNil(Om);
   FreeAndNil(Oc);
   FreeAndNil(OcCheck);
+  { Vorbis's is kept for the next file, which only short ones are quicker for }
+  if size >= 1 shl 22 then Vb6Trim(0);
 end;
 
 destructor TCoder.Destroy;
@@ -1502,10 +1506,11 @@ end;
 
 const
   OTHER = 'it decodes to other bytes';
+  HEAD_BYTES = 256 * 1024;      { what the older models are tried on (Encode) }
 
 procedure TCoder.CodeStreams;
 var
-  k, i: SizeInt;
+  k, i, left: SizeInt;
   pk: TPacket;
   total: SizeInt;
   cv, pkSum: QWord;
@@ -1550,6 +1555,16 @@ begin
       Step;
       if Ac.Encoding then pk := Packets.Get(Streams[k].Pk[i]) else pk := nil;
       CodePacket(k, pk, i);
+      { the packets the head has whole, coded there as here (but for the
+        older models, FlM: their tables go by the size); the rest of it, cut
+        short, is bytes. Then an allowance: the counts, larger tables }
+      if Native and (Memo <> nil) and (Length(Packets.A) > HEAD_BYTES) then
+      begin
+        left := HEAD_BYTES - Streams[k].Pk[i].Pos - Streams[k].Pk[i].Len;
+        if left >= 0 then
+          if FlM <> nil then Memo.HeadMost := 0
+          else Memo.HeadMost := Ac.BufPos + left + left div 16 + Ac.BufPos div 256 + 512;
+      end;
       if Check then
       begin
         if not Packets.Same(Streams[k].Pk[i], pk) then raise EPoaFormat.Create(OTHER);
@@ -2034,7 +2049,7 @@ begin
     else cd.Ac.InitDecode(src, first);
     cd.Native := flags = FLAG_NATIVE;
     cd.CodeStreams;
-    cd.DropModels;
+    cd.DropModels(pre);
     if orig = nil then
     begin
       Result := RawBytes(pre);
@@ -2213,7 +2228,7 @@ begin
     { the header in front, so that this is the .poa }
     cd.Ac.InitEncode(Length(a), POA_HEADER);
     cd.CodeStreams;
-    cd.DropModels;
+    cd.DropModels(Length(a));
     dummy := nil;
     dl := 0;
     if not cd.Native then CodePages(cd, a, sc, ps, dummy, dl);
@@ -2278,10 +2293,9 @@ end;
   then. Of a longer one with FLAC, when its start comes out smaller so: a sound
   made of steps or of a few shapes repeated can. }
 function Encode(const a: TBytes; out st: TPoaStats; beside: Boolean; out verified: Boolean): TBytes;
-const
-  SMALL = 256 * 1024;
 var
   other, head: TBytes;
+  old: SizeInt;
   st5: TPoaStats;
   ver5: Boolean;
   memo: TCoverMemo;
@@ -2293,12 +2307,14 @@ begin
     if Result[5] and FLAG_STORED = 0 then
     begin
       if Result[4] < 6 then Exit;
-      if Length(a) > SMALL then
+      if Length(a) > HEAD_BYTES then
       begin
         if st.FlacFrames = 0 then Exit;
-        head := Copy(a, 0, SMALL);
-        if Length(EncodeAs(head, 5, memo, st5, False, ver5)) >=
-          Length(EncodeAs(head, POA_FORMAT, memo, st5, False, ver5)) then Exit;
+        head := Copy(a, 0, HEAD_BYTES);
+        old := Length(EncodeAs(head, 5, memo, st5, False, ver5));
+        { most often there is no doubt; else both are made and compared }
+        if (memo.HeadMost > 0) and (old >= memo.HeadMost) then Exit;
+        if old >= Length(EncodeAs(head, POA_FORMAT, memo, st5, False, ver5)) then Exit;
       end;
     end;
     other := EncodeAs(a, 5, memo, st5, beside, ver5);
@@ -2445,7 +2461,7 @@ begin
     cd.Packets := TPackets.Create;
     cd.Ac.InitDecode(body, 0);
     cd.CodeStreams;
-    cd.DropModels;
+    cd.DropModels(size);
     Result := RawBytes(size);
     cd.Packets.Giving := True;
     CodePages(cd, nil, sc, ps, Result, outLen);
@@ -2514,6 +2530,8 @@ begin
 end;
 
 initialization
+  { PJA's C, several chunks at once (pjav7 sets it for PJA's own unit) }
+  poablake3.Blake3Chunks := pjablake3.Blake3Chunks;
   { PPA (PNG covers) reads test settings from the environment when it
     starts (PPA_TEST_BAND_BYTES, PPA_TEST_MODEL...): they change the bytes
     it writes, and PPA_TEST_BAND_BYTES makes streams others cannot read.
