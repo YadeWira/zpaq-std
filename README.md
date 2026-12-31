@@ -1,6 +1,6 @@
 # zpaq-std
 
-**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 66.7.**
+**A fork by [YadeWira](https://github.com/YadeWira), based on `fcorbelli/zpaqfranz` 67.1.**
 
 A deduplicated, multi-version archiver (originally [zpaq](http://mattmahoney.net/dc/zpaq.html) by Matt Mahoney, most of the code via Franco Corbelli's `zpaqfranz`), with **23 bundled compression libraries** you pick per archive (`-ma`), lossless recompression of **JPEG, JPEG 2000, PNG, Ogg Vorbis and MP3** (`-sa`), and **no system dependencies**.
 
@@ -95,7 +95,7 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 
 | Switch | Plugin | Takes |
 |---|---|---|
-| `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.25 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
+| `-sa:pja` | [PJA](https://github.com/YadeWira/PJA) 0.9.26 | JPEG (also MPO, Ultra HDR, arithmetic-coded), lossless JPEG, JPEG-LS, JPEG 2000 |
 | `-sa:ppa` | [PPA](https://github.com/YadeWira/PPA) 0.9.4 | PNG, APNG, MNG, JNG |
 | `-sa:pmpa` | [PMPA](https://github.com/YadeWira/PMPA) 0.9.5 | MP1, MP2, MP3 |
 
@@ -103,8 +103,8 @@ zpaq-std a photos.zpaq /photos -sa:pja -ma:zstd      # only PJA's; the rest with
 
 | Switch | Plugin | Takes |
 |---|---|---|
-| `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.8.1 | Ogg Vorbis |
-| `-sa:pza` | [PZA](https://github.com/YadeWira/PZA) 0.3.0 | zip (docx, jar, apk...), gzip, zlib. Very slow, so `-sa` alone leaves it out |
+| `-sa:poa` | [POA](https://github.com/YadeWira/POA) 0.8.2 | Ogg Vorbis |
+| `-sa:pza` | [PZA](https://github.com/YadeWira/PZA) 0.4.0 | zip (docx, jar, apk...), gzip, zlib. Very slow, so `-sa` alone leaves it out |
 
 For JPEG, `-sa` is about as small as zpaqfranz's `-jpg` (Komla, also in zpaq-std) and
 extracts faster. `scanfiles <folder>` shows which codec would take what. More:

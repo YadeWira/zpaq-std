@@ -1,3 +1,21 @@
+### [2.28.0] - 2026-12-31
+
+**zpaqfranz 67.1: what cannot be read is not marked as deleted; `repack` changes hashes and saves the good part of a damaged archive; long names on Windows**
+
+- **zpaqfranz 67.1** (from 66.7: 66.8 and 67.1), its open source merged:
+  - **`a` no longer marks as deleted what it cannot read:** a denied folder, a disk or a NAS that is not there.
+  - **Long names on Windows:** `-longpath` made again, on shares too; with `-vss` and `q`, files with a path over 250 characters no longer come and go at every run.
+  - **`repack`:** `-rehash` (or `-blake3`, `-sha256`...) changes the hashes of the files, and `-force` saves what is good of a damaged archive.
+  - **`-to`:** one file extracted to a folder that is there goes into it (it was an error); masks work in `-to`; `a -vss -to` uses the `-to`.
+  - **On Linux and macOS, a disk that fills up while extracting is an error;** `x` could leave empty files and say all was well.
+  - **Faster:** `-key` with the CPU's AES instructions; `-ssd` with many small files, except in `a -sa`, where it changes nothing. The archives are the same.
+  - **The progress of `a`, `t` and `x`** moves inside the blocks too, `-m5` included.
+  - **`dir name /s`** finds a file everywhere; **`b -all`** says which cores are fast; **`testbackup`** no longer asks for the password.
+  - **Linux with two processors:** all the cores are used, it was half of them.
+  - Spanish and Portuguese help for the new and changed lines.
+- **`-jitarm` is accepted and not needed:** the JIT for ARM64 of zpaq-std is always on (`-nojit` turns it off).
+- **PJA 0.9.26, POA 0.8.2, PZA 0.4.0** (from 0.9.25, 0.8.1, 0.3.0): two more cases of no memory left are errors in PJA. The same codecs, streams and ZPAQL.
+
 ### [2.27.1] - 2026-12-30
 
 **`x -stdout` gives every byte; the `-sa` plugins hold when the memory runs out; LZ4 1.12.0**
