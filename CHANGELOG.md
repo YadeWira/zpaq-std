@@ -1,7 +1,10 @@
-### [Unreleased]
+### [2.28.1] - 2026-12-31
+
+**A source folder that is not there is not marked as deleted; `-ma:lzh` archives without its plugin are read again**
 
 - **`a` no longer marks as deleted a source folder that is not there** (a disk that is not mounted, whose folder goes away with it): what the archive has of it stays, `a` says so (00741) and ends with 1, as before. With `-ignore` it ends with 0. A single file that is not there is still marked as deleted, and so is what is gone from a folder that is there. **To record that a whole folder was deleted**, add the folder it was in, or leave it there, empty. For the same reason, a disk that is not mounted but leaves its folder there, empty, still counts as deleted.
 - **`-ma:lzh` archives with the plugins download, without `codecs/lzh`:** `x` and `t` said that the archive was damaged (since 1.6.0). It was not: they did not run the decoder that every block carries. Now they do. The full program, zpaq 7.15 and zpaqfranz always read them.
+- **PPA 0.9.5, PMPA 0.9.6, POA 0.8.3** (from 0.9.4, 0.9.5, 0.8.2): two more cases of no memory left are errors in PPA. The same codecs, streams and ZPAQL.
 
 ### [2.28.0] - 2026-12-31
 
