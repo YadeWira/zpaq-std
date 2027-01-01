@@ -8,6 +8,14 @@
 - **fast-lzma2 1.2.2 and ultra-fast-lzma2 1.7.1** (from 1.2.1 and 1.7.0): `a -ma:flzma2` and `-ma:uflzma2` could run for ever on healthy data, when a two byte repeat began just before a block of the dictionary ended (seen in 2.28.1 at level 1; every earlier version has it). The archives already made are fine, and the format is the same.
 - **PJA 0.9.27** (from 0.9.26): a small damaged stream no longer keeps a core busy for seconds. The same codecs, streams and ZPAQL.
 
+#### Checked
+
+- **The archives:** `-m0` to `-m5`, `-m8`, `-m8l`, every `-ma` codec at its first and its default level, and `-sa` on JPEG, PNG, JNG, Ogg, MPEG audio and zip write the same bytes as 2.28.1 on Linux x64. They are read at the same speed.
+- **Damaged decoders:** 1,248 cases on Linux x64: none hangs, none is taken for good. Of 500 other blocks, 40 did not end with 2.28.1. On Windows 7, 120 of them, those 40 included, x64 and x86: the same.
+- **`-ma:flzma2` and `-ma:uflzma2`:** the data that hung 2.28.1 is compressed and comes back.
+- **The battery** on the release's binary, plugins and libraries, Linux x86 and arm64 (emulated), and Windows 7: what 2.28.1 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.28.1] - 2026-12-31
 
 **A source folder that is not there is not marked as deleted; `-ma:lzh` archives without its plugin are read again**
