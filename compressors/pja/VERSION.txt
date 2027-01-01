@@ -1,5 +1,5 @@
-PJA 0.9.26 (tag v0.9.26, commit 888e108), https://github.com/YadeWira/PJA,
-from the vendor tarball pja-0.9.26-zpaqstd.tar.gz (sha256
-428892343254e15a87c9da16c674ca1988b7793014a2cc451df0b05e9b061a82), copied unmodified.
-In zpaq-std 2.28.0. The same 31 codecs, streams and ZPAQL as 0.9.25; two more failures with no memory left and
-several threads (JPEG 2000, the start of a thread) are errors now.
+PJA 0.9.27 (tag v0.9.27, commit 63b2386), https://github.com/YadeWira/PJA,
+from the vendor tarball pja-0.9.27-zpaqstd.tar.gz (sha256
+579eade41ba73b8ab1a050b186254f5f9574ea1601c0e8628395a60405e7683d), copied unmodified.
+In zpaq-std 2.28.2. The same 31 codecs, streams and ZPAQL as 0.9.26; a small damaged stream no longer keeps a
+processor busy for seconds.
