@@ -12,8 +12,8 @@ PART 1 - BUNDLED COMPRESSORS
   zstd                 1.6.0                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
   brotli               1.2.1                        MIT
   LZMA SDK             26.07                        Public domain
-  fast-lzma2           1.2.1                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
-  ultra-fast-lzma2     1.7.0                        BSD-3-Clause
+  fast-lzma2           1.2.2                        BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
+  ultra-fast-lzma2     1.7.1                        BSD-3-Clause
   lzlib                1.16                         BSD-2-Clause
   bzip2 / libbzip2     1.0.8                        bzip2 licence (BSD-style)
   bz2-ng               commit 517948e (no release yet) MIT; parts BSD-style (bzip2), MIT (libdeflate), MIT (sais-lite), Apache-2.0 WITH LLVM-exception (libsais)
@@ -35,7 +35,7 @@ PART 1 - BUNDLED COMPRESSORS
   BLAKE3 (SIMD implementations) 1.8.9                        CC0-1.0 OR Apache-2.0 (with LLVM exceptions)
   zxc                  1.1.0                        BSD-3-Clause; rapidhash MIT
   sylz and sylzec      syc v1.0.0                   MIT
-  PJA                  0.9.26                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
+  PJA                  0.9.27                       MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
   PPA                  0.9.5                        MIT; parts ported from zlib (zlib license); copies of PJA, of libdeflate 1.26's compressor (MIT), of zlib-ng 2.3.3's deflate (zlib license) and of zopfli 1.0.3's deflate (Apache-2.0)
   POA                  0.8.3                        MIT; libopus's range coder and CELT/SILK tables, libtheora's and libspeex's stream layouts and libvorbis's setup headers (BSD); copies of PJA and PPA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
   PMPA                 0.9.6                        MIT; copies of PPA and PJA (MIT), with PPA's libdeflate (MIT), zlib-ng (zlib) and zopfli (Apache-2.0)
@@ -114,7 +114,7 @@ The LZMA SDK is placed in the public domain. Every source file used here
 carries the notice "Igor Pavlov : Public domain".
 
 ===============================================================================
-fast-lzma2 1.2.1
+fast-lzma2 1.2.2
 Licence: BSD-3-Clause (dual BSD / GPLv2: BSD chosen)
 Copyright: Conor McCarthy; maintained by YadeWira
 Parts based on zstd, copyright Yann Collet. Version 1.2.0 is maintained in
@@ -133,7 +133,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-ultra-fast-lzma2 1.7.0
+ultra-fast-lzma2 1.7.1
 Licence: BSD-3-Clause
 Copyright: Conor McCarthy (fast-lzma2), fork by YadeWira
 
@@ -2926,7 +2926,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-PJA 0.9.26
+PJA 0.9.27
 Licence: MIT; parts after libjpeg (IJG), CharLS (BSD-3-Clause) and OpenJPH (BSD-2-Clause)
 Copyright: Yade Bravo (YadeWira)
 The -sa codecs: pjax78 and pja78 (JPEG), pjall8 (lossless JPEG), pjals8 and pjalsx8 (JPEG-LS),
