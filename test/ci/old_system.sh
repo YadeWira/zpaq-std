@@ -10,6 +10,7 @@ for image in "$@"; do
   docker run --rm --network none -v "$(dirname "$P")":/p:ro -e Z="/p/$(basename "$P")" "$image" bash -c '
     ldd --version | head -1
     mkdir -p /tmp/t/in; cd /tmp/t
+    sums() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }   # Rocky Linux has no diff
     cp -rL /etc in/ 2>/dev/null
     head -c 3000000 "$Z" > in/program
     sa=; [ -f "$(dirname "$Z")/codecs/pja.so" ] && sa=-sa
@@ -18,7 +19,7 @@ for image in "$@"; do
       "$Z" a a.zpaq in $m -nomore > a.log 2>&1 || { echo "BAD $m: a"; tail -n 5 a.log; exit 1; }
       "$Z" x a.zpaq -to out -nomore > x.log 2>&1 || { echo "BAD $m: x"; tail -n 5 x.log; exit 1; }
       d=out; [ -d out/in ] && d=out/in
-      diff -r in "$d" > d.log 2>&1 || { echo "BAD $m: not the same files"; head -n 5 d.log; exit 1; }
+      [ "$(sums in)" = "$(sums "$d")" ] || { echo "BAD $m: not the same files"; exit 1; }
       echo "ok  $m $(stat -c%s a.zpaq)"
     done' || bad=1
 done
