@@ -20,9 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x64,   runner: ubuntu-24.04,     build: 'make -j4', fpc: true }
-          - { name: linux-x86,   runner: ubuntu-24.04,     build: 'make -j4 m32', deps: 'g++-multilib' }
-          - { name: linux-arm64, runner: ubuntu-24.04-arm, build: 'make -j4', fpc: true }
+          - { name: linux-x64,   runner: ubuntu-24.04,     build: 'make -j4 PORTABLE=1', fpc: true, old: 'debian:12' }
+          - { name: linux-x86,   runner: ubuntu-24.04,     build: 'make -j4 PORTABLE=1 m32', deps: 'g++-multilib', old: 'i386/debian:12' }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, build: 'make -j4 PORTABLE=1', fpc: true, old: 'debian:12' }
           # macOS 11 is the first with Apple Silicon: the release binary must run there too
           - { name: macos-arm64, runner: macos-15,         build: 'MACOSX_DEPLOYMENT_TARGET=11.0 make -j3', fpc: true }
     steps:
@@ -37,6 +37,12 @@ jobs:
         run: ${{ matrix.build }}
       - name: Every method, compress and extract
         run: bash test/ci/platform_check.sh "$PWD/zpaq-std" ${{ matrix.name }}
+      # built here (glibc 2.39), it must start on an older system too (2.28.3)
+      - name: An older Linux
+        if: matrix.old
+        run: |
+          bash test/ci/glibc_check.sh zpaq-std
+          bash test/ci/old_system.sh zpaq-std ${{ matrix.old }}
       # information only (2.14.0): what the hashes do on this runner's CPU, one thread
       - name: Hash speeds
         run: |
@@ -112,7 +118,10 @@ jobs:
         if: matrix.deps
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.deps }}
       - name: Build
-        run: JOBS=4 make lib LIBTARGET=${{ matrix.target }} || { tail -30 lib/out/${{ matrix.target }}/*.log; exit 1; }
+        run: PORTABLE=1 JOBS=4 make lib LIBTARGET=${{ matrix.target }} || { tail -30 lib/out/${{ matrix.target }}/*.log; exit 1; }
+      - name: 'Check: what it asks of the system'
+        if: matrix.target == 'linux64' || matrix.target == 'linux86'
+        run: bash test/ci/glibc_check.sh lib/out/${{ matrix.target }}/libzpaqstd.so
       - name: 'Check: levels, threads, -ma codecs, damaged streams'
         if: matrix.target == 'linux64'
         run: make lib-check

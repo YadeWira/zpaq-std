@@ -115,7 +115,7 @@ extracts faster. `scanfiles <folder>` shows which codec would take what. More:
 | OS | Architectures |
 |---|---|
 | Windows 7 and later | x86-64, x86 |
-| Linux | x86-64, x86, AArch64 |
+| Linux (glibc 2.34 and later: Debian 12, Ubuntu 22.04, RHEL 9) | x86-64, x86, AArch64 |
 | macOS 11 and later (theoretical support) | AArch64 |
 
 Every platform reads what any other writes. CI builds and tests Windows and Linux on every

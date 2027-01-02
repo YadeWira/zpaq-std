@@ -23,6 +23,7 @@
 #
 # Options:
 # make CROSS_COMPILE=aarch64-linux-gnu-   Cross-compile for another arch
+# make PORTABLE=1                       Linux: also for older systems (glibc 2.34; the releases use it)
 # make MOUNT=1                          Build WITH the mount command (needs FUSE/WinFsp)
 #
 # Download:
@@ -252,6 +253,17 @@ ZPAQ_CXXFLAGS := $(PICFLAG) -std=gnu++17 -Wall -pthread $(CXXFLAGS) -D_GLIBCXX_U
 # with "bad EXE format" (missing DLL imports).
 ifneq (,$(findstring mingw,$(CROSS_COMPILE)))
   ZPAQ_CXXFLAGS += -mconsole -static -static-libgcc -static-libstdc++
+endif
+# PORTABLE=1 (Linux, for the released binaries): built on a new system, they still start on an
+# older one. libstdc++ goes inside, and compat/glibc_c23.c replaces the names of glibc 2.38.
+# libgcc stays shared on purpose: the static one of a new system asks for glibc 2.35.
+# test/ci/glibc_check.sh says what a binary asks for. Not for make static.
+ifeq ($(PORTABLE),1)
+  ifeq (,$(findstring mingw,$(CROSS_COMPILE)))
+    PORTABLEOBJ := compat/glibc_c23.o
+    PORTABLELD := -static-libstdc++ -Wl,--exclude-libs,ALL
+    ZPAQ_CXXFLAGS += $(PORTABLELD)
+  endif
 endif
 # zstd: compressors/zstd linked into the program, for -m8 and -ma:zstd (zpaqfranz's embedded copy is left out)
 ZPAQ_CPPFLAGS := $(CPPFLAGS) -DZS_ZSTD_VENDORED
@@ -512,7 +524,7 @@ ifneq (,$(findstring mingw,$(CROSS_COMPILE)))
   PLUGLDFLAGS := -shared -static -static-libgcc -static-libstdc++ -Wl,--no-insert-timestamp
 else
   PLUGEXT := .so
-  PLUGLDFLAGS := -shared -fPIC
+  PLUGLDFLAGS := -shared -fPIC $(PORTABLELD)
 endif
 PLUGIN_FILES := $(addprefix plugins/codecs/,$(addsuffix $(PLUGEXT),$(PLUGIN_CODECS)))
 ifdef PLUGINS
@@ -527,7 +539,7 @@ ifdef PLUGINS
 endif
 # Everything the program links. make plugins leaves out CORE_DROP: the adapters
 # and the libraries that went into plugins.
-LINKOBJS = $(DIVSUFOBJ) $(SOURCE) $(CRC32HWOBJ) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(WINRES)
+LINKOBJS = $(PORTABLEOBJ) $(DIVSUFOBJ) $(SOURCE) $(CRC32HWOBJ) $(ZSTDOBJ) $(B3OBJ) $(FL2OBJ) $(UFL2BUNDLE) $(BZ2NGBUNDLE) $(PLUGOBJ) $(LZ4OBJ) $(LZ5OBJ) $(LZ6OBJ) $(LZMAOBJ) $(LIZOBJ) $(BZIP2OBJ) $(BZIP3OBJ) $(BROTLIOBJ) $(SNAPPYOBJ) $(LIBDEFLATEOBJ) $(LZLIBOBJ) $(HSOBJ) $(LZFSEOBJ) $(BSCOBJ) $(KANZIOBJ) $(LZHAMOBJ) $(PPMDOBJ) $(ZXCOBJ) $(WINRES)
 $(PROG): $(filter-out $(CORE_DROP),$(LINKOBJS))
 	$(CXX) $(ZPAQ_CPPFLAGS) $(ZPAQ_CXXFLAGS) $(ZSTDINC) $(HSINC) $(LZFSEINC) $(BSCINC) $(LZHAMINC) $(BROTLIINC) $(PPMDINC) $(LDFLAGS) $(filter-out $(CORE_DROP),$(LINKOBJS)) $(ZPAQ_WIN_LIBS) $(LDLIBS) -o $@
 	$(ZPAQ_POSTLINK)
@@ -538,6 +550,10 @@ $(PROG): $(filter-out $(CORE_DROP),$(LINKOBJS))
 # removes win/*.o between cross-compiles.
 win/manifest_res.o: win/zpaq-std.rc win/zpaq-std.manifest
 	$(CROSS_COMPILE)windres -I win win/zpaq-std.rc -o $@
+
+# -fPIC: it also goes into the plugins. C99 without GNU extensions: see the file.
+compat/glibc_c23.o: compat/glibc_c23.c
+	$(CC) $(ZPAQ_CFLAGS) -std=c99 -fPIC -c $< -o $@
 
 libdivsufsort/%.o: libdivsufsort/%.cpp
 	$(CXX) $(ZPAQ_CPPFLAGS) $(ZPAQ_CXXFLAGS) $(DIVSUFINC) -c $< -o $@
@@ -574,9 +590,9 @@ $(UFL2BUNDLE): $(UFL2OBJ)
 
 # One plugin: the adapter and its library, in one shared object.
 .SECONDEXPANSION:
-plugins/codecs/%$(PLUGEXT): compressors/plug/zs_%.cpp compressors/plug/zs_codec.h compressors/plug/zs_plugin.h $$(PLUGLIB_$$*)
+plugins/codecs/%$(PLUGEXT): compressors/plug/zs_%.cpp compressors/plug/zs_codec.h compressors/plug/zs_plugin.h $$(PLUGLIB_$$*) $(PORTABLEOBJ)
 	@mkdir -p plugins/codecs
-	$(CXX) -std=gnu++17 -O3 -Wall -pthread $(filter -m32,$(CXXFLAGS)) -DZS_PLUGIN -D_GLIBCXX_USE_CXX11_ABI=0 $(PLUGINC_$*) $(PLUGLDFLAGS) $< $(PLUGLIB_$*) -o $@
+	$(CXX) -std=gnu++17 -O3 -Wall -pthread $(filter -m32,$(CXXFLAGS)) -DZS_PLUGIN -D_GLIBCXX_USE_CXX11_ABI=0 $(PLUGINC_$*) $(PLUGLDFLAGS) $< $(PLUGLIB_$*) $(PORTABLEOBJ) -o $@
 	$(if $(findstring mingw,$(CROSS_COMPILE)),SOURCE_DATE_EPOCH=$(SOURCE_DATE_EPOCH) $(STRIP) --remove-section=.comment $@)
 
 # libzpaqstd: the compressor as a library (lib/README.md). It rebuilds every object for its target

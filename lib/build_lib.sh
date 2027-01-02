@@ -6,8 +6,8 @@
 set -e
 T=$1; O=lib/out/$T; [ -n "$LIBWITHOUT" ] && O=lib/out/$T-no$LIBWITHOUT; mkdir -p $O
 case $T in
-  linux64) A=(PICFLAG=-fPIC); P=zpaq-std; L=libzpaqstd.so; X="-fPIC -fvisibility=hidden -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--version-script=lib/libzpaqstd.map";;
-  linux86) A=(PICFLAG=-fPIC CXXFLAGS="-O3 -m32" CFLAGS="-O3 -m32"); P=zpaq-std; L=libzpaqstd.so; X="-fPIC -fvisibility=hidden -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--version-script=lib/libzpaqstd.map";;
+  linux64) A=(PICFLAG=-fPIC PORTABLE="$PORTABLE"); P=zpaq-std; L=libzpaqstd.so; X="-fPIC -fvisibility=hidden -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--version-script=lib/libzpaqstd.map";;
+  linux86) A=(PICFLAG=-fPIC PORTABLE="$PORTABLE" CXXFLAGS="-O3 -m32" CFLAGS="-O3 -m32"); P=zpaq-std; L=libzpaqstd.so; X="-fPIC -fvisibility=hidden -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--version-script=lib/libzpaqstd.map";;
   win64) A=(CROSS_COMPILE=x86_64-w64-mingw32-); P=zpaq-std; L=zpaqstd.dll; X="-static -static-libgcc -static-libstdc++ -Wl,--gc-sections";;
   win32) A=(CROSS_COMPILE=i686-w64-mingw32-); P=zpaq-std; L=zpaqstd.dll; X="-static -static-libgcc -static-libstdc++ -Wl,--gc-sections";;
   *) echo "target?"; exit 2;;
