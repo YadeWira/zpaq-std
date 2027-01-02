@@ -5,6 +5,13 @@
 - **The Linux binaries and `libzpaqstd.so` ask for glibc 2.34 and no `libstdc++`.** The ones of 2.28.2 ask for glibc 2.38 and GCC 14's `libstdc++`, because of the system they are built on: on Debian 12 and Ubuntu 22.04 they ended with "version `GLIBC_2.38' not found", and the library and `codecs/kanzi.so` did not load. Reported by ytool. Nothing changes in the archives, on Windows, or for who builds zpaq-std from source.
 - **`make PORTABLE=1`** is how they are built; `test/ci/glibc_check.sh` says what a binary asks for, and CI starts the Linux ones on Debian 12.
 
+#### Checked
+
+- **Older systems:** the x64 program, the plugins download and both libraries on Debian 12, Ubuntu 22.04 and Rocky Linux 9, and the x86 ones on Debian 12, compress and give back the same data. The ARM64 program does on Debian 12, in CI.
+- **The archives:** 80 combinations of method and data on Linux x64, `-sa` included, and 36 calls of the library on x64 and x86 write the same bytes as 2.28.2.
+- **The battery** on the release's binary, plugins and libraries, Linux x86 and arm64 (emulated), and Windows 7: what 2.28.2 gave.
+- **CI:** every check passes. The macOS binary and plugins come from it; nobody has run them on another Mac.
+
 ### [2.28.2] - 2027-01-01
 
 **A damaged archive no longer keeps a core busy for ever; `-ma:flzma2` and `-ma:uflzma2` no longer hang on some healthy data**
